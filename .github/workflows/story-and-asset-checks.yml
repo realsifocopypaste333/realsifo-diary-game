@@ -1,0 +1,37 @@
+name: Story and Asset Source Checks
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "story/**"
+      - "README.md"
+      - "assets/ASSET_CATALOG.md"
+      - "tools/**"
+      - ".github/workflows/story-and-asset-checks.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "story/**"
+      - "README.md"
+      - "assets/ASSET_CATALOG.md"
+      - "tools/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-project-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify primary story and asset source helpers
+        run: python tools/check_project_content.py
+      - name: Check voice provisioning shell syntax
+        run: bash -n tools/download_english_voices.sh
+      - name: Compile every Python asset builder
+        run: python -m py_compile tools/*.py
