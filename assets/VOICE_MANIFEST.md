@@ -2,6 +2,12 @@
 
 This is an optional English voice bank. The primary supplied story is Indonesian, so these English models are not a substitute for an Indonesian TTS voice set.
 
+**Published release:** https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1
+
+- ZIP size: 144,067,122 bytes
+- GitHub asset SHA-256: ee038508a736617de7f0f231d3bc74c2a9a2f9b3b5e1eb63a68819d92300d4cd
+- Direct file: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-english-voices-v1/realsifo-diary-english-piper-voices-v1.zip
+
 ## Pinned Piper models
 
 | Model | Speakers | File |
