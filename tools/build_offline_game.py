@@ -162,7 +162,7 @@ Each component keeps its own license; there is no single blanket license.
 
 ## Three.js
 - Version: Three.js r160 ({THREE_VERSION}).
-- License: MIT. Copyright © 2010–2024 three.js authors; full notice is in assets/vendor/THREE-LICENSE.txt.
+- License: MIT. Copyright © 2010–2023 three.js authors; full notice is in assets/vendor/THREE-LICENSE.txt.
 - Upstream: https://github.com/mrdoob/three.js/tree/r160
 - Local file: assets/vendor/three.min.js
 - SHA-256: {sha256(vendor / "three.min.js")}
@@ -249,6 +249,8 @@ The Linux screenshots are archival references; their exact credits and licenses 
         missing = required_members - set(archive.namelist())
         if missing:
             raise RuntimeError(f"offline ZIP is missing required files: {sorted(missing)}")
+    checksum_file = Path(str(output_zip) + ".sha256")
+    checksum_file.write_text(f"{sha256(output_zip)}  {output_zip.name}\\n", encoding="utf-8")
     print(json.dumps({
         "archive": str(output_zip), "size_bytes": output_zip.stat().st_size,
         "sha256": sha256(output_zip), "files": len(asset_records),
