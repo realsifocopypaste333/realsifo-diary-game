@@ -5,7 +5,6 @@ on:
     branches: [master]
     paths:
       - "tools/build_cc0_audio_pack.py"
-      - "assets/AUDIO_ASSET_CATALOG.md"
       - ".github/workflows/cc0-audio-library.yml"
   workflow_dispatch:
 
