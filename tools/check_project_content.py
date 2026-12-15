@@ -62,10 +62,11 @@ def main() -> None:
             fail(f"asset catalog is missing source family: {key}")
 
     audio = FILES["audio_catalog"].read_text(encoding="utf-8")
-    for key in ("UI Audio", "Interface Sounds", "Impact Sounds", "Sci-Fi Sounds",
-                "Digital Audio", "Music Jingles", "RPG Audio", "545", "CC0"):
+    for key in ("UI Audio", "Interface Sounds", "151", "CC0",
+                "Abstraction", "Tallbeard Studios", "200+",
+                "realsifo-diary-audio-cc0-v1"):
         if key not in audio:
-            fail(f"CC0 audio catalog is missing: {key}")
+            fail(f"Audio source catalog is missing verified status or license detail: {key}")
 
     roadmap = FILES["roadmap"].read_text(encoding="utf-8")
     if not all(f"### {n}." in roadmap for n in range(1, 11)):
