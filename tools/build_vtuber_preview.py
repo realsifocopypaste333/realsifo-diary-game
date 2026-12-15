@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import struct
 import zipfile
 from pathlib import Path
@@ -127,6 +128,10 @@ def main() -> None:
         raise RuntimeError("Pinned Three.js / three-vrm license files are missing from node_modules.")
     shutil.copy2(three_license, OUTPUT / "licenses" / "THREE-LICENSE.txt")
     shutil.copy2(vrm_license, OUTPUT / "licenses" / "THREE-VRM-LICENSE.txt")
+    subprocess.run(["npm", "--prefix", str(ROOT / "preview-vtuber"), "run", "build"], check=True, cwd=ROOT)
+    bundle = OUTPUT / "assets" / "viewer.js"
+    if not bundle.is_file() or bundle.stat().st_size < 100_000:
+        raise RuntimeError("Bundled offline VRM viewer was not produced.")
     # The source package's Godot .glb files are 132-byte stubs, so only the verified VRM binaries are shipped.
     records = []
     for path in sorted(OUTPUT.rglob("*")):
