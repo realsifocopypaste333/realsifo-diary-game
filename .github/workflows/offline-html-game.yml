@@ -13,6 +13,8 @@ on:
       - "docs/GNU_LINUX_SOURCEBOOK.md"
       - "docs/THIRD_PARTY_ASSET_LICENSES.md"
       - "README.md"
+      - "LICENSE-CODE.md"
+      - "docs/PROJECT_CONTENT_LICENSES.md"
       - ".github/workflows/offline-html-game.yml"
   pull_request:
     branches: [master]
