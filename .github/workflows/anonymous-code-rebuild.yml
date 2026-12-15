@@ -14,6 +14,7 @@ on:
       - "story/zero-trace/**"
       - "tools/check_rebuild_manifests.py"
       - "tools/probe_public_3d_model_downloads.py"
+      - "tools/acquire_vtuber_candidates.py"
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
       - "tests/test_real_vtuber_preview.py"
@@ -53,7 +54,7 @@ jobs:
           python-version: "3.12"
       - name: Probe direct public model asset downloads
         run: python tools/probe_public_3d_model_downloads.py
-      - name: Validate canonical model and voice manifests
+      - name: Acquire and hash the official four-avatar VRM/GLB candidate pack\n        run: python tools/acquire_vtuber_candidates.py\n      - name: Upload acquired source models for inspection\n        uses: actions/upload-artifact@v4\n        with:\n          name: zero-trace-vtuber-candidate-models\n          path: dist/vtuber-model-candidates/\n          if-no-files-found: error\n          retention-days: 7\n      - name: Validate canonical model and voice manifests
         run: python tools/check_rebuild_manifests.py
       - name: Validate Python source syntax
         run: python -m py_compile tools/check_rebuild_manifests.py
