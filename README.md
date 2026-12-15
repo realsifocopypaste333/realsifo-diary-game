@@ -99,7 +99,8 @@ The game is not governed by one blanket license. The final ZIP contains `THIRD_P
 | Component | License / handling |
 |---|---|
 | Supplied story and English adaptation | CC BY-SA 4.0; the English edition is marked as a translation/adaptation and must retain attribution and ShareAlike obligations |
-| Original game code, custom procedural meshes, interface, and synthesized music | Project-created; source code license is tracked separately from third-party media |
+| Original browser source code, CSS, build tools, and workflows | MIT — see [LICENSE-CODE.md](LICENSE-CODE.md) |
+| Original procedural 3D character/stage designs and authored procedural music composition | CC BY-SA 4.0 — credit IDOL PINGUIN contributors, link the license, identify changes, and share adaptations alike |
 | Three.js r160 | MIT; include its copyright and license notice |
 | Kenney SFX | CC0 1.0; original license texts and per-file hashes preserved |
 | Debian screenshot | CC BY-SA 4.0; creator credit and license link required |
@@ -112,7 +113,7 @@ The game is not governed by one blanket license. The final ZIP contains `THIRD_P
 | Piper ONNX voice models | Preserve each model card and dataset-specific conditions; repository MIT alone does not erase dataset terms |
 | NCS music | Not CC; excluded unless a separate game/media license is obtained in writing |
 
-CC BY 4.0 permits commercial reuse and adaptation with attribution, a license link, and change notice. CC BY-SA 4.0 adds the ShareAlike requirement for adaptations. CC0 is a public-domain dedication to the extent possible under law. NC restricts commercial use; ND restricts sharing adaptations. The project excludes NC and ND assets from the default redistributable game. Read the actual license text and the per-file guide: [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md).
+CC BY 4.0 permits commercial reuse and adaptation with attribution, a license link, and change notice. CC BY-SA 4.0 adds the ShareAlike requirement for adaptations. CC0 is a public-domain dedication to the extent possible under law. NC restricts commercial use; ND restricts sharing adaptations. The project excludes NC and ND assets from the default redistributable game. Read the actual license text and per-file guides: [LICENSE-CODE.md](LICENSE-CODE.md), [docs/PROJECT_CONTENT_LICENSES.md](docs/PROJECT_CONTENT_LICENSES.md), and [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md).
 
 ## Ten-stage production plan
 
