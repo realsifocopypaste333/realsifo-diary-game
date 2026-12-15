@@ -671,16 +671,16 @@
     document.body.append(wrap);
     const commands=[
       ["pwd","/home/student","Prints the current working directory.","Bash builtin / GNU Coreutils implementation"],
-      ["ls -lah","drwxr-xr-x  5 student student 4.0K Documents\\n-rw-r--r--  1 student student 2.1K notes.txt\\ndrwxr-xr-x  3 student student 4.0K Pictures","Lists entries, including hidden files, with long and human-readable formatting.","GNU Coreutils"],
+      ["ls -lah","drwxr-xr-x  5 student student 4.0K Documents\n-rw-r--r--  1 student student 2.1K notes.txt\ndrwxr-xr-x  3 student student 4.0K Pictures","Lists entries, including hidden files, with long and human-readable formatting.","GNU Coreutils"],
       ["uname -srmo","Linux 6.x.x x86_64 GNU/Linux","Displays kernel name, release, machine, and operating-system fields.","GNU Coreutils"],
-      ["cat /etc/os-release",'PRETTY_NAME="Debian GNU/Linux"\\nID=debian\\nVERSION_CODENAME=stable',"Prints the distribution identification file, when present. Example values are illustrative.","GNU Coreutils cat + os-release specification"],
-      ["df -h","Filesystem      Size  Used Avail Use% Mounted on\\n/dev/example    120G   48G   66G  43% /","Displays filesystem space. Device names and values here are fictional teaching data.","GNU Coreutils"],
-      ["free -h","               total        used        free\\nMem:           8.0Gi       2.1Gi       4.8Gi\\nSwap:          2.0Gi          0B       2.0Gi","Displays memory and swap. Values here are fictional teaching data.","procps / procps-ng"],
-      ["lsblk -f","NAME   FSTYPE LABEL UUID  MOUNTPOINTS\\nvda\\n└─vda1 ext4         demo  /","Lists block devices and filesystem information. Example device is fictional.","util-linux"],
-      ["ip -brief address","lo       UNKNOWN 127.0.0.1/8 ::1/128\\neth0     UP      192.0.2.20/24","Displays network interface addresses. The documentation address is illustrative.","iproute2"],
-      ["systemctl --failed","UNIT LOAD ACTIVE SUB DESCRIPTION\\n0 loaded units listed.","Lists systemd units in a failed state. This is illustrative output.","systemd"],
-      ["journalctl -b -p warning..alert","-- Boot journal excerpt (illustrative) --\\nNo host journal is accessed by this training panel.","Shows current-boot journal entries at warning severity or higher.","systemd"],
-      ["apt search godot","Sorting... Done\\nFull Text Search...\\ngodot - Free and open-source game engine","Searches package metadata. Availability depends on distribution repositories.","Debian APT"]
+      ["cat /etc/os-release",'PRETTY_NAME="Debian GNU/Linux"\nID=debian\nVERSION_CODENAME=stable',"Prints the distribution identification file, when present. Example values are illustrative.","GNU Coreutils cat + os-release specification"],
+      ["df -h","Filesystem      Size  Used Avail Use% Mounted on\n/dev/example    120G   48G   66G  43% /","Displays filesystem space. Device names and values here are fictional teaching data.","GNU Coreutils"],
+      ["free -h","               total        used        free\nMem:           8.0Gi       2.1Gi       4.8Gi\nSwap:          2.0Gi          0B       2.0Gi","Displays memory and swap. Values here are fictional teaching data.","procps / procps-ng"],
+      ["lsblk -f","NAME   FSTYPE LABEL UUID  MOUNTPOINTS\nvda\n└─vda1 ext4         demo  /","Lists block devices and filesystem information. Example device is fictional.","util-linux"],
+      ["ip -brief address","lo       UNKNOWN 127.0.0.1/8 ::1/128\neth0     UP      192.0.2.20/24","Displays network interface addresses. The documentation address is illustrative.","iproute2"],
+      ["systemctl --failed","UNIT LOAD ACTIVE SUB DESCRIPTION\n0 loaded units listed.","Lists systemd units in a failed state. This is illustrative output.","systemd"],
+      ["journalctl -b -p warning..alert","-- Boot journal excerpt (illustrative) --\nNo host journal is accessed by this training panel.","Shows current-boot journal entries at warning severity or higher.","systemd"],
+      ["apt search godot","Sorting... Done\nFull Text Search...\ngodot - Free and open-source game engine","Searches package metadata. Availability depends on distribution repositories.","Debian APT"]
     ];
     const list=wrap.querySelector(".terminal-command-list"),cmd=wrap.querySelector("#terminal-command"),out=wrap.querySelector("#terminal-output"),meta=wrap.querySelector("#terminal-meta");
     const render=(i)=>{const c=commands[i];cmd.textContent=c[0];out.textContent=c[1];meta.textContent=c[2]+"  ·  "+c[3];list.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("selected",j===i));};
