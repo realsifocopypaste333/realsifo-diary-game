@@ -1,0 +1,149 @@
+name: Build CC0 VRM Avatar Pack R1
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/cc0-vrm-avatars-r1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-avatars:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download CC0 project metadata and 100 VRM avatars
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          DEST="dist/realsifo-diary-cc0-vrm-avatars-r1"
+          mkdir -p "$DEST/models"
+
+          curl --fail --location --show-error --retry 5 \
+            https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/projects.json \
+            --output "$DEST/projects.json"
+          curl --fail --location --show-error --retry 5 \
+            https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/avatars/100avatars-r1.json \
+            --output "$DEST/100avatars-r1.json"
+
+          python3 - "$DEST" <<'PY'
+          import hashlib
+          import json
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          dest = Path(sys.argv[1])
+          projects = json.loads((dest / "projects.json").read_text(encoding="utf-8"))
+          project = next((p for p in projects if p.get("id") == "100avatars-r1"), None)
+          if not project:
+              raise SystemExit("100avatars-r1 is missing from the upstream project registry")
+          if project.get("license", "").upper() != "CC0" or not project.get("is_public"):
+              raise SystemExit("The selected avatar project is not explicitly public CC0")
+
+          avatars = json.loads((dest / "100avatars-r1.json").read_text(encoding="utf-8"))
+          selected = [
+              a for a in avatars
+              if a.get("project_id") == "100avatars-r1"
+              and a.get("is_public") is True
+              and a.get("format", "").upper() == "VRM"
+              and a.get("model_file_url", "").startswith("https://")
+          ]
+          if len(selected) != 100:
+              raise SystemExit(f"Expected 100 public VRM entries; found {len(selected)}")
+
+          models = dest / "models"
+          models.mkdir(parents=True, exist_ok=True)
+          manifest = []
+          for i, avatar in enumerate(selected, 1):
+              metadata = avatar.get("metadata") or {}
+              number = str(metadata.get("number") or f"{i:03d}").zfill(3)
+              name = str(avatar.get("name") or f"avatar-{i}").strip()
+              slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or f"avatar-{i}"
+              target = models / f"{number}_{slug}.vrm"
+              subprocess.run([
+                  "curl", "--fail", "--location", "--show-error",
+                  "--retry", "5", "--retry-delay", "2",
+                  avatar["model_file_url"], "--output", str(target)
+              ], check=True)
+              if target.stat().st_size < 512:
+                  raise SystemExit(f"Downloaded VRM is too small: {target.name}")
+              with target.open("rb") as handle:
+                  signature = handle.read(4)
+              if signature != b"glTF":
+                  raise SystemExit(f"Invalid VRM/GLB container signature: {target.name}")
+              digest = hashlib.sha256(target.read_bytes()).hexdigest()
+              manifest.append({
+                  "number": number,
+                  "name": name,
+                  "file": f"models/{target.name}",
+                  "format": "VRM 0.x",
+                  "bytes": target.stat().st_size,
+                  "sha256": digest,
+                  "source": avatar["model_file_url"]
+              })
+
+          (dest / "avatar-manifest.json").write_text(
+              json.dumps({
+                  "project_id": "100avatars-r1",
+                  "project_name": project.get("name"),
+                  "creator_id": project.get("creator_id"),
+                  "license": "CC0",
+                  "source_registry": "https://github.com/ToxSam/open-source-avatars",
+                  "source_metadata": "https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/avatars/100avatars-r1.json",
+                  "count": len(manifest),
+                  "avatars": manifest
+              }, indent=2),
+              encoding="utf-8"
+          )
+
+          (dest / "LICENSE-AND-ATTRIBUTION.md").write_text(
+              "# CC0 Avatar Pack — 100Avatars R1\\n\\n"
+              "The upstream Open Source Avatars registry marks the 100Avatars R1 project as public and CC0. "
+              "This package preserves the registry metadata and per-avatar source URLs. "
+              "The registry repository itself is CC0; the individual project license is checked separately above.\\n\\n"
+              "Source: https://github.com/ToxSam/open-source-avatars\\n"
+              "Project: 100Avatars R1 by Polygonal-Mind\\n"
+              "Format: VRM 0.x (GLB container)\\n"
+              "All downloaded model SHA-256 values are recorded in avatar-manifest.json.\\n\\n"
+              "These are generic base avatars, not finished character likenesses for The Heaven Sword and Dragon Saber. "
+              "They require selection, costume/appearance redesign, animation, and validation before assignment to story characters.\\n",
+              encoding="utf-8"
+          )
+
+          print(f"Downloaded and verified {len(manifest)} CC0 VRM avatars.")
+          PY
+
+          cd dist
+          zip -qr realsifo-diary-realsifo-diary-vrm-r1-v1.zip realsifo-diary-cc0-vrm-avatars-r1
+          SIZE="$(stat -c %s realsifo-diary-realsifo-diary-vrm-r1-v1.zip)"
+          echo "Archive size: $SIZE bytes"
+          if [[ "$SIZE" -gt 1800000000 ]]; then
+            echo "Archive exceeds the safe GitHub Release upload threshold." >&2
+            exit 1
+          fi
+          sha256sum realsifo-diary-realsifo-diary-vrm-r1-v1.zip
+
+      - name: Publish private repository pre-release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: realsifo-diary-vrm-r1-v1
+          name: CC0 VRM Avatar Base Pack R1 (100 Models)
+          draft: false
+          prerelease: true
+          overwrite_files: true
+          files: dist/realsifo-diary-realsifo-diary-vrm-r1-v1.zip
+          body: |
+            100 generic CC0 humanoid VRM base avatars from Polygonal-Mind 100Avatars R1, acquired through the Open Source Avatars registry.
+
+            Each downloaded model is size-checked and validated as a GLB/VRM binary container. Individual SHA-256 values and source URLs are in avatar-manifest.json.
+
+            Important: these are generic base avatars, not finished likenesses for the novel's characters. They need costume/appearance redesign, animation assignment, and in-game integration.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
