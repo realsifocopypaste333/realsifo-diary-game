@@ -80,18 +80,22 @@ The itch page lists several archive files, including 2026 Q2/Q3, older/pre-2023,
 
 See assets/AUDIO_ASSET_CATALOG.md for the exact status and planned emotional music cues.
 
-## GNU/Linux reference images — published
+## GNU/Linux and Free Software reference images — six-source build in progress
 
-Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1
+Release tag: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1
 
-Direct package: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-linux-reference-images-v1/realsifo-diary-linux-reference-images-v1.zip
+Direct package URL (same asset name; check release for latest updated bytes):
+https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-linux-reference-images-v1/realsifo-diary-linux-reference-images-v1.zip
 
-- Debian 11 with GNOME desktop (2021 archival image): Wikimedia Commons, creator Граймс, CC BY-SA 4.0.
-- GNOME Terminal archival screenshot (2007): Wikimedia Commons, Commons file-page author record The GNOME Project, GPL-2.0-or-later; file history also records Chomwitt.
-- Package size: 374,680 bytes.
-- The workflow downloaded original image content and generated separate credit/license/hash records.
+The refreshed builder fetches six original Wikimedia Commons images:
+- Debian 11 with GNOME desktop — Граймс — CC BY-SA 4.0.
+- GNOME Terminal archival screenshot — The GNOME Project / Commons author record — GPL-2.0-or-later.
+- LibreOffice Writer, Calc, Impress and Draw — The Document Foundation — GPL-2.0-or-later.
+- Krita screenshot — KDE — GPL-3.0-or-later.
+- GIMP screenshot — HeWhoE — CC BY-SA 3.0 selected from the alternative license choices shown on Commons.
+- Inkscape User Interface — Vwanweb — CC BY-SA 4.0.
 
-These images are authentic archival references, not generated terminal mockups or current screenshots of a user's machine. The GNOME screenshot contains an old root shell session; do not use it to teach routine root-shell practice.
+The refreshed six-image package is being rebuilt and has not yet been independently verified as published. Once the workflow succeeds, its manifest will contain each original source page, creator/date, exact license selection, required credit, and SHA-256. These are genuine archival references, not generated terminal mockups or current captures of the user's machine. The GNOME Terminal image contains an old root shell session and must not be used to teach routine root-shell practice.
 
 ## GNU/Linux software and commands
 
