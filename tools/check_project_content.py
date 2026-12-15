@@ -50,7 +50,10 @@ def main() -> None:
         "docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md",
         "docs/THIRD_PARTY_ASSET_LICENSES.md",
         "docs/GNU_LINUX_SOURCEBOOK.md",
-        "not yet a finished or playable game",
+        "not yet a finished or production-ready commercial game",
+        "offline 3d anime visual novel",
+        "index.html",
+        "third_party_notices.md",
     )
     for item in required_readme:
         if item.lower() not in readme.lower():
