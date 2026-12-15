@@ -1,0 +1,42 @@
+name: Build CC0 Audio Library
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "tools/build_cc0_audio_pack.py"
+      - "assets/AUDIO_ASSET_CATALOG.md"
+      - ".github/workflows/cc0-audio-library.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cc0-audio-library
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and validate official Kenney CC0 audio archives
+        run: python tools/build_cc0_audio_pack.py
+      - name: Publish verified audio source library
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: realsifo-diary-audio-cc0-v1
+          name: Realsifo Diary - CC0 Audio Source Library v1
+          body: |
+            Downloaded official Kenney CC0 source packs with an extracted-file manifest,
+            archive hashes, per-audio-file SHA-256, and license/provenance notes.
+            The source library is not yet curated or integrated into the game runtime.
+          files: dist/realsifo-diary-cc0-audio-v1.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: false
