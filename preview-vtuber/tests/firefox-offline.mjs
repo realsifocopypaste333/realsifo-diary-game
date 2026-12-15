@@ -66,7 +66,37 @@ try {
     await page.waitForTimeout(900);
     const screenshotPath = path.join(screenshotRoot, key + '-full-body.png');
     await page.locator('#stage').screenshot({ path: screenshotPath, animations: 'disabled', timeout: 30000 });
-    renderReports.push({ model: key, path: screenshotPath, vrmLoaded: state.vrmLoaded, morphs: state.morphs, screenshotBytes: (await fs.stat(screenshotPath)).size });
+    const pixels = await page.evaluate(() => {
+      const canvas = document.getElementById('stage-canvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (!gl) throw new Error('WebGL context is unavailable during render-pixel validation.');
+      const width = canvas.width, height = canvas.height;
+      const rgba = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      let bright = 0, chromatic = 0, visible = 0;
+      const x0 = Math.floor(width * 0.18), x1 = Math.ceil(width * 0.82);
+      const y0 = Math.floor(height * 0.04), y1 = Math.ceil(height * 0.96);
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          const offset = (y * width + x) * 4;
+          const r = rgba[offset], g = rgba[offset + 1], b = rgba[offset + 2];
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (luma > 72) bright += 1;
+          if (luma > 48 && Math.max(r, g, b) - Math.min(r, g, b) > 28) chromatic += 1;
+          if (rgba[offset + 3] > 8) visible += 1;
+        }
+      }
+      const sampled = (x1 - x0) * (y1 - y0);
+      return {
+        width, height,
+        centerBrightRatio: bright / sampled,
+        centerChromaticRatio: chromatic / sampled,
+        centerVisibleRatio: visible / sampled,
+      };
+    });
+    assert.ok(pixels.centerBrightRatio > 0.025, key + ' rendered too dark/black or the model is not visible: ' + JSON.stringify(pixels));
+    assert.ok(pixels.centerVisibleRatio > 0.10, key + ' has too few visible pixels in the model canvas: ' + JSON.stringify(pixels));
+    renderReports.push({ model: key, path: screenshotPath, vrmLoaded: state.vrmLoaded, morphs: state.morphs, screenshotBytes: (await fs.stat(screenshotPath)).size, ...pixels });
   }
   await captureModel('kael', first);
 
