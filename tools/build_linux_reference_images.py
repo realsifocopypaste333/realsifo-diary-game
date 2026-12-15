@@ -73,7 +73,7 @@ SOURCES = [
     },
     {
         "filename": "inkscape-user-interface.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/Inkscape_User_Interface.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Inkscape_User_Interface.png/960px-Inkscape_User_Interface.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:Inkscape_User_Interface.png",
         "title": "Inkscape User Interface",
         "creator": "Vwanweb",
@@ -161,7 +161,7 @@ def main() -> None:
             f"## {asset['title']}",
             f"- Creator: {asset['creator']}",
             f"- Date: {asset['date']}",
-            f"- Original file URL: {asset['url']}",
+            f"- Retrieved Wikimedia URL: {asset['url']}",
             f"- Source page: {asset['source_page']}",
             f"- License: {asset['license']}",
             f"- License text: {asset['license_url']}",
