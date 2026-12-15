@@ -23,6 +23,7 @@ on:
       - "tests/test_story_chapter_one.py"
       - "tests/test_real_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
+      - "assets/**"
       - ".github/workflows/anonymous-code-rebuild.yml"
   pull_request:
     branches: [master]
