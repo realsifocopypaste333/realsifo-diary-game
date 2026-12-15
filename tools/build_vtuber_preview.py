@@ -2,6 +2,7 @@
 """Build the offline real-VRM model preview ZIP from verified source candidates."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -94,7 +95,7 @@ def main() -> None:
         raise RuntimeError("Source model manifest is not in the expected candidate state.")
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
-    (OUTPUT / "models").mkdir(parents=True)
+    (OUTPUT / "models-data").mkdir(parents=True)
     (OUTPUT / "thumbnails").mkdir()
     (OUTPUT / "licenses" / "source").mkdir(parents=True)
     (OUTPUT / "assets").mkdir()
@@ -107,8 +108,17 @@ def main() -> None:
         if not record:
             raise RuntimeError(f"Acquisition manifest has no verified record for {source_vrm.name}.")
         details = verify_model(source_vrm, record["sha256"], short)
-        destination = OUTPUT / "models" / (short + ".vrm")
-        shutil.copy2(source_vrm, destination)
+        payload_key = short.split("_")[0].lower()
+        payload_path = OUTPUT / "models-data" / (payload_key + ".js")
+        encoded = base64.b64encode(source_vrm.read_bytes()).decode("ascii")
+        payload_path.write_text(
+            "window.ZERO_TRACE_VRM_DATA = window.ZERO_TRACE_VRM_DATA || {};\\n"
+            + "window.ZERO_TRACE_VRM_DATA[" + json.dumps(payload_key) + "] = " + json.dumps(encoded) + ";\\n",
+            encoding="ascii",
+        )
+        details["preview_payload_path"] = "models-data/" + payload_key + ".js"
+        details["preview_payload_bytes"] = payload_path.stat().st_size
+        details["preview_encoding"] = "base64-wrapped original VRM binary"
         thumbnail = folder / "thumbnail.png"
         if thumbnail.is_file():
             shutil.copy2(thumbnail, OUTPUT / "thumbnails" / (short + ".png"))
@@ -133,7 +143,7 @@ def main() -> None:
     bundle = OUTPUT / "assets" / "viewer.js"
     if not bundle.is_file() or bundle.stat().st_size < 100_000:
         raise RuntimeError("Bundled offline VRM viewer was not produced.")
-    # The source package's Godot .glb files are 132-byte stubs, so only the verified VRM binaries are shipped.
+    # Original VRM binaries are embedded as local classic-script payloads. GLTFLoader.parse reads them from memory, avoiding file:// fetch/XHR restrictions in Firefox. The source package's Godot .glb files are 132-byte stubs and are never used.
     records = []
     for path in sorted(OUTPUT.rglob("*")):
         if path.is_file():
