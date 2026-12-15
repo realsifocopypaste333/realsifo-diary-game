@@ -69,7 +69,7 @@ jobs:
               target = models / f"{number}_{slug}.vrm"
               subprocess.run([
                   "curl", "--fail", "--location", "--show-error",
-                  "--retry", "5", "--retry-delay", "2",
+                  "--retry", "10", "--retry-all-errors", "--retry-delay", "3", "--connect-timeout", "30", "--max-time", "240",
                   avatar["model_file_url"], "--output", str(target)
               ], check=True)
               if target.stat().st_size < 512:
@@ -130,7 +130,7 @@ jobs:
           fi
           sha256sum realsifo-diary-realsifo-diary-vrm-r1-v1.zip
 
-      - name: Publish private repository pre-release asset
+      - name: Publish public pre-release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: realsifo-diary-vrm-r1-v1
@@ -140,10 +140,10 @@ jobs:
           overwrite_files: true
           files: dist/realsifo-diary-realsifo-diary-vrm-r1-v1.zip
           body: |
-            100 generic CC0 humanoid VRM base avatars from Polygonal-Mind 100Avatars R1, acquired through the Open Source Avatars registry.
+            100 generic CC0 humanoid VRM base avatars from Polygonal-Mind 100Avatars R1, acquired through the Open Source Avatars registry. This release is public.
 
             Each downloaded model is size-checked and validated as a GLB/VRM binary container. Individual SHA-256 values and source URLs are in avatar-manifest.json.
 
-            Important: these are generic base avatars, not finished likenesses for the novel's characters. They need costume/appearance redesign, animation assignment, and in-game integration.
+            Important: these are generic base avatars, not finished character likenesses for IDOL PINGUIN. They need costume/appearance redesign, animation assignment, and in-game integration. They need costume/appearance redesign, animation assignment, and in-game integration.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
