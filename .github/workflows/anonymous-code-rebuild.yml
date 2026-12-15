@@ -10,6 +10,7 @@ on:
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "tools/check_rebuild_manifests.py"
+      - "tests/test_rebuild_manifests.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   pull_request:
     branches: [master]
@@ -50,6 +51,9 @@ jobs:
         run: |
           python -m json.tool rebuild/manifests/character-locks.json > /dev/null
           python -m json.tool rebuild/manifests/voice-cast.json > /dev/null
+          python -m json.tool rebuild/manifests/asset-candidates.json > /dev/null
+      - name: Run negative approval-gate regression tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Confirm all approval states remain fail-closed
         run: |
           python - <<'PY'
