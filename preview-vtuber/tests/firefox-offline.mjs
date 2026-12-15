@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { firefox } from 'playwright';
 
 const root = path.resolve('..', 'dist/IDOL-PINGUIN-OFFLINE');
+const screenshotRoot = path.resolve('..', 'dist/vtuber-firefox-screenshots');
+await fs.mkdir(screenshotRoot, { recursive: true });
 const entry = pathToFileURL(path.join(root, 'index.html')).href;
 const browser = await firefox.launch({
   headless: false,
@@ -54,12 +57,23 @@ async function waitForModel(key) {
 
 try {
   await page.goto(entry, { waitUntil: 'load' });
+  const modelKeys = ['kael', 'lyra', 'nova', 'shade'];
   const first = await waitForModel('kael');
   assert.ok(Number(first.morphs) >= 30, 'The first model should expose its facial morphs.');
+  const renderReports = [];
+  async function captureModel(key, state) {
+    await page.locator('#view-full').click();
+    await page.waitForTimeout(900);
+    const screenshotPath = path.join(screenshotRoot, key + '-full-body.png');
+    await page.locator('#stage').screenshot({ path: screenshotPath, animations: 'disabled', timeout: 30000 });
+    renderReports.push({ model: key, path: screenshotPath, vrmLoaded: state.vrmLoaded, morphs: state.morphs, screenshotBytes: (await fs.stat(screenshotPath)).size });
+  }
+  await captureModel('kael', first);
 
-  for (const key of ['lyra', 'nova', 'shade']) {
+  for (const key of modelKeys.slice(1)) {
     await page.locator('[data-model="' + key + '"]').click();
-    await waitForModel(key);
+    const state = await waitForModel(key);
+    await captureModel(key, state);
   }
 
   await page.locator('[data-expression="happy"]').click();
@@ -73,7 +87,7 @@ try {
   assert.ok(canvasSize.width > 0 && canvasSize.height > 0, '3D canvas must be rendered.');
   assert.equal(remoteRequests.length, 0, 'Offline preview must not request network resources.');
   assert.deepEqual(errors, [], 'Firefox console must not report runtime errors.');
-  console.log('FIREFOX_FILE_OFFLINE_PASS', JSON.stringify({ entry, firstModel: first.model, modelsLoaded: 4, morphs: first.morphs, canvasSize, remoteRequests: 0 }));
+  console.log('FIREFOX_FILE_OFFLINE_PASS', JSON.stringify({ entry, firstModel: first.model, modelsLoaded: 4, morphs: first.morphs, canvasSize, renderReports, remoteRequests: 0 }));
 } finally {
   await browser.close();
 }
