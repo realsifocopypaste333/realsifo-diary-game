@@ -134,7 +134,7 @@ jobs:
           TAG="idol-penguin-offline-preview-v1"
           git merge-base --is-ancestor "refs/tags/$TAG" HEAD
           gh release upload "$TAG" dist/IDOL-PINGUIN-OFFLINE.zip dist/IDOL-PINGUIN-OFFLINE.zip.sha256 --clobber
-          git push origin HEAD:"refs/tags/$TAG"
+          git push --force origin HEAD:"refs/tags/$TAG"
           gh release edit "$TAG" --title "IDOL PINGUIN — Offline Real 3D VTuber Preview" --notes-file docs/ZERO_TRACE_VTUBER_PREVIEW_README.md
       - name: Confirm no unreviewed model or voice was promoted
         run: |
