@@ -1,0 +1,66 @@
+name: Build Offline 3D VTuber Background Bank
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/offline-3d-vtuber-backgrounds.yml"
+      - "tools/build_3d_vtuber_background_pack.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vtuber-backgrounds-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Realsifo Diary
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Kenney medieval environment source
+        uses: actions/checkout@v4
+        with:
+          repository: GeorgeQLe/assets-3d-medieval
+          ref: ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a
+          path: third_party/assets-3d-medieval
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and checksum background collections
+        run: |
+          python tools/build_3d_vtuber_background_pack.py \
+            --source-dir third_party/assets-3d-medieval \
+            --output-dir dist \
+            --source-commit ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a
+
+      - name: Publish private prerelease asset packs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: vtuber-backgrounds-v1
+          name: Realsifo Diary - 3D VTuber Background Bank v1
+          prerelease: true
+          draft: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/realsifo-diary-kenney-3d-environments-v1.zip
+            dist/realsifo-diary-polyhaven-360-backgrounds-v1.zip
+            dist/background-asset-index.json
+          body: |
+            ## Offline 3D background and environment collection
+
+            - Kenney medieval scene-building bank: 1,133 indexed CC0 assets, including GLB models, plus original manifests and per-pack license files.
+            - Poly Haven 360-degree panorama bank: up to 56 curated candidates, with every successful HDR download verified against the official API checksum. The build requires at least 30 verified panoramas.
+            - Sources and checksums are recorded inside the ZIP files and in background-asset-index.json.
+
+            These are source asset libraries, not completed in-game stage presets yet. The HTML runtime still needs the background selector, loaders, lighting, and offline embedding work.
