@@ -533,6 +533,7 @@
     $("dialogue-text").textContent=line[1];
     $("screen-reader-live").textContent=line[0]+": "+line[1];
     $("story-progress").style.width=((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
+    $("linux-lab-btn").classList.toggle("hidden", !(state.chapter>=9 && state.chapter<=14));
     $("dialogue-hint").textContent=state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
     const name=line[0].toLowerCase();
     const speakerId=name.includes("shila")?"shila":name.includes("realsifo")?"realsifo":name.includes("silvia")?"silvia":name.includes("handoko")?"handoko":name.includes("penguin")?"penguin":null;
