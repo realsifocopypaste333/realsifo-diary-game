@@ -9,8 +9,10 @@ on:
       - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
+      - "story/zero-trace/**"
       - "tools/check_rebuild_manifests.py"
       - "tests/test_rebuild_manifests.py"
+      - "tests/test_story_chapter_one.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   pull_request:
     branches: [master]
