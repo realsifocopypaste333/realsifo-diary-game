@@ -1,0 +1,48 @@
+name: Build Additional CC0 VTuber Models R2 and R3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/cc0-vrm-avatars-r2-r3.yml"
+      - "tools/build_cc0_vrm_avatar_pack_r2_r3.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cc0-vrm-avatars-r2-r3-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package-additional-avatars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Realsifo Diary
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Acquire and validate 200 CC0 VRM models
+        run: |
+          python tools/build_cc0_vrm_avatar_pack_r2_r3.py \
+            --output-dir dist/realsifo-diary-cc0-vrm-avatars-r2-r3
+      - name: Publish private pre-release asset pack
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: realsifo-diary-vrm-r2-r3-v1
+          name: Realsifo Diary — 200 Additional CC0 VRM Models (R2 + R3)
+          prerelease: true
+          draft: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: dist/realsifo-diary-realsifo-diary-vrm-r2-r3-v1.zip
+          body: |
+            200 additional generic CC0 VRM avatars from Polygonal-Mind 100Avatars R2 (101-200) and R3 (201-300).
+
+            Every model passed GLB 2.0 container, length, JSON chunk, and glTF metadata checks. The archive includes per-model SHA-256 hashes and original source URLs.
+
+            These are generic base avatars, not a finished novel character cast. Character styling, animation assignment, runtime integration, and offline packaging remain separate tasks.
