@@ -5,7 +5,19 @@ import { firefox } from 'playwright';
 
 const root = path.resolve('..', 'dist/IDOL-PINGUIN-OFFLINE');
 const entry = pathToFileURL(path.join(root, 'index.html')).href;
-const browser = await firefox.launch({ headless: true });
+const browser = await firefox.launch({
+  headless: true,
+  firefoxUserPrefs: {
+    'webgl.disabled': false,
+    'webgl.force-enabled': true,
+    'webgl.allow-software': true,
+    'webgl.enable-webgl2': true,
+    'webgl.disable-fail-if-major-performance-caveat': true,
+    'gfx.webrender.all': true,
+    'gfx.webrender.software': true,
+    'layers.acceleration.force-enabled': true,
+  },
+});
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const errors = [];
 const remoteRequests = [];
