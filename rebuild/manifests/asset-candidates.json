@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "project": "IDOL PINGUIN: ZERO TRACE",
+  "status": "candidate_research_only",
+  "rule": "No entry is approved or bundled until the exact model/audio file is acquired, hash-verified, imported, visually reviewed, permission-checked and signed off.",
+  "candidates": [
+    {
+      "id": "lbg-cyber-fantasy-pack-1",
+      "category": "four_humanoid_anime_vrm",
+      "source_url": "https://sdesharches.itch.io/cyber-fantasy-avatar-pack-1",
+      "creator": "sdesharches / LBG Studios",
+      "license": "CC0 1.0 Universal (source-page claim)",
+      "archive": "LBG_CyberFantasy_Pack1_ALL4.zip",
+      "archive_size": "55 MB (advertised)",
+      "models": [
+        {
+          "name": "Nova Valkyrie",
+          "bones": 155,
+          "triangles": 27600
+        },
+        {
+          "name": "Kael Ronin",
+          "bones": 129,
+          "triangles": 38200
+        },
+        {
+          "name": "Lyra Archmage",
+          "bones": 162,
+          "triangles": 31900
+        },
+        {
+          "name": "Shade Demon",
+          "bones": 149,
+          "triangles": 36800
+        }
+      ],
+      "formats": [
+        "VRM",
+        "GLB"
+      ],
+      "expressions": 15,
+      "spring_bones": true,
+      "lip_sync_ready_claim": true,
+      "acquisition": "not_downloaded",
+      "validation": "not_run",
+      "approval": "pending",
+      "notes": "Must inspect and redesign fantasy accessories/campus wardrobe; no model mapped to cast yet."
+    },
+    {
+      "id": "vinish-king-penguin-glb",
+      "category": "penguin_mascot",
+      "source_url": "https://vinish.dev/free-3d-models/penguins",
+      "creator": "vinish.dev",
+      "license": "CC BY 4.0",
+      "attribution": "King Penguin by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. State changes.",
+      "model": "King Penguin",
+      "format": "GLB",
+      "triangles": 27672,
+      "size_bytes": 1200000,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Call",
+        "Flap",
+        "Slide",
+        "Swim"
+      ],
+      "acquisition": "not_downloaded",
+      "validation": "not_run",
+      "approval": "pending",
+      "notes": "Re-skin/add original mascot scarf or cape and ID emblem after model review."
+    },
+    {
+      "id": "kokoro-litert-82m",
+      "category": "english_offline_tts_build_time",
+      "source_url": "https://huggingface.co/litert-community/Kokoro-82M",
+      "creator": "LiteRT Community / hexgrad Kokoro",
+      "license": "Apache-2.0 per model card",
+      "bundle_size_mb": 295,
+      "voice_count": 54,
+      "language_dialects": 9,
+      "cpu_peak_memory_gb": "0.7–0.95",
+      "acquisition": "not_downloaded",
+      "validation": "not_run",
+      "approval": "pending",
+      "notes": "Build-time audition/synthesis only; final game uses prerecorded per-line local audio plus viseme timeline."
+    }
+  ]
+}
