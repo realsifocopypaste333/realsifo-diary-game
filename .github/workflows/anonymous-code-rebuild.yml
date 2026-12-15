@@ -106,11 +106,11 @@ jobs:
       - name: Install Mesa llvmpipe for headless Firefox WebGL
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dri libegl1 libglx-mesa0 mesa-utils
+          sudo apt-get install -y libgl1-mesa-dri libegl1 libglx-mesa0 mesa-utils xvfb xauth
       - name: Install Firefox for headless file:// validation
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
-        run: npm --prefix preview-vtuber run test:firefox
+        run: xvfb-run -a npm --prefix preview-vtuber run test:firefox
         env:
           MOZ_WEBRENDER: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
