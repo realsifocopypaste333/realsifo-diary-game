@@ -167,6 +167,7 @@ async function loadModel(key) {
   const def = MODELS[key];
   if (!def) return;
   activeKey = key;
+  window.ZERO_TRACE_DEBUG = { model: key, status: 'loading', vrmLoaded: false };
   document.querySelectorAll('.model-choice').forEach((button) => button.classList.toggle('active', button.dataset.model === key));
   $('loading-panel').classList.remove('hidden');
   $('loading-title').textContent = 'Loading ' + def.name;
@@ -213,14 +214,14 @@ async function loadModel(key) {
     $('loading-detail').textContent = 'Rig, materials and facial blendshapes loaded locally.';
     $('loading-panel').classList.add('hidden');
     resetView();
-    window.ZERO_TRACE_DEBUG = { model: key, name: def.name, morphs: currentMorphs.length, bones: $('spec-bones').textContent, vrmLoaded: true };
+    window.ZERO_TRACE_DEBUG = { model: key, name: def.name, morphs: currentMorphs.length, bones: $('spec-bones').textContent, vrmLoaded: true, status: 'ready' };
   } catch (error) {
     console.error(error);
     $('loading-panel').classList.add('hidden');
     $('model-status').textContent = 'MODEL LOAD ERROR';
     $('stage-error').textContent = 'The local VRM could not load: ' + (error?.message || String(error));
     $('stage-error').hidden = false;
-    window.ZERO_TRACE_DEBUG = { model: key, vrmLoaded: false, error: String(error) };
+    window.ZERO_TRACE_DEBUG = { model: key, vrmLoaded: false, status: 'failed', error: String(error) };
   }
 }
 function resetView() {
