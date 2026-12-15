@@ -15,6 +15,7 @@ on:
       - "tools/check_rebuild_manifests.py"
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
+      - "tests/test_real_vtuber_preview.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   pull_request:
     branches: [master]
@@ -23,6 +24,8 @@ on:
       - "docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md"
       - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
+      - "docs/REAL_3D_VTUBER_PREVIEW.md"
+      - "README.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "tools/check_rebuild_manifests.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
