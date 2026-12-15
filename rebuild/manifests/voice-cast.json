@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "project": "IDOL PINGUIN: ZERO TRACE",
+  "status": "pending",
+  "policy": "Voice IDs are audition candidates only until reviewed. Every audible English line must map to one local audio clip and one character voice profile. Never silently fall back to browser speech synthesis or an online service.",
+  "candidates": {
+    "kokoro_82m": {
+      "model": "hexgrad/Kokoro-82M",
+      "license": "Apache-2.0 (model card; re-audit exact revision)",
+      "status": "audition_pending",
+      "source": "https://huggingface.co/hexgrad/Kokoro-82M"
+    },
+    "piper_libritts_r": {
+      "model": "en_US-libritts_r-medium",
+      "license": "Per-model card and dataset terms; retain all notices",
+      "status": "comparison_pending",
+      "source": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0"
+    },
+    "piper_vctk": {
+      "model": "en_GB-vctk-medium",
+      "license": "Per-model card and dataset terms; retain all notices",
+      "status": "comparison_pending",
+      "source": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0"
+    },
+    "coqui_xtts_v2": {
+      "status": "excluded",
+      "reason": "CPML 1.0 model license is non-commercial only",
+      "source": "https://huggingface.co/coqui/XTTS-v2"
+    }
+  },
+  "characters": [
+    {
+      "character_id": "shila",
+      "status": "pending",
+      "provider": null,
+      "model_id": null,
+      "model_revision": null,
+      "model_sha256": null,
+      "speaker_id": null,
+      "voice_profile_id": null,
+      "accent": null,
+      "pronunciation_dictionary": null,
+      "license": null,
+      "model_card": null,
+      "audition_samples": [],
+      "reviewer": null,
+      "approved_at": null
+    },
+    {
+      "character_id": "realsifo",
+      "status": "pending",
+      "provider": null,
+      "model_id": null,
+      "model_revision": null,
+      "model_sha256": null,
+      "speaker_id": null,
+      "voice_profile_id": null,
+      "accent": null,
+      "pronunciation_dictionary": null,
+      "license": null,
+      "model_card": null,
+      "audition_samples": [],
+      "reviewer": null,
+      "approved_at": null
+    },
+    {
+      "character_id": "silvia",
+      "status": "pending",
+      "provider": null,
+      "model_id": null,
+      "model_revision": null,
+      "model_sha256": null,
+      "speaker_id": null,
+      "voice_profile_id": null,
+      "accent": null,
+      "pronunciation_dictionary": null,
+      "license": null,
+      "model_card": null,
+      "audition_samples": [],
+      "reviewer": null,
+      "approved_at": null
+    },
+    {
+      "character_id": "handoko",
+      "status": "pending",
+      "provider": null,
+      "model_id": null,
+      "model_revision": null,
+      "model_sha256": null,
+      "speaker_id": null,
+      "voice_profile_id": null,
+      "accent": null,
+      "pronunciation_dictionary": null,
+      "license": null,
+      "model_card": null,
+      "audition_samples": [],
+      "reviewer": null,
+      "approved_at": null
+    }
+  ],
+  "line_audio_schema": {
+    "line_id": "stable dialogue id",
+    "speaker_id": "canonical character id",
+    "audio_path": "relative .ogg path",
+    "duration_ms": "integer",
+    "sha256": "hex",
+    "emotion": "named expression key",
+    "visemes": [
+      {
+        "at_ms": 0,
+        "shape": "aa"
+      }
+    ],
+    "silent": false
+  }
+}
