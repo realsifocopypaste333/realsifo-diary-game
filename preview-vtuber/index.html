@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Offline interactive 3D VRM model preview for IDOL PINGUIN: ZERO TRACE.">
+  <title>IDOL PINGUIN: ZERO TRACE — 3D VTuber Preview</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="IDOL PINGUIN ZERO TRACE home">
+        <span class="brand-mark">IP</span>
+        <span><strong>IDOL PINGUIN</strong><small>ZERO TRACE · 3D VTUBER VISUAL NOVEL</small></span>
+      </a>
+      <div class="top-meta"><span class="live-dot"></span> OFFLINE MODEL STUDIO <span class="build-tag">LOCAL FILES</span></div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-column">
+        <div class="stage-heading">
+          <div>
+            <p class="eyebrow">REAL RIGGED VRM ASSETS · LIVE 3D VIEWER</p>
+            <h1>Meet the <em>candidates.</em></h1>
+            <p class="subheading">Rotate the actual character model, inspect its face and test its built-in expressions.</p>
+          </div>
+          <div class="stage-controls">
+            <button id="view-full" class="small-button active" type="button">FULL BODY</button>
+            <button id="view-face" class="small-button" type="button">FACE CLOSE-UP</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <canvas id="stage-canvas" aria-label="Interactive 3D VRM model stage"></canvas>
+          <div class="stage-vignette"></div>
+          <div class="stage-grid"></div>
+          <div class="stage-hud hud-top-left"><span>MODEL VIEW / 01</span><span id="model-status">LOADING VRM…</span></div>
+          <div class="stage-hud hud-bottom-left"><span>DRAG TO ORBIT</span><span>SCROLL TO ZOOM</span></div>
+          <div class="loading-panel" id="loading-panel">
+            <div class="loader-orbit"></div>
+            <strong id="loading-title">Loading real VRM character</strong>
+            <span id="loading-detail">Reading local model, materials and rig…</span>
+          </div>
+          <div class="stage-error" id="stage-error" hidden></div>
+        </div>
+
+        <div class="stage-footer">
+          <div><span class="footer-label">CURRENT ASSET</span><strong id="asset-name">LBG_Kael_Ronin</strong></div>
+          <div><span class="footer-label">FORMAT</span><strong>VRM / GLB container</strong></div>
+          <div><span class="footer-label">MODEL STATUS</span><strong class="candidate-status">ACQUIRED · CANDIDATE</strong></div>
+          <button id="auto-rotate" class="rotate-button active" type="button" aria-pressed="true">AUTO ROTATE <span>ON</span></button>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel cast-panel">
+          <div class="panel-heading"><div><p class="eyebrow">SOURCE PACK · LBG STUDIOS</p><h2>3D character cast</h2></div><span class="count">04</span></div>
+          <p class="panel-note">Four original rigged anime VRM models. They remain unassigned candidates until the visual cast review is complete.</p>
+          <div class="model-list" id="model-list">
+            <button class="model-choice active" data-model="kael" type="button">
+              <img src="./models/Kael_Ronin_thumb.png" alt="Kael Ronin VRM model thumbnail">
+              <span><strong>Kael Ronin</strong><small>129 bones · 38.2k triangles</small></span><i>VIEW</i>
+            </button>
+            <button class="model-choice" data-model="lyra" type="button">
+              <img src="./models/Lyra_Archmage_thumb.png" alt="Lyra Archmage VRM model thumbnail">
+              <span><strong>Lyra Archmage</strong><small>162 bones · 32.0k triangles</small></span><i>VIEW</i>
+            </button>
+            <button class="model-choice" data-model="nova" type="button">
+              <img src="./models/Nova_Valkyrie_thumb.png" alt="Nova Valkyrie VRM model thumbnail">
+              <span><strong>Nova Valkyrie</strong><small>155 bones · 27.6k triangles</small></span><i>VIEW</i>
+            </button>
+            <button class="model-choice" data-model="shade" type="button">
+              <img src="./models/Shade_Demon_thumb.png" alt="Shade Demon VRM model thumbnail">
+              <span><strong>Shade Demon</strong><small>149 bones · 36.9k triangles</small></span><i>VIEW</i>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel expression-panel">
+          <div class="panel-heading"><div><p class="eyebrow">FACE PERFORMANCE</p><h2>Expressions</h2></div><span class="expression-indicator" id="expression-indicator">NEUTRAL</span></div>
+          <div class="expression-grid">
+            <button type="button" data-expression="neutral" class="expression-button active">Neutral</button>
+            <button type="button" data-expression="happy" class="expression-button">Happy</button>
+            <button type="button" data-expression="angry" class="expression-button">Angry</button>
+            <button type="button" data-expression="sad" class="expression-button">Sad</button>
+            <button type="button" data-expression="surprised" class="expression-button">Surprised</button>
+            <button type="button" data-expression="blink" class="expression-button">Blink</button>
+          </div>
+          <div class="viseme-row">
+            <span>VISeme / LIP SHAPES</span>
+            <div>
+              <button type="button" data-viseme="A">A</button><button type="button" data-viseme="I">I</button><button type="button" data-viseme="U">U</button><button type="button" data-viseme="E">E</button><button type="button" data-viseme="O">O</button>
+            </div>
+          </div>
+          <p class="panel-note tiny" id="expression-note">Expression controls drive the model's embedded facial blendshapes.</p>
+        </section>
+
+        <section class="panel specs-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LIVE MODEL INSPECTION</p><h2>Rig details</h2></div><span class="verified-dot">● VERIFIED FILE</span></div>
+          <div class="spec-grid">
+            <div><strong id="spec-bones">—</strong><span>DEFORM BONES</span></div>
+            <div><strong id="spec-meshes">—</strong><span>SKINNED MESHES</span></div>
+            <div><strong id="spec-morphs">—</strong><span>FACE MORPHS</span></div>
+            <div><strong id="spec-materials">—</strong><span>MATERIALS</span></div>
+          </div>
+          <div class="license-strip"><span>CC0 1.0 · COMMERCIAL USAGE ALLOWED IN EMBEDDED VRM METADATA</span><span id="hash-short">SHA-256 CHECKED</span></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="story-strip">
+      <div class="story-kicker"><span class="story-dot"></span><span>ZERO TRACE · CHARACTER VISUAL DEVELOPMENT</span></div>
+      <div class="story-text"><strong>One visual identity. Every scene.</strong><span>Final casting, wardrobe redesign, animation and voice matching are approval gates—not guessed from a model's colour or source name.</span></div>
+      <a class="source-link" href="https://sdesharches.itch.io/cyber-fantasy-avatar-pack-1" target="_blank" rel="noreferrer">MODEL SOURCE & LICENCE <span>↗</span></a>
+    </section>
+
+    <footer class="footer"><span>IDOL PINGUIN: ZERO TRACE</span><span>LOCAL VRM FILES · NO CDN · NO RUNTIME NETWORK</span><a href="./THIRD_PARTY_NOTICES.md">CREDITS & LICENCES</a></footer>
+  </div>
+  <script src="./assets/viewer.js"></script>
+</body>
+</html>
