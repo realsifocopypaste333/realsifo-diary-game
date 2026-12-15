@@ -115,7 +115,7 @@ def main():
         "R2 inventory: https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/avatars/100avatars-r2.json\n"
         "R3 inventory: https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/avatars/100avatars-r3.json\n\n"
         "R2 models are numbered 101-200; R3 models are numbered 201-300. Original model URLs and SHA-256 hashes are retained in avatar-manifest.json.\n\n"
-        "These are generic base avatars, not official character likenesses from The Heaven Sword and Dragon Saber. They require selection, redesign, animation assignment, and in-game validation.\n",
+        "These are generic base avatars, not official character likenesses from IDOL PINGUIN. They require selection, redesign, animation assignment, and in-game validation.\n",
         encoding="utf-8")
     (output / "README.md").write_text(
         "# Realsifo Diary — 200 Additional CC0 VRM Base Avatars\n\n"
