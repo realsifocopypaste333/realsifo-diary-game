@@ -100,7 +100,7 @@ The pack contains English models only. Voice selection, character-to-speaker map
 
 ### CC0 sound effects and music
 
-**151 Kenney CC0 UI/interface sound effects have been downloaded, verified, and published.** The package includes 100 Interface Sounds files and 51 UI Audio files, original CC0 license notices, a source commit pin, and per-file SHA-256 manifest.
+**151 Kenney CC0 UI/interface sound effects have been downloaded, verified, and published.** The package includes 100 Interface Sounds files and 51 OGG files in the pinned UI Audio source directory (the official landing page currently advertises 50 UI Audio files, so the count discrepancy is documented in the asset catalog), original CC0 license notices, a source commit pin, and per-file SHA-256 manifest.
 
 - [Download the 151-file CC0 audio package](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-audio-cc0-v1/realsifo-diary-cc0-audio-v1.zip)
 - [Audio release and manifest notes](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-audio-cc0-v1)
