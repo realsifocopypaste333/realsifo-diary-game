@@ -43,8 +43,8 @@ def sha256(path: Path) -> str:
 def parse_page(html: str) -> tuple[str, list[str], list[tuple[str, str]]]:
     csrf = re.search(r'name="csrf_token"[^>]*value="([^"]+)"|csrf_token" value="([^"]+)"', html)
     token = next((g for g in csrf.groups() if g), "") if csrf else ""
-    upload_ids = re.findall(r'data-upload_id=["\\'](\\d+)["\\']', html, re.I)
-    info = re.findall(r'data-upload_id=["\\'](\\d+)["\\'][^>]*>[\\s\\S]*?<strong[^>]*class="name"[^>]*>([^<]+)</strong>', html, re.I)
+    upload_ids = re.findall(r'data-upload_id="([0-9]+)"', html, re.I)
+    info = []  # The first source upload is the advertised ALL4 archive.
     print("ITCH_PAGE_UPLOAD_IDS", json.dumps(upload_ids))
     if not token:
         raise RuntimeError("Could not find itch.io CSRF token.")
