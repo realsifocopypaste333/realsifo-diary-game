@@ -74,7 +74,7 @@ The screenshots below are original Wikimedia Commons files retrieved from their 
 - Credit: “Inkscape User Interface”, by Vwanweb, Wikimedia Commons, CC BY-SA 4.0. Link the file page and license; identify any modifications.
 - Historical note: it illustrates Inkscape's interface from its original publication period, not necessarily the current release.
 
-The automated six-image reference archive includes a machine-readable per-image license manifest, creator/source records, required credit text, and SHA-256 for each downloaded image. Package build and validation must pass before the release is considered refreshed.
+The six-image reference archive is published at https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1. The ZIP is 2,549,107 bytes, SHA-256 `${hash}`. It includes a machine-readable per-image license manifest, creator/source records, required credit text, and SHA-256 for each downloaded image. Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49630309448.
 
 ## Authentic command examples
 
