@@ -62,7 +62,7 @@ def safe_extract(archive_path: Path, destination: Path) -> None:
         if bad:
             raise RuntimeError(f"corrupt archive member: {bad}")
         for info in archive.infolist():
-            name = info.filename.replace("\\\\", "/")
+            name = info.filename.replace(chr(92), "/")
             relative = PurePosixPath(name)
             if relative.is_absolute() or ".." in relative.parts:
                 raise RuntimeError(f"unsafe ZIP member rejected: {name}")
@@ -117,7 +117,7 @@ def main() -> None:
     if len(image_paths) != 6:
         raise RuntimeError(f"expected six verified GNU/Linux images, found {len(image_paths)}")
     for image in image_paths:
-        if not image.read_bytes().startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        if not image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError(f"invalid PNG signature: {image.name}")
         shutil.copy2(image, linux_out / image.name)
     copy_if_exists(linux_unpack / "IMAGE_LICENSE_MANIFEST.json", linux_out / "IMAGE_LICENSE_MANIFEST.json")
@@ -140,7 +140,7 @@ def main() -> None:
         audio_names.append(rel.as_posix())
     asset_index = "window.IDOL_ASSET_INDEX = " + json.dumps(
         {"audioFiles": audio_names}, ensure_ascii=False, separators=(",", ":")
-    ) + ";\\n"
+    ) + ";\n"
     (stage / "assets/audio/asset-index.js").write_text(asset_index, encoding="utf-8")
     copy_if_exists(audio_unpack / "library/ASSET_MANIFEST.json", stage / "assets/audio/ASSET_MANIFEST.json")
     copy_if_exists(audio_unpack / "library/LICENSE_AND_CREDITS.md", stage / "THIRD_PARTY_NOTICES-AUDIO.md")
@@ -221,7 +221,7 @@ The Linux screenshots are archival references; their exact credits and licenses 
         "external_runtime_requests": 0,
         "assets": asset_records,
     }
-    (stage / "ASSET-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    (stage / "ASSET-MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     html = (stage / "index.html").read_text(encoding="utf-8")
     for forbidden in ("http://", "https://", "cdn.jsdelivr", "unpkg.com"):
