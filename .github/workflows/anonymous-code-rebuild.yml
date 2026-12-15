@@ -9,15 +9,20 @@ on:
       - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
       - "docs/REAL_3D_VTUBER_PREVIEW.md"
+      - "docs/ZERO_TRACE_VTUBER_PREVIEW_README.md"
+      - "docs/ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md"
       - "README.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "story/zero-trace/**"
+      - "preview-vtuber/**"
       - "tools/check_rebuild_manifests.py"
       - "tools/probe_public_3d_model_downloads.py"
       - "tools/acquire_vtuber_candidates.py"
+      - "tools/build_vtuber_preview.py"
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
       - "tests/test_real_vtuber_preview.py"
+      - "tests/test_vtuber_preview_package.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   pull_request:
     branches: [master]
@@ -27,14 +32,20 @@ on:
       - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
       - "docs/REAL_3D_VTUBER_PREVIEW.md"
+      - "docs/ZERO_TRACE_VTUBER_PREVIEW_README.md"
+      - "docs/ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md"
       - "README.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
-      - "tools/check_rebuild_manifests.py"
+      - "story/zero-trace/**"
+      - "preview-vtuber/**"
+      - "tools/acquire_vtuber_candidates.py"
+      - "tools/build_vtuber_preview.py"
+      - "tests/test_vtuber_preview_package.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: idol-penguin-rebuild-${{ github.ref }}
@@ -42,39 +53,76 @@ concurrency:
 
 jobs:
   fail-closed-foundation:
-    name: Rebuild foundation and licence-manifest validation
+    name: Rebuild foundation, real VRM preview and Firefox offline validation
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
-      - name: Checkout rebuild branch
+      - name: Checkout rebuild branch and release tag history
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: preview-vtuber/package.json
       - name: Probe direct public model asset downloads
         run: python tools/probe_public_3d_model_downloads.py
-      - name: Acquire and hash the official four-avatar VRM/GLB candidate pack
+      - name: Acquire original LBG VRM models and verify SHA-256 and embedded CC0 metadata
         run: python tools/acquire_vtuber_candidates.py
-      - name: Upload acquired source models for inspection
+      - name: Upload source archive and acquired VRM models for inspection
         uses: actions/upload-artifact@v4
         with:
-          name: zero-trace-vtuber-candidate-models
+          name: zero-trace-vtuber-source-models
           path: dist/vtuber-model-candidates/
           if-no-files-found: error
           retention-days: 7
+      - name: Install pinned local Three.js, three-vrm, esbuild and Playwright
+        run: npm install --prefix preview-vtuber --no-audit --no-fund
       - name: Validate canonical model and voice manifests
         run: python tools/check_rebuild_manifests.py
-      - name: Validate Python source syntax
-        run: python -m py_compile tools/check_rebuild_manifests.py
-      - name: Validate JSON manifests
+      - name: Validate source and build tool syntax
         run: |
-          python -m json.tool rebuild/manifests/character-locks.json > /dev/null
-          python -m json.tool rebuild/manifests/voice-cast.json > /dev/null
-          python -m json.tool rebuild/manifests/asset-candidates.json > /dev/null
-      - name: Run negative approval-gate regression tests
+          python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py
+          node --check preview-vtuber/src/main.js
+          node --check preview-vtuber/tests/firefox-offline.mjs
+      - name: Build the offline 3D VRM model preview ZIP
+        run: python tools/build_vtuber_preview.py
+      - name: Run model hash, embedded licence, manifest and ZIP integrity tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
-      - name: Confirm all approval states remain fail-closed
+      - name: Install Firefox for headless file:// validation
+        run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
+      - name: Test all four VRM models, facial expressions and offline file loading in Firefox
+        run: npm --prefix preview-vtuber run test:firefox
+        env:
+          MOZ_WEBRENDER: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+      - name: Upload the verified offline VTuber preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-trace-real-vtuber-offline-preview
+          path: |
+            dist/IDOL-PINGUIN-OFFLINE.zip
+            dist/IDOL-PINGUIN-OFFLINE.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Replace the existing public preview release with the verified real-VRM package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/anonymous-code-inspired-rebuild'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="idol-penguin-offline-preview-v1"
+          git merge-base --is-ancestor "refs/tags/$TAG" HEAD
+          gh release upload "$TAG" dist/IDOL-PINGUIN-OFFLINE.zip dist/IDOL-PINGUIN-OFFLINE.zip.sha256 --clobber
+          git push origin HEAD:"refs/tags/$TAG"
+          gh release edit "$TAG" --title "IDOL PINGUIN — Offline Real 3D VTuber Preview" --notes-file docs/ZERO_TRACE_VTUBER_PREVIEW_README.md
+      - name: Confirm no unreviewed model or voice was promoted
         run: |
           python - <<'PY'
           import json
@@ -85,5 +133,5 @@ jobs:
           assert all(x["selection_status"] == "pending" for x in models["characters"])
           assert voices["status"] == "pending"
           assert all(x["status"] == "pending" for x in voices["characters"])
-          print("PASS: no unreviewed model or voice is promoted to approved.")
+          print("PASS: the four verified model candidates remain unassigned until cast review; voice approvals remain pending.")
           PY
