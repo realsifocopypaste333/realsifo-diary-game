@@ -43,11 +43,9 @@ def sha256(path: Path) -> str:
 def parse_page(html: str) -> tuple[str, list[str], list[tuple[str, str]]]:
     csrf = re.search(r'name="csrf_token"[^>]*value="([^"]+)"|csrf_token" value="([^"]+)"', html)
     token = next((g for g in csrf.groups() if g), "") if csrf else ""
-    upload_ids = list(dict.fromkeys(re.findall(r"upload[_-]?id[\"'\\s:=]+(\\d+)", html, re.I)))
-    info = re.findall(r"upload[_-]?id[\"'\\s:=]+(\\d+)[^>]*>[\\s\\S]*?<strong[^>]*class=\"name\"[^>]*>([^<]+)</strong>", html, re.I)
+    upload_ids = re.findall(r'data-upload_id=["\\'](\\d+)["\\']', html, re.I)
+    info = re.findall(r'data-upload_id=["\\'](\\d+)["\\'][^>]*>[\\s\\S]*?<strong[^>]*class="name"[^>]*>([^<]+)</strong>', html, re.I)
     print("ITCH_PAGE_UPLOAD_IDS", json.dumps(upload_ids))
-    for marker in list(re.finditer("upload[_-]?id", html, re.I))[:12]:
-        print("UPLOAD_ID_CONTEXT", html[max(0, marker.start()-90):marker.start()+220].replace("\\n", " ")[:340])
     if not token:
         raise RuntimeError("Could not find itch.io CSRF token.")
     return token, upload_ids, [(i, n.strip()) for i, n in info]
@@ -98,9 +96,9 @@ def main() -> None:
     with req(opener, signed_page, referer=GAME_URL) as response:
         download_html = response.read().decode("utf-8", "replace")
     fresh_csrf, download_ids, _ = parse_page(download_html)
-    download_id = selected if selected and selected in download_ids else (download_ids[0] if download_ids else None)
+    download_id = selected or (download_ids[0] if download_ids else None)
     if not download_id:
-        raise RuntimeError("itch.io signed download page contained no upload ID.")
+        raise RuntimeError("itch.io signed download page and source page contained no upload ID.")
     file_payload = urllib.parse.urlencode({"csrf_token": fresh_csrf}).encode()
     with req(opener, f"{GAME_URL}/file/{download_id}", file_payload, signed_page) as response:
         cdn_url = json.load(response).get("url")
