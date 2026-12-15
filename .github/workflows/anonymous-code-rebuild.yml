@@ -1,0 +1,65 @@
+name: Anonymous Code-Inspired Rebuild Gates
+
+on:
+  push:
+    branches: [anonymous-code-inspired-rebuild]
+    paths:
+      - "rebuild/**"
+      - "docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md"
+      - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
+      - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
+      - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
+      - "tools/check_rebuild_manifests.py"
+      - ".github/workflows/anonymous-code-rebuild.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "rebuild/**"
+      - "docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md"
+      - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
+      - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
+      - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
+      - "tools/check_rebuild_manifests.py"
+      - ".github/workflows/anonymous-code-rebuild.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: idol-penguin-rebuild-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fail-closed-foundation:
+    name: Rebuild foundation and licence-manifest validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout rebuild branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate canonical model and voice manifests
+        run: python tools/check_rebuild_manifests.py
+      - name: Validate Python source syntax
+        run: python -m py_compile tools/check_rebuild_manifests.py
+      - name: Validate JSON manifests
+        run: |
+          python -m json.tool rebuild/manifests/character-locks.json > /dev/null
+          python -m json.tool rebuild/manifests/voice-cast.json > /dev/null
+      - name: Confirm all approval states remain fail-closed
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          models = json.loads(Path("rebuild/manifests/character-locks.json").read_text())
+          voices = json.loads(Path("rebuild/manifests/voice-cast.json").read_text())
+          assert models["status"] == "pending"
+          assert all(x["selection_status"] == "pending" for x in models["characters"])
+          assert voices["status"] == "pending"
+          assert all(x["status"] == "pending" for x in voices["characters"])
+          print("PASS: no unreviewed model or voice is promoted to approved.")
+          PY
