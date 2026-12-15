@@ -34,7 +34,7 @@ def read_vrm_metadata(path: Path) -> tuple[dict, int]:
         chunk = data[off:off + size]
         off += size
         if kind == 0x4E4F534A:
-            gltf = json.loads(chunk.decode("utf-8").rstrip("\\x00 \\t\\r\\n"))
+            gltf = json.loads(chunk.decode("utf-8").rstrip("\x00 \t\r\n"))
             vrm = gltf["extensions"]["VRM"]
             morphs = sum(len(p.get("targets") or []) for m in gltf.get("meshes", []) for p in m.get("primitives", []))
             return vrm["meta"], morphs
