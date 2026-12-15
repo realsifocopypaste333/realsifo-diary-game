@@ -22,7 +22,7 @@ SOURCE_ARCHIVE_URL = (
     "https://codeload.github.com/GeorgeQLe/assets-sfx-ui/zip/"
     + SOURCE_COMMIT
 )
-EXPECTED_AUDIO_FILES = 152
+EXPECTED_AUDIO_FILES = 151
 EXPECTED_LICENSE_FILES = {
     "kenney-interface-sounds-license.txt",
     "kenney-ui-audio-license.txt",
@@ -116,6 +116,7 @@ def main() -> None:
         path for path in extracted
         if path.suffix.lower() == ".ogg"
         and "/assets/kenney/" in path.as_posix()
+        and "/Audio/" in path.as_posix()
     )
     if len(ogg_files) != EXPECTED_AUDIO_FILES:
         raise RuntimeError(
