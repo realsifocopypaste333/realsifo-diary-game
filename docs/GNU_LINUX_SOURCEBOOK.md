@@ -4,9 +4,9 @@ This sourcebook supplies factual terminal lessons and real reference images for 
 
 **Important distinction:** Linux is the kernel. GNU/Linux distributions combine the Linux kernel with GNU and other user-space components. Not every command shown in a GNU/Linux terminal is a GNU command. The command source/package is identified below.
 
-## Real web-sourced reference images
+## Real GNU/Linux and Free Software reference images
 
-The screenshots below are original files hosted on Wikimedia Commons. They are not AI-generated mockups and must not be presented as current screenshots of the player's own machine. The first is a Debian 11 desktop image from 2021; the second is a GNOME Terminal image from 2007. Treat them as archival visual references.
+The screenshots below are original Wikimedia Commons files retrieved from their original Wikimedia upload URLs. They are archival visual references. Do not describe them as current screenshots or claim they show a modern desktop version unless the exact file metadata confirms that version.
 
 ### Debian 11 with GNOME desktop
 
@@ -29,6 +29,52 @@ The screenshots below are original files hosted on Wikimedia Commons. They are n
 - License shown by Commons: GNU General Public License, version 2 or later (GPL-2.0-or-later).
 - Credit: “Screenshot-gnome terminal”, The GNOME Project / file page author record, Wikimedia Commons, GPL-2.0-or-later. Retain the GPL notice and source link.
 - Historical note: the image contains an old root shell session. Use it only as an archival example. Never teach players to work as root for routine shell tasks.
+
+### LibreOffice Writer, Calc, Impress and Draw
+
+![LibreOffice application family screenshot](https://upload.wikimedia.org/wikipedia/commons/9/9e/LibreOffice_Writer%2C_Calc%2C_Impress_and_Draw.png)
+
+- File page: https://commons.wikimedia.org/wiki/File:LibreOffice_Writer,_Calc,_Impress_and_Draw.png
+- Creator/attribution: The Document Foundation (Commons author record).
+- Date: 15 March 2017.
+- License shown by Commons: GNU General Public License version 2 or later (GPL-2.0-or-later).
+- Credit: “LibreOffice Writer, Calc, Impress and Draw”, The Document Foundation, Wikimedia Commons, GPL-2.0-or-later. Preserve the original license notice and source link.
+- Historical note: use this as a historical product-family image; do not infer current UI version from it.
+
+### Krita
+
+![Krita screenshot](https://upload.wikimedia.org/wikipedia/commons/f/f7/Krita_screenshot.png)
+
+- File page: https://commons.wikimedia.org/wiki/File:Krita_screenshot.png
+- Creator/attribution: KDE.
+- Date shown by Commons: 7 July 2019.
+- License shown by Commons: GNU General Public License version 3 or later (GPL-3.0-or-later).
+- Credit: “Krita screenshot”, KDE, Wikimedia Commons, GPL-3.0-or-later. Preserve the license notice and source link.
+- Historical note: the image is an archival UI reference, not a current Krita release screenshot.
+
+### GIMP running on GNU/Linux
+
+![GIMP screenshot](https://upload.wikimedia.org/wikipedia/commons/9/9b/GIMP_screenshot.png)
+
+- File page: https://commons.wikimedia.org/wiki/File:GIMP_screenshot.png
+- Creator/attribution: HeWhoE.
+- Date: the Commons summary records 5 November 2012; the current file revision is dated 29 October 2014.
+- License: the Commons page offers more than one license. This project selects the Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0) option and uses that license's requirements.
+- Credit: “GIMP screenshot”, by HeWhoE, Wikimedia Commons, CC BY-SA 3.0. Link the file page and selected license; identify any modifications.
+- Historical note: do not label it as a screenshot of the current GIMP interface.
+
+### Inkscape User Interface
+
+![Inkscape user interface screenshot](https://upload.wikimedia.org/wikipedia/commons/4/42/Inkscape_User_Interface.png)
+
+- File page: https://commons.wikimedia.org/wiki/File:Inkscape_User_Interface.png
+- Creator/attribution: Vwanweb.
+- Date shown by Commons: 11 August 2016.
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+- Credit: “Inkscape User Interface”, by Vwanweb, Wikimedia Commons, CC BY-SA 4.0. Link the file page and license; identify any modifications.
+- Historical note: it illustrates Inkscape's interface from its original publication period, not necessarily the current release.
+
+The automated six-image reference archive includes a machine-readable per-image license manifest, creator/source records, required credit text, and SHA-256 for each downloaded image. Package build and validation must pass before the release is considered refreshed.
 
 ## Authentic command examples
 
