@@ -23,10 +23,10 @@ h1 em{font-style:normal;color:var(--violet)}
 .stage-controls{display:flex;gap:6px;flex-shrink:0}
 .small-button,.rotate-button{background:#131a2c;border:1px solid #303a54;border-radius:5px;padding:9px 12px;font-size:9px;letter-spacing:.12em;color:#bdc8e0}
 .small-button.active,.rotate-button.active{border-color:var(--cyan);color:var(--cyan);background:rgba(80,224,230,.08)}
-.stage{height:min(66vh,690px);min-height:475px;position:relative;overflow:hidden;border:1px solid #303957;border-radius:10px;background:radial-gradient(ellipse at 50% 45%,#27305a 0%,#11182c 43%,#080c18 78%);box-shadow:0 28px 80px rgba(0,0,0,.42),0 0 40px rgba(101,113,236,.09) inset}
+.stage{height:min(66vh,690px);min-height:475px;position:relative;overflow:hidden;border:1px solid #303957;border-radius:10px;background:radial-gradient(ellipse at 50% 43%,#44547d 0%,#253553 45%,#121c33 82%);box-shadow:0 28px 80px rgba(0,0,0,.42),0 0 40px rgba(101,113,236,.09) inset}
 #stage-canvas{display:block;width:100%;height:100%;position:absolute;inset:0;z-index:1;touch-action:none}
 .stage-vignette{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(6,9,18,.25),transparent 22%,transparent 74%,rgba(5,8,15,.62))}
-.stage-grid{position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;z-index:2;opacity:.12;background-image:linear-gradient(rgba(113,222,237,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(113,222,237,.28) 1px,transparent 1px);background-size:42px 42px;transform:perspective(260px) rotateX(56deg);transform-origin:bottom}
+.stage-grid{position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;z-index:2;opacity:.08;background-image:linear-gradient(rgba(113,222,237,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(113,222,237,.28) 1px,transparent 1px);background-size:42px 42px;transform:perspective(260px) rotateX(56deg);transform-origin:bottom}
 .stage-hud{position:absolute;z-index:3;left:18px;right:18px;display:flex;justify-content:space-between;font:8px/1.2 ui-monospace,monospace;letter-spacing:.18em;color:#aec0dd;pointer-events:none}
 .hud-top-left{top:17px}.hud-bottom-left{bottom:16px;color:#71839f}
 .loading-panel{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;background:rgba(7,10,20,.8);font-size:12px;transition:opacity .3s}
