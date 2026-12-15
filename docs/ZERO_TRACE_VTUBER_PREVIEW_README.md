@@ -20,7 +20,7 @@ Four actual rigged VRM binary files from the LBG Studios Cyber-Fantasy Avatar Pa
 - Nova Valkyrie — 155 bones; approximately 27.6k triangles.
 - Shade Demon — 149 bones; approximately 36.9k triangles.
 
-The embedded VRM files contain a skinned mesh, humanoid skeleton, facial morph targets, textures, and VRM metadata. The preview uses the pinned local Three.js and `@pixiv/three-vrm` packages to load the actual VRM files, rotate the models, and exercise their facial expressions. The viewer also updates the VRM runtime each frame so supported spring-bone behaviour can run.
+The embedded VRM files contain a skinned mesh, humanoid skeleton, facial morph targets, textures, and VRM metadata. The preview uses pinned local Three.js and `@pixiv/three-vrm` packages. Each source VRM binary is preserved byte-for-byte in `models/` and also embedded in a local classic JavaScript payload under `models-data/`. The viewer decodes that embedded payload in memory and calls `GLTFLoader.parse()`; it does not use fetch/XHR to open model files. This is specifically to make direct Firefox `file://` loading reliable. The viewer rotates the actual models, exercises their facial expressions, and updates the VRM runtime each frame so supported spring-bone behaviour can run.
 
 ## Important casting status
 
