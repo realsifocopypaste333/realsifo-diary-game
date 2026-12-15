@@ -1,0 +1,16 @@
+{
+  "name": "zero-trace-vtuber-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=../dist/IDOL-PINGUIN-OFFLINE/assets/viewer.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.6.1",
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.56.1"
+  }
+}
