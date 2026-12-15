@@ -1,0 +1,107 @@
+name: Build and Release Offline IDOL PINGUIN HTML Game
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "game/**"
+      - "tools/build_offline_game.py"
+      - "tools/check_offline_game.py"
+      - "tools/build_linux_reference_images.py"
+      - "tools/build_cc0_audio_pack.py"
+      - "story/MAIN_STORY_IDOL_PINGUIN_EN.md"
+      - "docs/GNU_LINUX_SOURCEBOOK.md"
+      - "docs/THIRD_PARTY_ASSET_LICENSES.md"
+      - "README.md"
+      - ".github/workflows/offline-html-game.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "game/**"
+      - "tools/build_offline_game.py"
+      - "tools/check_offline_game.py"
+      - "tools/build_linux_reference_images.py"
+      - "tools/build_cc0_audio_pack.py"
+      - "story/MAIN_STORY_IDOL_PINGUIN_EN.md"
+      - "docs/GNU_LINUX_SOURCEBOOK.md"
+      - "docs/THIRD_PARTY_ASSET_LICENSES.md"
+      - "README.md"
+      - ".github/workflows/offline-html-game.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: idol-penguin-offline-game
+  cancel-in-progress: false
+
+jobs:
+  build-test-package:
+    name: Build, test, and package the offline browser game
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js for JavaScript syntax validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate story, licenses, GNU/Linux sourcebook, and source builders
+        run: python tools/check_project_content.py
+
+      - name: Validate offline browser runtime and learning terminal
+        run: python tools/check_offline_game.py
+
+      - name: Validate Python and shell syntax
+        run: |
+          python -m py_compile tools/*.py
+          bash -n tools/download_english_voices.sh
+
+      - name: Build the complete offline ZIP
+        run: python tools/build_offline_game.py
+
+      - name: Upload tested ZIP as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: idol-penguin-offline-html-${{ github.sha }}
+          path: |
+            dist/IDOL-PINGUIN-OFFLINE.zip
+            dist/IDOL-PINGUIN-OFFLINE.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish the tested offline ZIP preview
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: idol-penguin-offline-preview-v1
+          name: IDOL PINGUIN — Offline 3D Anime Visual Novel (Preview)
+          draft: false
+          prerelease: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: false
+          files: |
+            dist/IDOL-PINGUIN-OFFLINE.zip
+            dist/IDOL-PINGUIN-OFFLINE.zip.sha256
+          body: |
+            ## IDOL PINGUIN — Offline browser edition
+
+            1. Download and extract IDOL-PINGUIN-OFFLINE.zip.
+            2. Open index.html directly in Firefox or another modern desktop browser.
+            3. Keep the support folders beside index.html. No web server or internet connection is required at runtime.
+
+            This preview contains the 24-chapter English visual novel, local Three.js r160 runtime, original procedural 3D character/stage meshes, procedural offline background music, 151 Kenney CC0 sound effects, six licensed GNU/Linux reference images, local saves, choices, backlog, and safe simulated terminal.
+
+            See THIRD_PARTY_NOTICES.md inside the archive for per-component licenses, source records, attribution, and hashes. NCS tracks are excluded because standard NCS creator permission is not a game redistribution license.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
