@@ -95,6 +95,7 @@ def main() -> None:
         raise RuntimeError("Source model manifest is not in the expected candidate state.")
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
+    (OUTPUT / "models").mkdir(parents=True)
     (OUTPUT / "models-data").mkdir(parents=True)
     (OUTPUT / "thumbnails").mkdir()
     (OUTPUT / "licenses" / "source").mkdir(parents=True)
@@ -108,12 +109,13 @@ def main() -> None:
         if not record:
             raise RuntimeError(f"Acquisition manifest has no verified record for {source_vrm.name}.")
         details = verify_model(source_vrm, record["sha256"], short)
+        shutil.copy2(source_vrm, OUTPUT / "models" / (short + ".vrm"))
         payload_key = short.split("_")[0].lower()
         payload_path = OUTPUT / "models-data" / (payload_key + ".js")
         encoded = base64.b64encode(source_vrm.read_bytes()).decode("ascii")
         payload_path.write_text(
-            "window.ZERO_TRACE_VRM_DATA = window.ZERO_TRACE_VRM_DATA || {};\\n"
-            + "window.ZERO_TRACE_VRM_DATA[" + json.dumps(payload_key) + "] = " + json.dumps(encoded) + ";\\n",
+            "window.ZERO_TRACE_VRM_DATA = window.ZERO_TRACE_VRM_DATA || {};\n"
+            + "window.ZERO_TRACE_VRM_DATA[" + json.dumps(payload_key) + "] = " + json.dumps(encoded) + ";\n",
             encoding="ascii",
         )
         details["preview_payload_path"] = "models-data/" + payload_key + ".js"
