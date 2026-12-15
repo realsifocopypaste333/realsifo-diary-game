@@ -84,7 +84,9 @@ def main() -> None:
     linux = FILES["linux_sourcebook"].read_text(encoding="utf-8")
     for key in ("pwd", "ls -lah", "df -h", "free -h", "lsblk -f",
                 "ip -brief address", "systemctl --failed", "journalctl -b",
-                "commons.wikimedia.org", "coreutils/manual", "manpages.debian.org"):
+                "commons.wikimedia.org", "coreutils/manual", "manpages.debian.org",
+                "LibreOffice Writer", "Krita", "GIMP running on GNU/Linux",
+                "Inkscape User Interface", "CC BY-SA 3.0", "GPL-3.0-or-later"):
         if key.lower() not in linux.lower():
             fail(f"GNU/Linux sourcebook is missing verified reference: {key}")
 
