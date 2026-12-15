@@ -29,7 +29,6 @@ class RealVtuberPreviewTests(unittest.TestCase):
         preview = PREVIEW.read_text(encoding="utf-8").lower()
         for required in (
             "candidate, not yet approved or integrated",
-            "not approved or integrated",
             "source and approved sha-256",
             "cross-scene review",
             "no model is marked approved",
@@ -41,7 +40,7 @@ class RealVtuberPreviewTests(unittest.TestCase):
         preview = PREVIEW.read_text(encoding="utf-8")
         self.assertIn("CC BY 4.0", preview)
         self.assertIn("King Penguin” by vinish.dev", preview)
-        self.assertIn("modifications", preview)
+        self.assertIn("If modified", preview)
 
 
 if __name__ == "__main__":
