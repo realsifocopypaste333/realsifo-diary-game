@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=../dist/IDOL-PINGUIN-OFFLINE/assets/viewer.js"
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=../dist/IDOL-PINGUIN-OFFLINE/assets/viewer.js",
+    "test:firefox": "node tests/firefox-offline.mjs"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.6.1",
@@ -11,6 +12,6 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright": "1.56.1"
+    "playwright": "1.66.0"
   }
 }
