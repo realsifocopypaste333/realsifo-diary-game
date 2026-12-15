@@ -11,7 +11,7 @@
   const defaultSettings = { music: true, sfx: true, speed: "normal", reducedMotion: !!reduceMotion };
   let settings = { ...defaultSettings };
   let state = {
-    chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false,
+    chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false, started: false,
     auto: false, skip: false, textTimer: null, audioStarted: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
@@ -663,27 +663,33 @@
   }
   function goToStart() {
     $("start-screen").classList.remove("hidden");
-    state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;
+    state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;state.started=false;
     $("next-btn").textContent="NEXT →";buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
   }
   function startGame(continueGame=false) {
     startAudio();$("start-screen").classList.add("hidden");
+    state.started=true;
     if(continueGame)loadProgress();
-    else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};}
+    else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;}
     const c=currentChapter();buildStage(c.set);arrangeCharacters(c.cast,null);$("scene-tag").textContent=c.title;
-    state.ended=false;$("next-btn").textContent="NEXT →";updateUI();playSfx("success");
+    $("next-btn").textContent="NEXT →";updateUI();if(state.ended)showEnding();playSfx("success");
   }
   function saveProgressQuietly() {
+    if(!state.started)return;
     try {
-      localStorage.setItem("idol-penguin-save",JSON.stringify({chapter:state.chapter,line:state.line,backlog:state.backlog,flags:state.flags}));
+      const chapter=state.ended?chapters.length-1:state.chapter;
+      const line=state.ended?chapters[chapter].lines.length-1:state.line;
+      localStorage.setItem("idol-penguin-save",JSON.stringify({chapter,line,backlog:state.backlog,flags:state.flags,ended:state.ended}));
       $("save-indicator").textContent="LOCAL SAVE READY";
     } catch (_) { $("save-indicator").textContent="SESSION ONLY"; }
   }
   function loadProgress() {
     try {
       const data=JSON.parse(localStorage.getItem("idol-penguin-save")||"null");
-      if(data && Number.isInteger(data.chapter) && data.chapter<chapters.length){
-        state.chapter=Math.max(0,data.chapter);state.line=Math.max(0,Math.min(data.line||0,chapters[state.chapter].lines.length-1));
+      if(data && Number.isInteger(data.chapter) && data.chapter>=0 && data.chapter<=chapters.length){
+        state.ended=!!data.ended || data.chapter>=chapters.length;
+        state.chapter=state.ended?chapters.length-1:Math.min(data.chapter,chapters.length-1);
+        state.line=state.ended?chapters[state.chapter].lines.length-1:Math.max(0,Math.min(data.line||0,chapters[state.chapter].lines.length-1));
         state.backlog=Array.isArray(data.backlog)?data.backlog:[];state.flags=data.flags||{};
         showToast("Your local story progress was restored.");return true;
       }
