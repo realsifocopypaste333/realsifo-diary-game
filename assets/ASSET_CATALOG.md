@@ -1,17 +1,26 @@
 # Asset catalog and provenance
 
-## 3D VTuber base models
+## 3D VTuber base models — 300 published
 
 | Bank | Count | Source / license | Status |
 |---|---:|---|---|
-| 100Avatars R1 | 100 VRM | Polygonal-Mind; public CC0 in Open Source Avatars registry | Reacquisition workflow running |
-| 100Avatars R2 | 100 VRM | Polygonal-Mind; public CC0 in registry | Reacquisition workflow running |
-| 100Avatars R3 | 100 VRM | Polygonal-Mind; public CC0 in registry | Reacquisition workflow running |
-| Community collections | 974 registry entries | Five public CC0 collections; validate every individual VRM file | Acquisition workflow running; not counted as downloaded |
+| 100Avatars R1 | 100 VRM | Polygonal-Mind; public CC0 in Open Source Avatars registry | Published |
+| 100Avatars R2 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
+| 100Avatars R3 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
+| Community collections | 974 registry entries | Five public CC0 collections; validate every individual VRM file | Additional acquisition workflow in progress; not counted in the 300 |
+
+Public releases:
+- R1 (100 models): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
+- R2 + R3 (200 models): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
+
+Direct R2 + R3 download:
+https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-vrm-r2-r3-v1/realsifo-diary-cc0-vrm-avatars-r2-r3-v1.zip
+
+R2 + R3 package: 408,994,392 bytes. SHA-256: eab6050cc59a849183e63e1578ecc0648414140531e26d4d037125bc8e13014f.
 
 Registry: https://github.com/ToxSam/open-source-avatars
 
-The R1–R3 series provides 300 numbered generic base avatars. The previous project already validated R1 and R2/R3; this new public repository is building its own copies so that the public downloads are served directly from this repository. The separate community collection bank must retain original registry names, source URLs, traits, license metadata, and per-model SHA-256 hashes.
+The R1–R3 series provides 300 numbered generic base avatars. Community models remain a separate bank; preserve original registry name, source URL, traits, license metadata, and per-model SHA-256 hashes.
 
 ## 3D backgrounds and environments — published
 
