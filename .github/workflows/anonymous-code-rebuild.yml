@@ -46,6 +46,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: idol-penguin-rebuild-${{ github.ref }}
@@ -71,9 +72,16 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: preview-vtuber/package.json
-      - name: Probe direct public model asset downloads
-        run: python tools/probe_public_3d_model_downloads.py
-      - name: Acquire original LBG VRM models and verify SHA-256 and embedded CC0 metadata
+      - name: Restore previously source-audited model archive and exact VRM files
+        uses: actions/download-artifact@v4
+        with:
+          name: zero-trace-vtuber-candidate-models
+          repository: ${{ github.repository }}
+          run-id: 49648350694
+          github-token: ${{ github.token }}
+          path: dist/vtuber-model-candidates
+        continue-on-error: true
+      - name: Reuse cached models or acquire and hash from official source
         run: python tools/acquire_vtuber_candidates.py
       - name: Upload source archive and acquired VRM models for inspection
         uses: actions/upload-artifact@v4
