@@ -13,8 +13,8 @@
 
 The current official UI Audio landing page advertises 50 files, while the pinned mirror's Audio directory contains 51 OGG files (a separate root Preview.ogg is excluded). This count mismatch is recorded rather than silently normalized; the release manifest is the exact packaged file inventory. Review the selected files before final scene integration.\n\nThe archive was built from pinned public source commit `760afd035e8fc3cd7fb5bc58d49a967649875e3e` of https://github.com/GeorgeQLe/assets-sfx-ui. The mirror includes the original Kenney license text for both packs. The archive was downloaded, validated as ZIP, safely extracted, and packaged with a SHA-256 manifest for each OGG file and both license notices.
 
-- Package size: **1,085,525 bytes**
-- Package SHA-256: `921e93b928cc4cea6f4fcdd32130d21d7ebc354d117cafee51e92e1f53ab3148`
+- Package size: **1,085,526 bytes**
+- Package SHA-256: `43658033e135f51cc4baae08b6bee0ece11359f0b2b3506eea79ca6191c201f6`
 - Upstream source ZIP SHA-256: `7579b0218d856346b94bd3d10f48ffbda3715d003401eb2aa07cdd98fc3ab8e7`
 - Asset-builder workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49628209272
 
