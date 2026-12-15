@@ -8,10 +8,10 @@
 | Source pack | Validated OGG files | License | Source page |
 |---|---:|---|---|
 | Kenney Interface Sounds | 100 | CC0 1.0; original notice included | https://kenney.nl/assets/interface-sounds |
-| Kenney UI Audio | 51 | CC0 1.0; original notice included | https://kenney.nl/assets/ui-audio |
+| Kenney UI Audio | 51 OGG files in the pinned mirror's Audio directory | CC0 1.0; original notice included | https://kenney.nl/assets/ui-audio |
 | **Published total** | **151** | **CC0 1.0** | |
 
-The archive was built from pinned public source commit `760afd035e8fc3cd7fb5bc58d49a967649875e3e` of https://github.com/GeorgeQLe/assets-sfx-ui. The mirror includes the original Kenney license text for both packs. The archive was downloaded, validated as ZIP, safely extracted, and packaged with a SHA-256 manifest for each OGG file and both license notices.
+The current official UI Audio landing page advertises 50 files, while the pinned mirror's Audio directory contains 51 OGG files (a separate root Preview.ogg is excluded). This count mismatch is recorded rather than silently normalized; the release manifest is the exact packaged file inventory. Review the selected files before final scene integration.\n\nThe archive was built from pinned public source commit `760afd035e8fc3cd7fb5bc58d49a967649875e3e` of https://github.com/GeorgeQLe/assets-sfx-ui. The mirror includes the original Kenney license text for both packs. The archive was downloaded, validated as ZIP, safely extracted, and packaged with a SHA-256 manifest for each OGG file and both license notices.
 
 - Package size: **1,085,525 bytes**
 - Package SHA-256: `921e93b928cc4cea6f4fcdd32130d21d7ebc354d117cafee51e92e1f53ab3148`
