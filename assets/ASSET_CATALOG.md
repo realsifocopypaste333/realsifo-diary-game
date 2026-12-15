@@ -1,67 +1,104 @@
 # Asset catalog and provenance
 
-## 3D VTuber base models — 300 published
+This catalog separates published files, source candidates, and assets that are actually integrated into the game. Downloading or publishing a pack does not mean the game runtime uses it.
+
+## 3D VTuber base models — 300 published, generic
 
 | Bank | Count | Source / license | Status |
 |---|---:|---|---|
 | 100Avatars R1 | 100 VRM | Polygonal-Mind; public CC0 in Open Source Avatars registry | Published |
 | 100Avatars R2 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
 | 100Avatars R3 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
-| Community collections | 974 registry entries | Five public CC0 collections; validate every individual VRM file | Additional acquisition workflow in progress; not counted in the 300 |
+| Community collections | 974 registry entries | Five public CC0 collections; validate every individual VRM file | Acquisition workflow; not counted in the 300 |
 
-Public releases:
-- R1 (100 models): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
-- R2 + R3 (200 models): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
-
-Direct R2 + R3 download:
-https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-vrm-r2-r3-v1/realsifo-diary-cc0-vrm-avatars-r2-r3-v1.zip
+Releases:
+- R1: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
+- R2 + R3: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
+- R2 + R3 direct ZIP: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-vrm-r2-r3-v1/realsifo-diary-cc0-vrm-avatars-r2-r3-v1.zip
 
 R2 + R3 package: 408,994,392 bytes. SHA-256: eab6050cc59a849183e63e1578ecc0648414140531e26d4d037125bc8e13014f.
 
 Registry: https://github.com/ToxSam/open-source-avatars
 
-The R1–R3 series provides 300 numbered generic base avatars. Community models remain a separate bank; preserve original registry name, source URL, traits, license metadata, and per-model SHA-256 hashes.
+**Character consistency notice:** the 300 VRMs are generic base models. They are not approved canonical likenesses of Shila, Realsifo, Silvia, Handoko, or Idol Penguin. Lock and style one stable model per lead after reviewing source metadata, file hashes, rig, face, hair, outfit, proportions, animation compatibility, and license. Build Idol Penguin as a separate penguin mascot.
 
-## 3D backgrounds and environments — published
+## 3D backgrounds and modular environments — published
 
 Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/vtuber-backgrounds-v1
 
 | Package | Contents | Size | SHA-256 |
 |---|---|---:|---|
-| Kenney modular environment bank | 1,133 indexed assets, including 168 GLB models, plus upstream licenses | 13,687,397 bytes | 6b30d8905092e1ffd1b777f6161f4a3f846edb73518e14bbbcde73b12cdd571c |
-| Poly Haven 360-degree background bank | 56 equirectangular Radiance HDR panoramas, manifest and previews | 78,177,923 bytes | cdbefcfded3c7a4a1e71884a19d8bdd1c2fa4551b2957c84e639dd1a1f6d2e7f |
+| Kenney modular environment bank | 1,133 indexed assets, including 168 GLB models, plus upstream notices | 13,687,397 bytes | 6b30d8905092e1ffd1b777f6161f4a3f846edb73518e14bbbcde73b12cdd571c |
+| Poly Haven 360-degree backgrounds | 56 equirectangular Radiance HDR panoramas, manifest and previews | 78,177,923 bytes | cdbefcfded3c7a4a1e71884a19d8bdd1c2fa4551b2957c84e639dd1a1f6d2e7f |
 
 Direct downloads:
-- Kenney: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-kenney-3d-environments-v1.zip
-- Poly Haven: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-polyhaven-360-backgrounds-v1.zip
+- Kenney environment bank: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-kenney-3d-environments-v1.zip
+- Poly Haven HDRIs: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-polyhaven-360-backgrounds-v1.zip
 
-Kenney source: https://github.com/GeorgeQLe/assets-3d-medieval  
+Kenney source collection: https://github.com/GeorgeQLe/assets-3d-medieval  
 Pinned source commit: ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a  
-Poly Haven catalog: https://polyhaven.com/hdris
+Poly Haven catalog: https://polyhaven.com/hdris  
+Poly Haven license: https://polyhaven.com/license
 
-Kenney assets are from five source packs reported as CC0 by the upstream collection. The ZIP retains the original upstream README, manifest, tags, and per-pack LICENSES directory. Poly Haven assets are CC0 1.0; each downloaded HDR was checked against the official API MD5 and SHA-256 was recorded in the generated manifest.
+The packages are modular models, props, and lighting/background resources, not fully assembled playable anime school environments. Build the campus, classrooms, computer lab, home, workshop, studio, auditorium, community booth, and rooftop using per-scene asset manifests.
 
-These are source libraries, not complete scene presets. Build game stages for the Komputek campus, classrooms, computer lab, home/network spaces, studio, event hall, rooftop, and community booth.
-
-## English Piper voice models — published
+## Voice models — English-only pack published
 
 Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1
 
-- Package: realsifo-diary-english-piper-voices-v1.zip
+- File: realsifo-diary-english-piper-voices-v1.zip
 - Size: 144,067,122 bytes
-- GitHub asset SHA-256: ee038508a736617de7f0f231d3bc74c2a9a2f9b3b5e1eb63a68819d92300d4cd
+- SHA-256: ee038508a736617de7f0f231d3bc74c2a9a2f9b3b5e1eb63a68819d92300d4cd
 - Models: en_US-libritts_r-medium (904 speakers) and en_GB-vctk-medium (109 speakers)
-- Includes ONNX weights, JSON configurations, MODEL_CARD files and attribution notes.
+- Includes ONNX weights, JSON configuration, MODEL_CARD files, and attribution notes.
+- Pinned source: https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0
 
-Direct download:
-https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-english-voices-v1/realsifo-diary-english-piper-voices-v1.zip
+The Piper model repository states MIT. Preserve each matching configuration and model card plus LibriTTS-R/VCTK dataset attribution and terms. These are English voices only. They are not yet integrated into game dialogue playback, lip-sync, or voice mixing.
 
-The Piper model repository reports MIT. Preserve the model cards and their LibriTTS-R/VCTK dataset attribution and terms. These are English models only; the primary story file is Indonesian, so do not claim Indonesian TTS is included.
+## Kenney CC0 audio source library — acquisition workflow added
+
+Official source catalog: assets/AUDIO_ASSET_CATALOG.md
+
+| Pack | Page-advertised count | License on official source page | Build status |
+|---|---:|---|---|
+| UI Audio | 50 | CC0 | Pending archive download and validation |
+| Interface Sounds | 100 | CC0 | Pending archive download and validation |
+| Impact Sounds | 130 | CC0 | Pending archive download and validation |
+| Sci-Fi Sounds | 70 | CC0 | Pending archive download and validation |
+| Digital Audio | 60 | CC0 | Pending archive download and validation |
+| Music Jingles | 85 | CC0 | Pending archive download and validation |
+| RPG Audio | 50 | CC0 | Pending archive download and validation |
+| **Total advertised on pages** | **545** | | Not actual verified file count |
+
+The workflow will publish the source pack only after the archives pass ZIP checks, safe extraction, file inventory, and SHA-256 generation. It is a starter SFX/jingle bank, not the final emotional music score, and it is not integrated into the game runtime. Additional full-length music must be checked track-by-track for CC0 or CC BY permission, attribution requirements, adaptation permission, and exact file hash.
+
+Workflow: .github/workflows/cc0-audio-library.yml  
+Builder: tools/build_cc0_audio_pack.py
+
+## GNU/Linux reference images
+
+Sourcebook: docs/GNU_LINUX_SOURCEBOOK.md
+
+- Debian 11 with GNOME desktop (2021 archival image): Wikimedia Commons, creator Граймс, CC BY-SA 4.0.
+- GNOME Terminal archival screenshot (2007): Wikimedia Commons, Commons file-page author record The GNOME Project, GPL-2.0-or-later; the file history also records Chomwitt.
+
+Builder: tools/build_linux_reference_images.py  
+Workflow: .github/workflows/linux-reference-images.yml
+
+These images are authentic archival references, not generated terminal mockups or current screenshots of a user's machine. Credits and per-image licenses must accompany redistribution. The GNOME screenshot contains an old root shell session; do not use it to teach routine root-shell practice.
+
+## GNU/Linux software and commands
+
+The educational sourcebook lists authentic GNU Coreutils, Bash, procps, util-linux, iproute2, systemd, and Debian APT command examples with official manual links. The in-game terminal is a safe simulation. The game must not execute host commands or modify the player's machine.
 
 ## License and build rules
 
-1. Recheck upstream license/public metadata during acquisition.
-2. Keep upstream readmes, per-pack licenses, model cards, registry metadata, source links, and checksums.
-3. Publish binary asset banks as GitHub Release assets, not Git blobs.
-4. A model being in a ZIP does not mean it has been imported into the game or assigned to a story character.
-5. Do not label generic avatars as Shila, Realsifo, Silvia, Handoko, or Idol Pinguin until a character design review approves the match.
+1. Recheck the exact upstream file/license metadata at download and release time.
+2. Keep upstream README, license, model card, attribution, registry metadata, and source URL.
+3. Record SHA-256 for every downloaded and shipped file.
+4. Publish binary packs as GitHub Release assets, not Git history.
+5. Do not include files with unknown licenses.
+6. Exclude NC/ND works from the default distributable/adaptable game.
+7. Do not bundle NCS unless a separate game/media license is obtained in writing.
+8. A downloaded model or sound is not automatically game-ready or character-approved.
+9. Generate final third-party notices from the exact shipped files only.
