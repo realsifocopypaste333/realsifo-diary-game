@@ -26,6 +26,17 @@
       "status": "excluded",
       "reason": "CPML 1.0 model license is non-commercial only",
       "source": "https://huggingface.co/coqui/XTTS-v2"
+    },
+    "kokoro_litert": {
+      "model": "litert-community/Kokoro-82M",
+      "source": "https://huggingface.co/litert-community/Kokoro-82M",
+      "license": "Apache-2.0 (model card and self-contained LiteRT-LM bundle; verify pinned files and notices)",
+      "status": "build_time_audition_candidate",
+      "advertised_bundle_size_mb": 295,
+      "advertised_voices": 54,
+      "advertised_languages": 9,
+      "advertised_cpu_peak_memory_gb": "0.7–0.95",
+      "notes": "Potential offline build-time English TTS. Use pre-rendered per-line audio in the final offline game; do not assume browser file:// model inference works until proven. Verify exact revision, model file SHA-256, voice IDs, output rights and all source notices. The card reports self-contained text frontends and no external GPL phoneme libraries for this LiteRT bundle."
     }
   },
   "characters": [
