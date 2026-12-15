@@ -103,6 +103,10 @@ jobs:
         run: python tools/build_vtuber_preview.py
       - name: Run model hash, embedded licence, manifest and ZIP integrity tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Install Mesa llvmpipe for headless Firefox WebGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dri libegl1-mesa libglx-mesa0 mesa-utils
       - name: Install Firefox for headless file:// validation
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
@@ -110,6 +114,8 @@ jobs:
         env:
           MOZ_WEBRENDER: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
+          MOZ_WEBGL_ALLOW_SOFTWARE: "1"
       - name: Upload the verified offline VTuber preview package
         uses: actions/upload-artifact@v4
         with:
