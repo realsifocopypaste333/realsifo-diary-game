@@ -80,14 +80,13 @@ The itch page lists several archive files, including 2026 Q2/Q3, older/pre-2023,
 
 See assets/AUDIO_ASSET_CATALOG.md for the exact status and planned emotional music cues.
 
-## GNU/Linux and Free Software reference images — six-source build in progress
+## GNU/Linux and Free Software reference images — six published
 
-Release tag: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1
+Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1
 
-Direct package URL (same asset name; check release for latest updated bytes):
-https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-linux-reference-images-v1/realsifo-diary-linux-reference-images-v1.zip
+Direct package: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-linux-reference-images-v1/realsifo-diary-linux-reference-images-v1.zip
 
-The refreshed builder fetches six original Wikimedia Commons images:
+Six original Wikimedia Commons screenshots were downloaded, validated, packaged, and published:
 - Debian 11 with GNOME desktop — Граймс — CC BY-SA 4.0.
 - GNOME Terminal archival screenshot — The GNOME Project / Commons author record — GPL-2.0-or-later.
 - LibreOffice Writer, Calc, Impress and Draw — The Document Foundation — GPL-2.0-or-later.
@@ -95,7 +94,9 @@ The refreshed builder fetches six original Wikimedia Commons images:
 - GIMP screenshot — HeWhoE — CC BY-SA 3.0 selected from the alternative license choices shown on Commons.
 - Inkscape User Interface — Vwanweb — CC BY-SA 4.0.
 
-The refreshed six-image package is being rebuilt and has not yet been independently verified as published. Once the workflow succeeds, its manifest will contain each original source page, creator/date, exact license selection, required credit, and SHA-256. These are genuine archival references, not generated terminal mockups or current captures of the user's machine. The GNOME Terminal image contains an old root shell session and must not be used to teach routine root-shell practice.
+Package size: **2,549,107 bytes**. SHA-256: `bb7018047fd1650c21d19a46ee47871b2e70d0d1cdf8b6612438057cde309758`. Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49630309448.
+
+The archive contains a per-image manifest with source page/URL, creator, date, license, required credit, file size, and SHA-256. These are genuine archival references, not generated terminal mockups or current captures of the user's machine. The GNOME Terminal image contains an old root shell session and must not be used to teach routine root-shell practice.
 
 ## GNU/Linux software and commands
 
