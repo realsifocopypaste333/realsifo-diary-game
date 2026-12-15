@@ -11,7 +11,7 @@
   const defaultSettings = { music: true, sfx: true, speed: "normal", reducedMotion: !!reduceMotion };
   let settings = { ...defaultSettings };
   let state = {
-    chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false,
+    chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false,
     auto: false, skip: false, textTimer: null, audioStarted: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
@@ -606,20 +606,21 @@
     $("dialogue-text").textContent="Thank you for sharing this journey. Keep learning, keep creating, and look after one another.";
     $("line-count").textContent="24 / 24";$("story-progress").style.width="100%";
     $("dialogue-hint").textContent="THE STORY IS COMPLETE";
-    $("next-btn").textContent="PLAY AGAIN ↻";$("next-btn").onclick=()=>{state.chapter=0;state.line=0;state.backlog=[];state.flags={};$("next-btn").textContent="NEXT →";$("next-btn").onclick=()=>nextLine();goToStart();};
+    state.ended=true;$("next-btn").textContent="PLAY AGAIN ↻";
     state.auto=false;state.skip=false;stopMusic();playSfx("success");
     saveProgressQuietly();
   }
   function goToStart() {
     $("start-screen").classList.remove("hidden");
-    state.chapter=0;state.line=0;buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
+    state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;
+    $("next-btn").textContent="NEXT →";buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
   }
   function startGame(continueGame=false) {
     startAudio();$("start-screen").classList.add("hidden");
     if(continueGame)loadProgress();
     else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};}
     const c=currentChapter();buildStage(c.set);arrangeCharacters(c.cast,null);$("scene-tag").textContent=c.title;
-    updateUI();playSfx("success");$("next-btn").onclick=()=>nextLine();
+    state.ended=false;$("next-btn").textContent="NEXT →";updateUI();playSfx("success");
   }
   function saveProgressQuietly() {
     try {
@@ -660,6 +661,7 @@
     state.textTimer=setTimeout(()=>{nextLine();if(state.skip)skipLoop();},260);
   }
   function advance(){
+    if(state.ended){stopMusic();goToStart();playSfx("success");return;}
     if($("start-screen").classList.contains("hidden")===false){startGame(false);return;}
     if(state.auto){state.auto=false;$("auto-btn").setAttribute("aria-pressed","false");}
     if(state.skip){state.skip=false;}
