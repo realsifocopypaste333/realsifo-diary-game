@@ -286,14 +286,14 @@
     sphere(body,shoe,[-.2,.15,.12],[.17,.09,.28]); sphere(body,shoe,[.2,.15,.12],[.17,.09,.28]);
     // Pleated skirt/trousers silhouette and uniform torso.
     cylinder(body,dark,.37,.3,.62,[0,1.18,0],14);
-    const torso=cylinder(body,.36,.47,.86,[0,1.58,0],18); torso.material=jacket;
+    const torso=cylinder(body,jacket,.36,.47,.86,[0,1.58,0],18);
     sphere(body,white,[0,1.91,.01],[.23,.14,.26]);
     // Collar and signature ribbon/tie.
     const collar1=mesh(body,new THREE.ConeGeometry(.13,.24,4),white,-.15,1.93,.17); collar1.rotation.z=.45;
     const collar2=mesh(body,new THREE.ConeGeometry(.13,.24,4),white,.15,1.93,.17); collar2.rotation.z=-.45;
     sphere(body,trim,[0,1.8,.265],[.105,.16,.055]);
     // Arms, hands, head and neck.
-    cylinder(body,.13,.13,.18,[0,2.02,0],12).material=skin;
+    cylinder(body,skin,.13,.13,.18,[0,2.02,0],12);
     const arms=[];
     for (const side of [-1,1]) {
       const pivot=new THREE.Group(); pivot.position.set(side*.39,1.87,0); body.add(pivot);
@@ -422,7 +422,7 @@
       wall(-3,.95,-1.5,2.2,.1,1.1,0x6f5d53);wall(3,.95,-1.5,2.2,.1,1.1,0x6f5d53);
       if(name==="studio"){
         wall(-3,2,-1.7,.8,1.2,.12,0xf4dba8);wall(3,2,-1.7,.8,1.2,.12,0xf4dba8);
-        cylinder(sceneGroup,.05,.05,1.5,[0,1.3,1.6],12).material=toon(0x26364b);
+        cylinder(sceneGroup,toon(0x26364b),.05,.05,1.5,[0,1.3,1.6],12);
         sphere(sceneGroup,toon(0x27344d),[0,2.15,1.6],[.28,.2,.24]);
       }
     } else if(name==="auditorium"||name==="booth"){
