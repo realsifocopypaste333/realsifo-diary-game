@@ -285,7 +285,7 @@
     link(body,dark,[-.18,.92,0],[-.2,.22,.02],.105); link(body,dark,[.18,.92,0],[.2,.22,.02],.105);
     sphere(body,shoe,[-.2,.15,.12],[.17,.09,.28]); sphere(body,shoe,[.2,.15,.12],[.17,.09,.28]);
     // Pleated skirt/trousers silhouette and uniform torso.
-    cylinder(body,0.37,.3,.62,[0,1.18,0],14);
+    cylinder(body,dark,.37,.3,.62,[0,1.18,0],14);
     const torso=cylinder(body,.36,.47,.86,[0,1.58,0],18); torso.material=jacket;
     sphere(body,white,[0,1.91,.01],[.23,.14,.26]);
     // Collar and signature ribbon/tie.
@@ -385,7 +385,7 @@
       }
     };
     const tree=(x,z)=>{
-      cylinder(sceneGroup,.16,.2,1.45,[x,.72,z],9).material=toon(0x76594b);
+      cylinder(sceneGroup,toon(0x76594b),.16,.2,1.45,[x,.72,z],9);
       sphere(sceneGroup,toon(0x477d6d),[x,1.85,z],[.75,.95,.7],[14,10]);
       sphere(sceneGroup,toon(0x5d9678),[x-.42,2.1,z+.08],[.52,.62,.52],[12,9]);
     };
@@ -412,7 +412,7 @@
     } else if(name==="home"){
       wall(0,3,-5,14,6,.5,0x6c5960);wall(-4,2.7,-4.7,3.2,2.5,.08,0x9bc5c3);wall(-4,2.7,-4.62,.08,2.6,.06,0xe7d8c8);
       wall(2.4,1.25,-1.6,3.8,.15,1.8,0x795b4b);wall(2.4,.65,-1.6,.15,1.2,.15,0x59473f);
-      cylinder(sceneGroup,.08,.06,.45,[3.7,1.55,-1.5],12).material=toon(0xf2c780);
+      cylinder(sceneGroup,toon(0xf2c780),.08,.06,.45,[3.7,1.55,-1.5],12);
       sphere(sceneGroup,toon(0xf2c780),[3.7,1.82,-1.5],[.15,.15,.15]);
       wall(-1,1.1,-2.2,2.3,1.4,.12,0x31445b);
     } else if(name==="studio"||name==="workshop"){
@@ -709,7 +709,7 @@
       if(["Enter"," "].includes(e.key) && !e.target.matches("button,select,input,textarea")){e.preventDefault();advance();}
       if(e.key==="ArrowRight" && !state.choicePending)advance();
     });
-    $("continue-btn").hidden=!localStorage.getItem("idol-penguin-save");
+    try { $("continue-btn").hidden=!localStorage.getItem("idol-penguin-save"); } catch (_) { $("continue-btn").hidden=true; }
   }
 
   function init(){
