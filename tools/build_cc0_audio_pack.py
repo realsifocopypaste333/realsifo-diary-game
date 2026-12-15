@@ -127,7 +127,7 @@ def main() -> None:
     by_pack: dict[str, list[Path]] = {name: [] for name in PACKS}
     for source_path in ogg_files:
         normalized = source_path.as_posix()
-        matched = [name for name in PACKS if f"/{name}/Audio/" in normalized]
+        matched = [name for name in PACKS if f"/{name}/" in normalized]
         if len(matched) != 1:
             raise RuntimeError(f"audio asset is not inside an approved pack: {source_path}")
         by_pack[matched[0]].append(source_path)
