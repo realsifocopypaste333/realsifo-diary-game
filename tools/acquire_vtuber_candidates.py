@@ -72,8 +72,32 @@ def safe_extract(archive: Path, destination: Path) -> None:
             with zf.open(info) as src, target.open("wb") as dst:
                 shutil.copyfileobj(src, dst)
 
+def use_verified_cache() -> bool:
+    manifest_path = OUT / "ACQUISITION-MANIFEST.json"
+    if not manifest_path.is_file():
+        return False
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("status") != "acquired_candidate_not_approved":
+        raise RuntimeError("Cached source manifest has an unexpected approval status.")
+    for item in manifest.get("files", []):
+        path = OUT / item["path"]
+        if not path.is_file() or path.stat().st_size != item["bytes"] or sha256(path) != item["sha256"]:
+            raise RuntimeError("Cached source pack failed SHA-256 verification: " + item["path"])
+    model_files = [item for item in manifest.get("models", []) if item.get("model_format") == "vrm"]
+    if len(model_files) < 4:
+        raise RuntimeError("Cached source pack does not contain all four actual VRM files.")
+    for item in model_files:
+        path = OUT / item["path"]
+        data = path.read_bytes()
+        if data[:4] != b"glTF" or len(data) < 5_000_000:
+            raise RuntimeError("Cached VRM binary is invalid: " + item["path"])
+    print("SOURCE_CACHE_REUSE_PASS", "archive_sha256", manifest["archive_sha256"], "models", len(model_files))
+    return True
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    if use_verified_cache():
+        return
     archive = OUT / ARCHIVE_NAME
     jar = CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
