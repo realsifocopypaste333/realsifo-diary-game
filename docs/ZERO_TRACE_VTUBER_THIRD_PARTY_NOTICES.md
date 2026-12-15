@@ -17,7 +17,7 @@ Four actual VRM files are distributed in this ZIP:
 | `models/Nova_Valkyrie.vrm` | LBG_Nova_Valkyrie | 155 | 27,614 | `ed3412de622de8c297e558117abadaf99d5e72c503976304b6cd17b67a3de791` |
 | `models/Shade_Demon.vrm` | LBG_Shade_Demon | 149 | 36,874 | `4d79d570fa1757b9bb274e224c79778c445188c12988eeba775e09c27ad93cde` |
 
-The four files are VRM binary containers (GLB 2.0 with the legacy `VRM` extension). The included Godot-named `.glb` exports from the original source archive were only 132-byte stubs and are **not** redistributed or used. Only the verified multi-megabyte VRM files are included.
+The four files are VRM binary containers (GLB 2.0 with the legacy `VRM` extension). The same original VRM bytes are also embedded as base64 in local classic-script payloads under `models-data/`; those scripts are decoded in memory and passed to `GLTFLoader.parse()` so Firefox can load the exact model offline from `file://` without fetch/XHR. SHA-256 is checked against the source VRM before packaging. The included Godot-named `.glb` exports from the original source archive were only 132-byte stubs and are **not** used.
 
 The original `LICENCE.txt` and `FICHE_BOUTIQUE.md` for every model are retained in `licenses/source/`. This project does not claim that these source models are the final named game cast. Future changes to hairstyles, costume, accessories, colour, topology, or facial systems must be recorded as modifications and reviewed before the models are promoted to final canonical cast members.
 
