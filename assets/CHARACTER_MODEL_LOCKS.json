@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "project": "IDOL PINGUIN",
+  "branch": "master",
+  "status": "selection_pending",
+  "policy": "Template only: no model is selected or approved. Do not fill fields by guessing. Approve only after source/license verification, import, visual review and sign-off.",
+  "global_rules": {
+    "lead_models_must_be_distinct": true,
+    "lead_identity_must_not_change_between_scenes": true,
+    "player_facing_language": "English",
+    "mascot_must_be_penguin_model": true,
+    "generic_vrms_are_candidate_pools_only": true,
+    "record_source_and_approved_sha256": true,
+    "exclude_unknown_nc_nd_assets": true
+  },
+  "required_fields": {
+    "character_id": "Stable ID",
+    "display_name": "Canonical name",
+    "character_kind": "humanoid_lead or penguin_mascot",
+    "selection_status": "pending/candidate/review/approved/rejected",
+    "source": {
+      "collection": null,
+      "upstream_model_name": null,
+      "source_url": null,
+      "original_filename": null,
+      "license": null,
+      "license_url": null,
+      "creator": null,
+      "required_attribution": null,
+      "source_sha256": null
+    },
+    "approved_model": {
+      "repository_path": null,
+      "approved_sha256": null,
+      "modification_notes": null,
+      "scale_meters": null,
+      "root_orientation": null,
+      "rest_pose": null,
+      "skeleton_mapping": null,
+      "face_and_blendshape_map": null,
+      "hair_asset_ids": [],
+      "outfit_asset_ids": [],
+      "material_palette_id": null,
+      "animation_set_id": null,
+      "expression_map_id": null
+    },
+    "voice": {
+      "language": "en",
+      "provider": null,
+      "model_id": null,
+      "speaker_id": null,
+      "model_card_path": null,
+      "dataset_license_notes": null,
+      "voice_config_sha256": null
+    },
+    "validation": {
+      "model_import": "not_run",
+      "rig": "not_run",
+      "materials": "not_run",
+      "expressions": "not_run",
+      "animations": "not_run",
+      "cross_scene_visual_review": "not_run",
+      "license_review": "not_run",
+      "reviewer": null,
+      "approved_at": null
+    }
+  },
+  "characters": [
+    {
+      "character_id": "shila",
+      "display_name": "Shila",
+      "character_kind": "humanoid_lead",
+      "selection_status": "pending"
+    },
+    {
+      "character_id": "realsifo",
+      "display_name": "Realsifo",
+      "character_kind": "humanoid_lead",
+      "selection_status": "pending"
+    },
+    {
+      "character_id": "silvia",
+      "display_name": "Silvia",
+      "character_kind": "humanoid_lead",
+      "selection_status": "pending"
+    },
+    {
+      "character_id": "handoko",
+      "display_name": "Handoko",
+      "character_kind": "humanoid_lead",
+      "selection_status": "pending"
+    },
+    {
+      "character_id": "idol_penguin",
+      "display_name": "Idol Penguin",
+      "character_kind": "penguin_mascot",
+      "selection_status": "pending"
+    }
+  ],
+  "approval_gate": "No character is production-approved until source, license, source and approved hashes, rig, appearance, animation, voice, validation and human review are complete."
+}
