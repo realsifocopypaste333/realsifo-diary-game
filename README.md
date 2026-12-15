@@ -4,7 +4,7 @@
 
 IDOL PINGUIN follows Shila and her friends at Komputek School. A suspicious sign-in notification and an unexpected photo leak make Shila question how much of her digital life is exposed. With Realsifo, Silvia, and Handoko beside her, she learns how to secure accounts, understand devices and networks, explore GNU/Linux and free software, and turn a difficult experience into a community campaign led by the Idol Penguin mascot.
 
-The browser edition is designed to be opened directly from a local folder in Firefox or another modern desktop browser. It does not need a web server, a CDN, an account, or an internet connection after the ZIP has been built and extracted.
+The primary in-game script is [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md); the preserved Indonesian source is [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md). The browser edition is designed to be opened directly from a local folder in Firefox or another modern desktop browser. It does not need a web server, a CDN, an account, or an internet connection after the ZIP has been built and extracted.
 
 > **Project status:** the 24-chapter English story and a playable browser-based 3D visual-novel runtime are now in the repository. The runtime uses locally bundled Three.js and original, consistent procedural 3D character meshes and scene geometry. The offline ZIP build and release workflow are being validated. This is a substantial playable vertical slice, **not yet a finished or production-ready commercial game**: full imported character rigs, custom high-detail model art, facial performance capture, English voice playback/lip-sync, extensive human QA, and final device performance reviews remain future production gates.
 
