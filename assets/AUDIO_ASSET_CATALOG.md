@@ -1,36 +1,73 @@
-# CC0 Audio Asset Acquisition Catalog
+# IDOL PINGUIN — CC0 Music and Sound Effects Catalog
 
-## Purpose
-This catalog identifies a curated starter sound library for IDOL PINGUIN. The page-advertised counts below are not the same as downloaded, inspected, or game-integrated file counts. The build workflow will calculate the true extracted audio file count and write archive/per-file SHA-256 hashes into its package manifest.
+## Verified and published: 151 Kenney UI sound effects
 
-| Official Kenney pack | Page-advertised assets | Recommended use | Official page |
+**Release:** https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-audio-cc0-v1  
+**Direct ZIP:** https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-audio-cc0-v1/realsifo-diary-cc0-audio-v1.zip
+
+| Source pack | Validated OGG files | License | Source page |
 |---|---:|---|---|
-| UI Audio | 50 | Menu focus, selection, save/load, UI feedback | https://kenney.nl/assets/ui-audio |
-| Interface Sounds | 100 | Notifications, messages, device UI | https://kenney.nl/assets/interface-sounds |
-| Impact Sounds | 130 | Doors, props, foley, transitions | https://kenney.nl/assets/impact-sounds |
-| Sci-Fi Sounds | 70 | Digital intrusion mood, network demos, data cues | https://kenney.nl/assets/sci-fi-sounds |
-| Digital Audio | 60 | Computer beeps and technical interactions | https://kenney.nl/assets/digital-audio |
-| Music Jingles | 85 | Short chapter stingers, mascot cues, achievements | https://kenney.nl/assets/music-jingles |
-| RPG Audio | 50 | Environmental details, footsteps and interactions where present | https://kenney.nl/assets/rpg-audio |
-| **Total advertised on source pages** | **545** | Starter sound collection | Must be verified by archive build |
+| Kenney Interface Sounds | 100 | CC0 1.0; original notice included | https://kenney.nl/assets/interface-sounds |
+| Kenney UI Audio | 51 | CC0 1.0; original notice included | https://kenney.nl/assets/ui-audio |
+| **Published total** | **151** | **CC0 1.0** | |
 
-The official Kenney pack pages identify these assets as Creative Commons CC0. The release builder keeps upstream README/license notices and creates an exact archive/per-file SHA-256 inventory. CC0 does not generally require attribution, but this project preserves source provenance and optional credits.
+The archive was built from pinned public source commit `760afd035e8fc3cd7fb5bc58d49a967649875e3e` of https://github.com/GeorgeQLe/assets-sfx-ui. The mirror includes the original Kenney license text for both packs. The archive was downloaded, validated as ZIP, safely extracted, and packaged with a SHA-256 manifest for each OGG file and both license notices.
 
-## Pinned official archive URLs
-- UI Audio: https://kenney.nl/media/pages/assets/ui-audio/490d233f68-1677590494/kenney_ui-audio.zip
-- Interface Sounds: https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip
-- Impact Sounds: https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip
-- Sci-Fi Sounds: https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip
-- Digital Audio: https://kenney.nl/media/pages/assets/digital-audio/216eac4753-1677590265/kenney_digital-audio.zip
-- RPG Audio: https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip
-- Music Jingles: https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip
+- Package size: **1,085,525 bytes**
+- Package SHA-256: `921e93b928cc4cea6f4fcdd32130d21d7ebc354d117cafee51e92e1f53ab3148`
+- Upstream source ZIP SHA-256: `7579b0218d856346b94bd3d10f48ffbda3715d003401eb2aa07cdd98fc3ab8e7`
+- Asset-builder workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49628209272
 
-## Music direction and sustained soundtrack gap
-The Music Jingles pack is for short stingers, not a complete emotional soundtrack. The score still needs longer, cleanly looping CC0 or CC BY compositions for: school morning, friendship, privacy tension, investigation, creative montage, reflective rooftop sunset, and the uplifting Idol Penguin finale. Each exact music file must have an item-level source page, creator, license version, attribution text where required, modifications note, and SHA-256. A collection badge alone is not sufficient where item-level terms differ.
+These are source UI sound effects, not yet selected into scenes, mixed, or integrated into a game runtime. The GitHub Actions package build has passed; playback and mixing quality still require a game build and human review.
+
+## Additional official Kenney CC0 audio collections — sources identified, not acquired here
+
+The following official Kenney pages advertise additional CC0 collections. These counts are source-page listings, not downloaded or verified files for this project.
+
+| Pack | Page-advertised count | Planned use | Status |
+|---|---:|---|---|
+| Impact Sounds | 130 | Object handling, doors, gentle foley and transitions | Source identified; acquisition not complete |
+| Sci-Fi Sounds | 70 | Digital/privacy tension and technology demonstrations | Source identified; acquisition not complete |
+| Digital Audio | 60 | Device and interface cues | Source identified; acquisition not complete |
+| Music Jingles | 85 | Short chapter stingers and mascot cues | Source identified; acquisition not complete |
+| RPG Audio | 50 | Environmental ambience and interaction details | Source identified; acquisition not complete |
+
+The original direct ZIP URLs previously listed for these collections stopped returning valid ZIP archives in the first Actions run. That failed workflow was inspected and the project does **not** count those assets as acquired. The currently published 151-file pack is sourced from a pinned GitHub mirror carrying the original CC0 notices.
+
+## Full-length music library: CC0 source identified, not yet bundled
+
+**[Abstraction / Tallbeard Studios — FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle)** advertises more than 200 seamless game music loops. Its creator page explicitly says **CC0 / Public Domain**, permits commercial and non-commercial projects, and permits modification. Optional credit is “Abstraction” with a link to the asset page or https://abstractionmusic.com/.
+
+The itch.io page lists downloadable archives including:
+- `music-loop-bundle-2026-q2.zip` — 71 MB
+- `music-loop-bundle-2026-q3.zip` — 61 MB
+- `music-loop-bundle-pre2023.zip` — 142 MB
+- `music-loop-bundle-chiptune.zip` — 44 MB
+- quarterly 2024, 2025, and 2026 music packs, plus a song browser.
+
+**Status:** the source license and collection description have been checked, but those music ZIP files have not been downloaded, hash-verified, or included in the project's release yet. The player page has a free “No thanks, just take me to the downloads” flow. Add tracks only after retrieving the exact archive from the creator, checking its included files, documenting source/hash/metadata, and making an actual listening/loop suitability review.
+
+The music direction should include:
+- Warm school-morning theme.
+- Friendship theme.
+- Restrained electronic privacy-tension bed.
+- Curious investigation/learning loop.
+- Creative workshop montage.
+- Reflective rooftop sunset theme.
+- Uplifting Idol Penguin finale.
+
+Do not assign a generic music title to an emotional cue without listening and editorial approval. Ensure loop boundaries are seamless and dialogue remains intelligible.
 
 ## NCS policy
-No NCS track is included. NCS is not a Creative Commons license. Standard NCS free permission does not grant blanket game redistribution rights; games and other media outside the specified video/stream platforms require a separate license. A credit line is not a substitute for a game/media license.
-See https://ncs.io/usage-policy/terms and docs/THIRD_PARTY_ASSET_LICENSES.md.
+
+No NCS track is included. NCS is **not** a Creative Commons license. Its standard creator permission is not a blanket game redistribution license; games and media outside the platform-specific video/stream permissions require a separate license from NCS. A credit line alone is insufficient. NCS stays out of the default game package unless a separate written game/media license has been obtained and archived.
+
+Official terms: https://ncs.io/usage-policy/terms
 
 ## Runtime integration is a separate gate
-A successful source-pack build does not mean those sounds are integrated into the game. Later integration must assign stable cue IDs, scene/event names, mixer buses (music, ambience, voice, UI, foley), loop/one-shot behavior, loudness targets, ducking rules, and final source hashes. Curate a coherent selection; do not use every downloaded sound indiscriminately.
+
+A published source pack does not mean its assets are integrated into the game. Later integration must assign stable cue IDs, scene/event names, mixer buses (music, ambience, voice, UI, foley), loop/one-shot behavior, dialogue ducking, peak/loudness limits, and final asset hashes. Select a coherent subset rather than indiscriminately playing every downloaded sound.
+
+## Provenance rule
+
+Preserve the original upstream READMEs and license text. Every shipped music or sound file must have its source page, creator, exact license/version, attribution, modification note, original filename, and SHA-256 in the final generated `THIRD_PARTY_NOTICES.md`.
