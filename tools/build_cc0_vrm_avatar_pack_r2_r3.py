@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Acquire and validate Polygonal-Mind 100Avatars R2 + R3 (public CC0)."""
 from __future__ import annotations
-import argparse, concurrent.futures, hashlib, json, re, shutil, time, urllib.error, urllib.request, zipfile
+import argparse, concurrent.futures, hashlib, http.client, json, re, shutil, time, urllib.error, urllib.request, zipfile
 from pathlib import Path
 
 BASE = "https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data"
 EXPECTED = {"100avatars-r2": (101, 200), "100avatars-r3": (201, 300)}
 UA = "RealsifoDiary-CC0-VRM-Asset-Acquirer/1.0"
 
-def get_bytes(url: str, attempts: int = 5) -> bytes:
+def get_bytes(url: str, attempts: int = 9) -> bytes:
     error = None
     for attempt in range(attempts):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
             with urllib.request.urlopen(req, timeout=120) as response:
                 return response.read()
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
             error = exc
             if attempt + 1 < attempts:
-                time.sleep(min(2 ** attempt, 12))
+                time.sleep(min(2 ** attempt, 15))
     raise RuntimeError(f"Download failed: {url}: {error}")
 
 def get_json(url: str):
@@ -88,7 +88,7 @@ def main():
     tasks = [(pid, item) for pid in EXPECTED for item in inventories[pid]]
     print(f"Verified registry inventory: {len(tasks)} public CC0 VRM entries.", flush=True)
     rows = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures = {pool.submit(download_one, task, models_dir): task for task in tasks}
         for future in concurrent.futures.as_completed(futures):
             row = future.result()
