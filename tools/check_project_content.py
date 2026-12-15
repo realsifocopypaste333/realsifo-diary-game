@@ -63,7 +63,7 @@ def main() -> None:
 
     audio = FILES["audio_catalog"].read_text(encoding="utf-8")
     for key in ("UI Audio", "Interface Sounds", "151", "CC0",
-                "Abstraction", "Tallbeard Studios", "200+",
+                "Abstraction", "Tallbeard Studios", "more than 200",
                 "realsifo-diary-audio-cc0-v1"):
         if key not in audio:
             fail(f"Audio source catalog is missing verified status or license detail: {key}")
