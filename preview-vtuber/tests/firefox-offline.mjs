@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { firefox } from 'playwright';
 
-const root = path.resolve('dist/IDOL-PINGUIN-OFFLINE');
+const root = path.resolve('..', 'dist/IDOL-PINGUIN-OFFLINE');
 const entry = pathToFileURL(path.join(root, 'index.html')).href;
 const browser = await firefox.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
