@@ -8,6 +8,8 @@ on:
       - "docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md"
       - "docs/REBUILD_CHARACTER_ART_BIBLE.md"
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
+      - "docs/REAL_3D_VTUBER_PREVIEW.md"
+      - "README.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "story/zero-trace/**"
       - "tools/check_rebuild_manifests.py"
