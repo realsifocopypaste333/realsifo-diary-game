@@ -26,3 +26,23 @@
 - No model files, model hashes, source licenses, story data, voice packs or other asset releases.
 - No character is approved or mapped to Shila, Realsifo, Silvia, Handoko or Idol Penguin.
 - No fantasy accessory removal or school-uniform redesign is claimed. Those require separate model-level art work and visual approval.
+
+
+## Verified result — 2026-12-16
+
+GitHub Actions run [#49677594397](https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49677594397) completed successfully.
+
+| Character model | Left hand drop | Right hand drop | Full-body height in frame |
+|---|---:|---:|---:|
+| Kael Ronin | 0.511 m | 0.511 m | 86.2% |
+| Lyra Archmage | 0.457 m | 0.457 m | 86.2% |
+| Nova Valkyrie | 0.491 m | 0.491 m | 86.2% |
+| Shade Demon | 0.532 m | 0.532 m | 86.2% |
+
+The run loaded all four VRMs, validated 369 face morph targets, exercised facial expressions and a viseme, captured eight screenshots (four full-body and four face close-ups), made zero remote requests, and reported zero Firefox console errors. Model SHA-256, embedded CC0/commercial metadata, offline build, package manifest, and ZIP integrity tests also passed.
+
+**Release updated:** `idol-penguin-offline-preview-v1`  
+**Preview ZIP:** 113,457,521 bytes  
+**SHA-256:** `1df6a095cd857bdcb80f64c9acc2a91873d9993e8df2efe4947f0ba0bfa41a54`
+
+The models remain candidates. The improved pose and studio do not convert their fantasy outfits/accessories into approved campus character designs.

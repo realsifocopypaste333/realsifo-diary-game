@@ -70,10 +70,13 @@ The project showcase and eventual offline preview must use real local model file
 
 ## 2026-12-16 — three-stage preview correction
 
-The offline preview's earlier Firefox run confirmed that all four local VRMs loaded, but the screenshots showed a source T-pose and uneven highlight levels. The preview is now being corrected without changing any model binary.
+The offline preview's earlier Firefox run confirmed that all four local VRMs loaded, but the screenshots showed a source T-pose and uneven highlight levels. The preview was corrected and verified without changing any model binary.
 
 1. **Humanoid presentation pose:** use the pinned three-vrm 3.6.1 normalized human-bone rig to lower both arms into a relaxed editorial pose. The runtime checks raw shoulder-to-hand world positions on each side and reverses the side sign if the source's coordinate convention differs. This is a viewer-only pose; the original VRM bytes and their SHA-256 hashes remain unchanged.
 2. **Studio and camera:** use a transparent WebGL clear so the CSS stage backdrop is visible, rebalance warm key/cool fill/violet rim lighting, reduce floor reflections, and fit the camera from each model's bounding box. Face close-up targets the actual head bone instead of a fixed world coordinate.
 3. **Regression and visual QA:** Firefox offline tests now check both arm-drop measurements, full-body frame fit, all four facial expression rigs, and full-body plus face screenshots. The runner still rejects remote requests and browser console errors.
 
 **Important boundary:** this improves the presentation of the four acquired LBG candidate models. It does not approve them as the canonical ZERO TRACE cast and does not redesign their fantasy accessories into the campus wardrobe. That work still requires per-model appearance review and an approved, source-preserving customization/export.
+
+
+**Verified Firefox evidence:** all four models loaded with 0.457–0.532 m shoulder-to-hand drops on both sides and an 86.2% full-body frame height. Four full-body and four face close-up screenshots were captured in the successful offline run. See [the three-stage correction record](PREVIEW_QUALITY_FIX_3_STAGES.md) and [workflow evidence](https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49677594397).
