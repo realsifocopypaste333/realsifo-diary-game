@@ -152,3 +152,12 @@ No third-party JavaScript, images, CSS, fonts, or sound are loaded at play time.
 - `.github/workflows/` — asset and offline-game release pipelines.
 
 **Project principle:** preserve the story, keep character identities consistent, use only verifiably licensed files, and never claim a build is finished until the ZIP has been tested from a clean extracted folder with the browser disconnected from the network.
+
+
+## Total rebuild in progress — IDOL PINGUIN: ZERO TRACE
+
+The project is now moving to a **complete visual and technical rebuild** on the dedicated branch [anonymous-code-inspired-rebuild](https://github.com/realsifocopypaste333/realsifo-diary-game/tree/anonymous-code-inspired-rebuild). The new direction is an original cinematic 3D anime cyber-thriller visual novel, taking only broad presentation inspiration from premium hacker / science-fiction VNs such as *ANONYMOUS;CODE*. Its characters, plot, art, interface, soundtrack and assets will remain original.
+
+**Important:** the earlier idol-penguin-offline-preview-v1 ZIP is a low-fidelity browser prototype. Its procedural placeholder meshes, unintegrated model bank and unintegrated voice bank do **not** meet the new visual target. Do not treat it as the final game. The rebuild will not be promoted to master or labelled final until its ten evidence-based gates pass.
+
+Read the [10 mandatory rebuild gates](docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md), [new character art bible](docs/REBUILD_CHARACTER_ART_BIBLE.md), and [offline voice / lip-sync architecture](docs/REBUILD_VOICE_AND_LIPSYNC.md). Character and voice manifests fail closed: no VRM or voice is approved simply because it is present in an asset pool.
