@@ -43,8 +43,11 @@ def sha256(path: Path) -> str:
 def parse_page(html: str) -> tuple[str, list[str], list[tuple[str, str]]]:
     csrf = re.search(r'name="csrf_token"[^>]*value="([^"]+)"|csrf_token" value="([^"]+)"', html)
     token = next((g for g in csrf.groups() if g), "") if csrf else ""
-    upload_ids = re.findall(r'data-upload_id="(\d+)"', html)
-    info = re.findall(r'data-upload_id="(\d+)"[^>]*>[\s\S]*?<strong[^>]*class="name"[^>]*>([^<]+)</strong>', html)
+    upload_ids = list(dict.fromkeys(re.findall(r"upload[_-]?id[\"'\\s:=]+(\\d+)", html, re.I)))
+    info = re.findall(r"upload[_-]?id[\"'\\s:=]+(\\d+)[^>]*>[\\s\\S]*?<strong[^>]*class=\"name\"[^>]*>([^<]+)</strong>", html, re.I)
+    print("ITCH_PAGE_UPLOAD_IDS", json.dumps(upload_ids))
+    for marker in list(re.finditer("upload[_-]?id", html, re.I))[:12]:
+        print("UPLOAD_ID_CONTEXT", html[max(0, marker.start()-90):marker.start()+220].replace("\\n", " ")[:340])
     if not token:
         raise RuntimeError("Could not find itch.io CSRF token.")
     if not upload_ids:
