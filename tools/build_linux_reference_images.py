@@ -18,7 +18,7 @@ DIST = ROOT / "dist"
 SOURCES = [
     {
         "filename": "debian-11-gnome-desktop.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Debian_11_with_GNOME_desktop.png/1280px-Debian_11_with_GNOME_desktop.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Debian_11_with_GNOME_desktop.png/960px-Debian_11_with_GNOME_desktop.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:Debian_11_with_GNOME_desktop.png",
         "title": "Debian 11 with GNOME desktop",
         "creator": "Граймс",
@@ -29,7 +29,7 @@ SOURCES = [
     },
     {
         "filename": "gnome-terminal-archival.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Screenshot-gnome_terminal.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Screenshot-gnome_terminal.png/960px-Screenshot-gnome_terminal.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:Screenshot-gnome_terminal.png",
         "title": "GNOME Terminal archival screenshot",
         "creator": "The GNOME Project (Commons file-page author record; file history records Chomwitt)",
@@ -40,7 +40,7 @@ SOURCES = [
     },
     {
         "filename": "libreoffice-writer-calc-impress-draw.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/LibreOffice_Writer%2C_Calc%2C_Impress_and_Draw.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/LibreOffice_Writer%2C_Calc%2C_Impress_and_Draw.png/960px-LibreOffice_Writer,_Calc,_Impress_and_Draw.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:LibreOffice_Writer,_Calc,_Impress_and_Draw.png",
         "title": "LibreOffice Writer, Calc, Impress and Draw",
         "creator": "The Document Foundation (Commons author record)",
@@ -51,7 +51,7 @@ SOURCES = [
     },
     {
         "filename": "krita-screenshot.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Krita_screenshot.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Krita_screenshot.png/960px-Krita_screenshot.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:Krita_screenshot.png",
         "title": "Krita screenshot",
         "creator": "KDE",
@@ -62,7 +62,7 @@ SOURCES = [
     },
     {
         "filename": "gimp-screenshot.png",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/GIMP_screenshot.png",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/GIMP_screenshot.png/960px-GIMP_screenshot.png",
         "source_page": "https://commons.wikimedia.org/wiki/File:GIMP_screenshot.png",
         "title": "GIMP running on GNU/Linux",
         "creator": "HeWhoE",
@@ -93,11 +93,11 @@ def sha256(path: Path) -> str:
 
 def fetch(source: dict, target: Path) -> None:
     last_error = None
-    for attempt in range(1, 7):
+    for attempt in range(1, 9):
         try:
             request = urllib.request.Request(
                 source["url"],
-                headers={"User-Agent": "IDOL-PINGUIN-Linux-Reference-Pack/1.1"},
+                headers={"User-Agent": "IDOL-PINGUIN-Linux-Reference-Pack/1.2 (https://github.com/realsifocopypaste333/realsifo-diary-game)"},
             )
             with urllib.request.urlopen(request, timeout=90) as response, target.open("wb") as output:
                 if response.status != 200:
@@ -113,8 +113,14 @@ def fetch(source: dict, target: Path) -> None:
         except Exception as exc:
             last_error = exc
             target.unlink(missing_ok=True)
-            if attempt < 6:
-                time.sleep(min(3 * attempt, 18))
+            if attempt < 8:
+                retry_after = exc.headers.get("Retry-After") if getattr(exc, "headers", None) else None
+                try:
+                    delay = min(max(float(retry_after), 10.0), 120.0) if retry_after else min(12 * (2 ** (attempt - 1)), 120)
+                except (TypeError, ValueError):
+                    delay = min(12 * (2 ** (attempt - 1)), 120)
+                print(f"Retry {attempt}/8 for {source['filename']} after {delay:.0f}s: {exc}", flush=True)
+                time.sleep(delay)
     raise RuntimeError(f"unable to retrieve {source['filename']}: {last_error}")
 
 def main() -> None:
