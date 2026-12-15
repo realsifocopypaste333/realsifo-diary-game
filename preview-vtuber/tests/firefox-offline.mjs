@@ -6,7 +6,7 @@ import { firefox } from 'playwright';
 const root = path.resolve('..', 'dist/IDOL-PINGUIN-OFFLINE');
 const entry = pathToFileURL(path.join(root, 'index.html')).href;
 const browser = await firefox.launch({
-  headless: true,
+  headless: false,
   firefoxUserPrefs: {
     'webgl.disabled': false,
     'webgl.force-enabled': true,
