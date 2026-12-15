@@ -15,13 +15,13 @@ const canvas = $('stage-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.28;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#11172c');
+scene.background = new THREE.Color('#25324d');
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
-camera.position.set(0, 1.55, 4.6);
+camera.position.set(0, 1.68, 5.85);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.075;
@@ -30,15 +30,19 @@ controls.minDistance = 0.85;
 controls.maxDistance = 8.5;
 controls.maxPolarAngle = Math.PI * 0.92;
 
-scene.add(new THREE.HemisphereLight(0xb9ceff, 0x111326, 2.0));
-const key = new THREE.DirectionalLight(0xffe7d2, 3.2);
-key.position.set(3, 6, 4);
+scene.add(new THREE.HemisphereLight(0xf4f5ff, 0x707b9b, 2.8));
+scene.add(new THREE.AmbientLight(0xe7efff, 0.9));
+const key = new THREE.DirectionalLight(0xfff3e6, 4.6);
+key.position.set(0.8, 5.5, 6);
 scene.add(key);
-const fill = new THREE.DirectionalLight(0x64e8ef, 2.1);
-fill.position.set(-4, 3, -2);
+const fill = new THREE.DirectionalLight(0x9edfff, 3.4);
+fill.position.set(-5, 3.4, 3.2);
 scene.add(fill);
-const rim = new THREE.DirectionalLight(0xb48cff, 2.8);
-rim.position.set(0, 5, -5);
+const frontFill = new THREE.DirectionalLight(0xffffff, 2.2);
+frontFill.position.set(0, 2.8, 5.5);
+scene.add(frontFill);
+const rim = new THREE.DirectionalLight(0xcbbcff, 2.6);
+rim.position.set(0.5, 5, -4.5);
 scene.add(rim);
 
 const floor = new THREE.Mesh(new THREE.CircleGeometry(4.7, 96), new THREE.MeshStandardMaterial({ color: 0x111b34, roughness: 0.48, metalness: 0.32 }));
@@ -216,6 +220,16 @@ async function loadModel(key) {
           const list = Array.isArray(object.material) ? object.material : [object.material];
           list.forEach((material) => {
             material.side = THREE.DoubleSide;
+            // GLTFLoader normally assigns SRGB to base-colour textures. Set it
+            // explicitly for VRM0 MToon materials too, so Firefox/software GL
+            // cannot display a valid sRGB albedo as an unexpectedly dark map.
+            for (const texture of [material.map, material.emissiveMap, material.matcapMap]) {
+              if (texture && texture.isTexture) {
+                texture.colorSpace = THREE.SRGBColorSpace;
+                texture.needsUpdate = true;
+              }
+            }
+            if (material.roughness !== undefined) material.roughness = Math.max(material.roughness, 0.58);
             material.needsUpdate = true;
           });
         }
@@ -249,14 +263,14 @@ async function loadModel(key) {
 }
 function resetView() {
   controls.target.set(0, 1.35, 0);
-  camera.position.set(0, 1.55, 4.55);
+  camera.position.set(0, 1.68, 5.85);
   controls.minDistance = 0.75;
   controls.maxDistance = 8.5;
   controls.update();
 }
 function faceView() {
   controls.target.set(0, 1.9, 0);
-  camera.position.set(0, 1.95, 1.65);
+  camera.position.set(0, 1.95, 1.9);
   controls.minDistance = 0.45;
   controls.maxDistance = 8.5;
   controls.update();
