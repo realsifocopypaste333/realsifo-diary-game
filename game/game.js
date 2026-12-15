@@ -16,7 +16,7 @@
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
-  let activeCharacters = [], pointerX = 0, targetCameraX = 0, lastFrame = 0;
+  let activeCharacters = [], pointerX = 0, targetCameraX = 0, cameraTargetZ = 10.8, cameraTargetY = 1.35, lastFrame = 0;
   let clock = null, fallbackMode = false;
 
   const cast = {
@@ -243,7 +243,7 @@
       buildCharacterModels();
       buildStage("courtyard");
       window.addEventListener("resize", resizeThree);
-      canvas.addEventListener("pointermove", (e) => { const r=canvas.getBoundingClientRect(); targetCameraX=((e.clientX-r.left)/r.width-.5)*.55; });
+      canvas.addEventListener("pointermove", (e) => { const r=canvas.getBoundingClientRect(); pointerX=((e.clientX-r.left)/r.width-.5)*.48; });
       requestAnimationFrame(renderLoop);
     } catch (err) {
       fallbackMode = true; canvas.style.display = "none";
@@ -369,7 +369,23 @@
     });
   }
 
-  function clearGroup(group) { while(group.children.length){const o=group.children[0];group.remove(o); if(o.geometry)o.geometry.dispose();} }
+  function clearGroup(group) {
+    const geometries = new Set(), materials = new Set(), textures = new Set();
+    group.traverse((object) => {
+      if (object.geometry) geometries.add(object.geometry);
+      const list = Array.isArray(object.material) ? object.material : (object.material ? [object.material] : []);
+      list.forEach((material) => {
+        materials.add(material);
+        Object.values(material).forEach((value) => {
+          if (value && value.isTexture) textures.add(value);
+        });
+      });
+    });
+    group.clear();
+    textures.forEach((texture) => texture.dispose());
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
+  }
   function buildStage(name) {
     if(!sceneGroup)return;
     clearGroup(sceneGroup);
@@ -456,10 +472,12 @@
       const model=characterGroups[id];if(!model)return;
       const x=(i-(ids.length-1)/2)*gap;
       model.root.position.set(x,id==="penguin"?0.1:0, id==="penguin"?-.5:0);
-      model.root.scale.setScalar(id==="penguin"?.74:1);
+      model.baseScale=id==="penguin"?.74:1;
+      model.root.scale.setScalar(model.baseScale);
       model.root.rotation.y=0;
       model.baseY=model.root.position.y;
-      model.root.userData.targetScale= id===speaker?1.045:0.94;
+      model.root.userData.targetScale= id===speaker?1.045:1;
+      cameraTargetZ=ids.length>=4?11.5:ids.length===3?10.3:9.2;
     });
   }
 
@@ -468,13 +486,27 @@
     if(!renderer||!world)return;
     const dt=Math.min(.05,(time-lastFrame)/1000||.016);lastFrame=time;
     const t=clock?clock.elapsedTime:time/1000;
-    if(camera){camera.position.x+=(targetCameraX-camera.position.x)*.025;camera.lookAt(0,1.35,0);}
+    if(camera){camera.position.x+=(targetCameraX+pointerX-camera.position.x)*.025;camera.position.z+=(cameraTargetZ-camera.position.z)*.025;camera.lookAt(targetCameraX*.55,cameraTargetY,0);}
     activeCharacters.forEach(id=>{
       const m=characterGroups[id];if(!m)return;
       const bob=settings.reducedMotion?0:Math.sin(t*1.55+m.phase)*.035;
       m.root.position.y=m.baseY+bob;
-      const s=m.root.userData.targetScale||1;m.root.scale.lerp(new THREE.Vector3(s,s,s),.06);
+      const s=(m.baseScale||1)*(m.root.userData.targetScale||1);
+      m.root.scale.x+=(s-m.root.scale.x)*.06;
+      m.root.scale.y+=(s-m.root.scale.y)*.06;
+      m.root.scale.z+=(s-m.root.scale.z)*.06;
       if(m.id!=="penguin"&&m.head){
+        const expr=m.expressionTarget||{tilt:0,mouth:1,brow:0,arms:0};
+        m.head.rotation.z+=(expr.tilt-m.head.rotation.z)*.09;
+        m.mouth.scale.x+=(expr.mouth-m.mouth.scale.x)*.09;
+        m.brows.forEach((b,i)=>{
+          const target=expr.brow*(i===0?-1:1);
+          b.rotation.z+=(target-b.rotation.z)*.09;
+        });
+        m.arms.forEach((arm,i)=>{
+          const target=expr.arms*(i===0?1:-1);
+          arm.rotation.z+=(target-arm.rotation.z)*.08;
+        });
         if(!m.blinkAt)m.blinkAt=t+2.5+Math.random()*2.5;
         if(t>m.blinkAt){m.blink=.12;m.blinkAt=t+3+Math.random()*3;}
         if(m.blink>0){m.blink=Math.max(0,m.blink-dt*2.2);m.eyes.forEach(e=>e.scale.y=1-m.blink);}
@@ -524,6 +556,19 @@
   }
 
   function currentChapter(){return chapters[Math.min(state.chapter,chapters.length-1)];}
+  function applyExpression(model, mood="neutral") {
+    if(!model || model.id==="penguin")return;
+    const poses={
+      neutral:{tilt:0,mouth:1,brow:0,arms:0},
+      happy:{tilt:-.025,mouth:1.25,brow:.035,arms:-.13},
+      worried:{tilt:.075,mouth:.78,brow:-.08,arms:.12},
+      curious:{tilt:-.065,mouth:.88,brow:.095,arms:-.055},
+      kind:{tilt:-.02,mouth:1.12,brow:.025,arms:-.045},
+      relieved:{tilt:0,mouth:1.2,brow:.065,arms:-.085},
+      focused:{tilt:.018,mouth:.86,brow:-.025,arms:.035}
+    };
+    model.expressionTarget=poses[poses[mood]?mood:"neutral"];
+  }
   function updateUI() {
     const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
     $("chapter-label").textContent=String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
@@ -537,7 +582,13 @@
     $("dialogue-hint").textContent=state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
     const name=line[0].toLowerCase();
     const speakerId=name.includes("shila")?"shila":name.includes("realsifo")?"realsifo":name.includes("silvia")?"silvia":name.includes("handoko")?"handoko":name.includes("penguin")?"penguin":null;
-    Object.entries(characterGroups).forEach(([id,m])=>{m.root.userData.targetScale=id===speakerId?1.05:.94;});
+    Object.entries(characterGroups).forEach(([id,m])=>{
+      const speaking=id===speakerId;
+      m.root.userData.targetScale=speaking?1.055:1;
+      applyExpression(m,speaking?(line[2]||"neutral"):"neutral");
+      if(speaking)targetCameraX=m.root.position.x*.22;
+    });
+    cameraTargetY=line[2]==="worried"?1.55:1.35;
     if(c.image && state.line===0) showLinuxImage(c.image);
     if(!c.image || state.line===c.lines.length-1) { if(!c.image)$("linux-card").classList.add("hidden"); }
     saveProgressQuietly();
