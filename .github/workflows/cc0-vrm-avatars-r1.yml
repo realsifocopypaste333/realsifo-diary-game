@@ -121,14 +121,20 @@ jobs:
           PY
 
           cd dist
-          zip -qr realsifo-diary-realsifo-diary-vrm-r1-v1.zip realsifo-diary-cc0-vrm-avatars-r1
-          SIZE="$(stat -c %s realsifo-diary-realsifo-diary-vrm-r1-v1.zip)"
+          zip -qr realsifo-diary-cc0-vrm-avatars-r1-v1.zip realsifo-diary-cc0-vrm-avatars-r1
+          SIZE="$(stat -c %s realsifo-diary-cc0-vrm-avatars-r1-v1.zip)"
           echo "Archive size: $SIZE bytes"
           if [[ "$SIZE" -gt 1800000000 ]]; then
             echo "Archive exceeds the safe GitHub Release upload threshold." >&2
             exit 1
           fi
-          sha256sum realsifo-diary-realsifo-diary-vrm-r1-v1.zip
+          sha256sum realsifo-diary-cc0-vrm-avatars-r1-v1.zip
+
+      - name: Remove previous duplicate-name R1 asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete-asset realsifo-diary-vrm-r1-v1 realsifo-diary-realsifo-diary-vrm-r1-v1.zip --yes || true
 
       - name: Publish public pre-release asset
         uses: softprops/action-gh-release@v2
@@ -138,7 +144,7 @@ jobs:
           draft: false
           prerelease: true
           overwrite_files: true
-          files: dist/realsifo-diary-realsifo-diary-vrm-r1-v1.zip
+          files: dist/realsifo-diary-cc0-vrm-avatars-r1-v1.zip
           body: |
             100 generic CC0 humanoid VRM base avatars from Polygonal-Mind 100Avatars R1, acquired through the Open Source Avatars registry. This release is public.
 
