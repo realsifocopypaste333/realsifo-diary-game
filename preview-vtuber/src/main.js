@@ -4,10 +4,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
 const MODELS = {
-  kael: { name: 'LBG Kael Ronin', file: './models/Kael_Ronin.vrm', bones: 129, triangles: 38259, hash: '2cda3f82a03c37ad88fb7055d04535eeb8c8ae05eee2eb5c6b8f7aaeabba4bb4', thumb: 'Kael_Ronin_thumb.png' },
-  lyra: { name: 'LBG Lyra Archmage', file: './models/Lyra_Archmage.vrm', bones: 162, triangles: 31960, hash: '92b49c20f32da65e9cebdaf23259b9eb31288a0bc479d5f972959d155a303591', thumb: 'Lyra_Archmage_thumb.png' },
-  nova: { name: 'LBG Nova Valkyrie', file: './models/Nova_Valkyrie.vrm', bones: 155, triangles: 27614, hash: 'ed3412de622de8c297e558117abadaf99d5e72c503976304b6cd17b67a3de791', thumb: 'Nova_Valkyrie_thumb.png' },
-  shade: { name: 'LBG Shade Demon', file: './models/Shade_Demon.vrm', bones: 149, triangles: 36874, hash: '4d79d570fa1757b9bb274e224c79778c445188c12988eeba775e09c27ad93cde', thumb: 'Shade_Demon_thumb.png' }
+  kael: { name: 'LBG Kael Ronin', payload: 'kael', bones: 129, triangles: 38259, hash: '2cda3f82a03c37ad88fb7055d04535eeb8c8ae05eee2eb5c6b8f7aaeabba4bb4', thumb: 'Kael_Ronin_thumb.png' },
+  lyra: { name: 'LBG Lyra Archmage', payload: 'lyra', bones: 162, triangles: 31960, hash: '92b49c20f32da65e9cebdaf23259b9eb31288a0bc479d5f972959d155a303591', thumb: 'Lyra_Archmage_thumb.png' },
+  nova: { name: 'LBG Nova Valkyrie', payload: 'nova', bones: 155, triangles: 27614, hash: 'ed3412de622de8c297e558117abadaf99d5e72c503976304b6cd17b67a3de791', thumb: 'Nova_Valkyrie_thumb.png' },
+  shade: { name: 'LBG Shade Demon', payload: 'shade', bones: 149, triangles: 36874, hash: '4d79d570fa1757b9bb274e224c79778c445188c12988eeba775e09c27ad93cde', thumb: 'Shade_Demon_thumb.png' }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -163,6 +163,26 @@ function updateSpecs(vrm) {
   $('spec-materials').textContent = String(materials.size);
 }
 
+async function ensureModelPayload(key) {
+  if (window.ZERO_TRACE_VRM_DATA?.[key]) return window.ZERO_TRACE_VRM_DATA[key];
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './models-data/' + key + '.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Could not load the embedded local VRM payload for ' + key + '.'));
+    document.head.appendChild(script);
+  });
+  const payload = window.ZERO_TRACE_VRM_DATA?.[key];
+  if (!payload) throw new Error('Embedded local VRM payload did not register: ' + key);
+  return payload;
+}
+function base64ToArrayBuffer(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let offset = 0; offset < binary.length; offset += 1) bytes[offset] = binary.charCodeAt(offset);
+  return bytes.buffer;
+}
+
 async function loadModel(key) {
   const def = MODELS[key];
   if (!def) return;
@@ -175,7 +195,10 @@ async function loadModel(key) {
   $('stage-error').hidden = true;
   $('model-status').textContent = 'IMPORTING VRM…';
   try {
-    const gltf = await loader.loadAsync(def.file);
+    const base64 = await ensureModelPayload(def.payload);
+    $('loading-detail').textContent = 'Parsing the embedded VRM binary locally…';
+    const binary = base64ToArrayBuffer(base64);
+    const gltf = await new Promise((resolve, reject) => loader.parse(binary, '', resolve, reject));
     const vrm = gltf.userData.vrm;
     if (!vrm) throw new Error('This file did not produce a VRM runtime. Check the local VRM loader bundle.');
     if (currentVrm) {
