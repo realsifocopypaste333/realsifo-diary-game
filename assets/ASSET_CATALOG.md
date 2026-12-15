@@ -94,7 +94,7 @@ Six original Wikimedia Commons screenshots were downloaded, validated, packaged,
 - GIMP screenshot — HeWhoE — CC BY-SA 3.0 selected from the alternative license choices shown on Commons.
 - Inkscape User Interface — Vwanweb — CC BY-SA 4.0.
 
-Package size: **2,549,107 bytes**. SHA-256: `bb7018047fd1650c21d19a46ee47871b2e70d0d1cdf8b6612438057cde309758`. Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49630309448.
+Package size: **1,457,349 bytes**. SHA-256: `72da7b6a19274f7562c5dcecb322c500aa0446a0666b11d009399029a1ceaa32`. Final six-thumbnail build run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49631338320. Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49630309448.
 
 The archive contains a per-image manifest with source page/URL, creator, date, license, required credit, file size, and SHA-256. These are genuine archival references, not generated terminal mockups or current captures of the user's machine. The GNOME Terminal image contains an old root shell session and must not be used to teach routine root-shell practice.
 
