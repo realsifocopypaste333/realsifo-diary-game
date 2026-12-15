@@ -161,3 +161,6 @@ The project is now moving to a **complete visual and technical rebuild** on the 
 **Important:** the earlier idol-penguin-offline-preview-v1 ZIP is a low-fidelity browser prototype. Its procedural placeholder meshes, unintegrated model bank and unintegrated voice bank do **not** meet the new visual target. Do not treat it as the final game. The rebuild will not be promoted to master or labelled final until its ten evidence-based gates pass.
 
 Read the [10 mandatory rebuild gates](docs/ANONYMOUS_CODE_INSPIRED_REBUILD_10_STEPS.md), [new character art bible](docs/REBUILD_CHARACTER_ART_BIBLE.md), and [offline voice / lip-sync architecture](docs/REBUILD_VOICE_AND_LIPSYNC.md). Character and voice manifests fail closed: no VRM or voice is approved simply because it is present in an asset pool.
+
+
+The rebuild now also has a [sourced asset review](docs/REBUILD_ASSET_SOURCE_AUDIT.md) covering a four-avatar CC0 VRM/GLB pack, a separately animated CC BY 4.0 penguin candidate, and the Kokoro LiteRT offline voice-generation candidate. These are research candidates only; the exact source files still need acquisition, hashing, import tests, visual/voice review and approval. The CI rejects premature approval states and runs negative regression tests.
