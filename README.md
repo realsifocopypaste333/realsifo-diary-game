@@ -23,7 +23,7 @@ The source story is preserved as supplied. Future adaptation, localization, dial
 
 This repository is set up to acquire and publish the following reusable asset collections into public GitHub Releases:
 
-- 300 numbered generic CC0 VRM avatars from Polygonal-Mind 100Avatars R1/R2/R3 (R1 and R2/R3 are being reacquired and validated for this public repository).
+- 300 numbered generic CC0 VRM avatars from Polygonal-Mind 100Avatars R1/R2/R3 (100 R1 + 200 R2/R3), published in two public releases.
 - 1,133 indexed modular 3D environment assets from five Kenney collections, including 168 GLB files (published).
 - 56 CC0 Poly Haven 360-degree HDR environment panoramas (published).
 - English Piper LibriTTS-R and VCTK voice models, with model cards, dataset attribution, and source checksums preserved (published).
@@ -33,6 +33,8 @@ See assets/ASSET_CATALOG.md for status, sources, licensing, and download links. 
 
 ### Published asset releases
 
+- 100 CC0 VRM base avatars (R1): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
+- 200 CC0 VRM base avatars (R2 + R3): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
 - 3D environments and 360-degree backgrounds: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/vtuber-backgrounds-v1
 - English Piper voice pack: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1
 
