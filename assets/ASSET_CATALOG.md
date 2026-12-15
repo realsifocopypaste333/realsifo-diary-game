@@ -1,6 +1,6 @@
 # Asset catalog and provenance
 
-This catalog separates published files, source candidates, and assets that are actually integrated into the game. Downloading or publishing a pack does not mean the game runtime uses it.
+This catalog distinguishes source listings, published files, and game-integrated assets. A downloaded or published pack is not automatically ready to use in a scene.
 
 ## 3D VTuber base models — 300 published, generic
 
@@ -9,18 +9,20 @@ This catalog separates published files, source candidates, and assets that are a
 | 100Avatars R1 | 100 VRM | Polygonal-Mind; public CC0 in Open Source Avatars registry | Published |
 | 100Avatars R2 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
 | 100Avatars R3 | 100 VRM | Polygonal-Mind; public CC0 in registry | Published |
-| Community collections | 974 registry entries | Five public CC0 collections; validate every individual VRM file | Acquisition workflow; not counted in the 300 |
+| Additional community candidates | 974 registry entries | Five public CC0 collections; each exact VRM file requires validation | Only 18 validated/published so far; 956 failed retrieval due IPFS gateway HTTP 429 |
 
 Releases:
 - R1: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
 - R2 + R3: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
+- Additional community models (18 validated): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-community-vrm-v1
+- Additional community models direct ZIP: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-community-vrm-v1/realsifo-diary-community-cc0-vrm-part-01.zip
 - R2 + R3 direct ZIP: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-vrm-r2-r3-v1/realsifo-diary-cc0-vrm-avatars-r2-r3-v1.zip
 
 R2 + R3 package: 408,994,392 bytes. SHA-256: eab6050cc59a849183e63e1578ecc0648414140531e26d4d037125bc8e13014f.
 
 Registry: https://github.com/ToxSam/open-source-avatars
 
-**Character consistency notice:** the 300 VRMs are generic base models. They are not approved canonical likenesses of Shila, Realsifo, Silvia, Handoko, or Idol Penguin. Lock and style one stable model per lead after reviewing source metadata, file hashes, rig, face, hair, outfit, proportions, animation compatibility, and license. Build Idol Penguin as a separate penguin mascot.
+**Character consistency notice:** the 300 original VRMs and 18 additional community VRMs are generic base models. They are not approved canonical likenesses of Shila, Realsifo, Silvia, Handoko, or Idol Penguin. Lock and style one stable model per lead after reviewing source metadata, file hashes, rig, face, hair, outfit, proportions, animation compatibility, and license. Build Idol Penguin as a separate penguin mascot. Do not count the remaining 956 community candidates until retrieval and VRM validation succeed.
 
 ## 3D backgrounds and modular environments — published
 
@@ -55,37 +57,41 @@ Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/ta
 
 The Piper model repository states MIT. Preserve each matching configuration and model card plus LibriTTS-R/VCTK dataset attribution and terms. These are English voices only. They are not yet integrated into game dialogue playback, lip-sync, or voice mixing.
 
-## Kenney CC0 audio source library — acquisition workflow added
+## CC0 UI audio and sound effects — 151 published
 
-Official source catalog: assets/AUDIO_ASSET_CATALOG.md
+Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-audio-cc0-v1
 
-| Pack | Page-advertised count | License on official source page | Build status |
-|---|---:|---|---|
-| UI Audio | 50 | CC0 | Pending archive download and validation |
-| Interface Sounds | 100 | CC0 | Pending archive download and validation |
-| Impact Sounds | 130 | CC0 | Pending archive download and validation |
-| Sci-Fi Sounds | 70 | CC0 | Pending archive download and validation |
-| Digital Audio | 60 | CC0 | Pending archive download and validation |
-| Music Jingles | 85 | CC0 | Pending archive download and validation |
-| RPG Audio | 50 | CC0 | Pending archive download and validation |
-| **Total advertised on pages** | **545** | | Not actual verified file count |
+Direct package: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-audio-cc0-v1/realsifo-diary-cc0-audio-v1.zip
 
-The workflow will publish the source pack only after the archives pass ZIP checks, safe extraction, file inventory, and SHA-256 generation. It is a starter SFX/jingle bank, not the final emotional music score, and it is not integrated into the game runtime. Additional full-length music must be checked track-by-track for CC0 or CC BY permission, attribution requirements, adaptation permission, and exact file hash.
+- 151 OGG UI and interface SFX from Kenney Interface Sounds (100) and Kenney UI Audio (51).
+- License: CC0 1.0; each source pack's original upstream license notice is included.
+- Package size: 1,085,525 bytes.
+- Package SHA-256: 921e93b928cc4cea6f4fcdd32130d21d7ebc354d117cafee51e92e1f53ab3148.
+- Upstream source: https://github.com/GeorgeQLe/assets-sfx-ui at pinned commit 760afd035e8fc3cd7fb5bc58d49a967649875e3e.
+- Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49628209272.
 
-Workflow: .github/workflows/cc0-audio-library.yml  
-Builder: tools/build_cc0_audio_pack.py
+The pack has passed download, ZIP validation, safe extraction, and per-file SHA-256 inventory. It is not yet selected into scene cue sheets, mixed, or integrated into the game runtime.
 
-## GNU/Linux reference images
+## Full-length CC0 music — external source identified, not yet packaged
 
-Sourcebook: docs/GNU_LINUX_SOURCEBOOK.md
+[Abstraction / Tallbeard Studios — FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle) advertises more than 200 seamless game music loops under CC0. The creator's source page permits commercial/noncommercial use and modifications; optional credit is “Abstraction” with the source page or https://abstractionmusic.com/.
+
+The itch page lists several archive files, including 2026 Q2/Q3, older/pre-2023, chiptune, and quarterly collections. The license is verified from the creator's page, but the music archives have **not** been downloaded, hashed, or added to this repository's release. They must be acquired from the creator's download flow, unpacked, audited, listened to, and cataloged file by file before use.
+
+See assets/AUDIO_ASSET_CATALOG.md for the exact status and planned emotional music cues.
+
+## GNU/Linux reference images — published
+
+Release: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1
+
+Direct package: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-linux-reference-images-v1/realsifo-diary-linux-reference-images-v1.zip
 
 - Debian 11 with GNOME desktop (2021 archival image): Wikimedia Commons, creator Граймс, CC BY-SA 4.0.
-- GNOME Terminal archival screenshot (2007): Wikimedia Commons, Commons file-page author record The GNOME Project, GPL-2.0-or-later; the file history also records Chomwitt.
+- GNOME Terminal archival screenshot (2007): Wikimedia Commons, Commons file-page author record The GNOME Project, GPL-2.0-or-later; file history also records Chomwitt.
+- Package size: 374,680 bytes.
+- The workflow downloaded original image content and generated separate credit/license/hash records.
 
-Builder: tools/build_linux_reference_images.py  
-Workflow: .github/workflows/linux-reference-images.yml
-
-These images are authentic archival references, not generated terminal mockups or current screenshots of a user's machine. Credits and per-image licenses must accompany redistribution. The GNOME screenshot contains an old root shell session; do not use it to teach routine root-shell practice.
+These images are authentic archival references, not generated terminal mockups or current screenshots of a user's machine. The GNOME screenshot contains an old root shell session; do not use it to teach routine root-shell practice.
 
 ## GNU/Linux software and commands
 
@@ -93,12 +99,12 @@ The educational sourcebook lists authentic GNU Coreutils, Bash, procps, util-lin
 
 ## License and build rules
 
-1. Recheck the exact upstream file/license metadata at download and release time.
+1. Recheck exact upstream file/license metadata at download and release time.
 2. Keep upstream README, license, model card, attribution, registry metadata, and source URL.
 3. Record SHA-256 for every downloaded and shipped file.
 4. Publish binary packs as GitHub Release assets, not Git history.
 5. Do not include files with unknown licenses.
 6. Exclude NC/ND works from the default distributable/adaptable game.
 7. Do not bundle NCS unless a separate game/media license is obtained in writing.
-8. A downloaded model or sound is not automatically game-ready or character-approved.
+8. A downloaded model, image, or sound is not automatically game-ready or character-approved.
 9. Generate final third-party notices from the exact shipped files only.
