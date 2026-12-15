@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 import unittest
 
 
@@ -11,9 +10,15 @@ class RebuildReleaseWorkflowSafetyTests(unittest.TestCase):
         )
 
     def test_release_workflow_never_force_moves_git_refs(self):
-        self.assertNotRegex(
-            self.workflow,
-            re.compile(r"(?m)^\\s*git\\s+push\\b[^\\n]*--force(?:-with-lease)?"),
+        force_push_lines = [
+            line
+            for line in self.workflow.splitlines()
+            if line.lstrip().startswith("git push") and "--force" in line
+        ]
+        self.assertEqual(
+            [],
+            force_push_lines,
+            "force-push is forbidden in the release workflow",
         )
 
     def test_release_workflow_never_clobbers_existing_assets(self):
