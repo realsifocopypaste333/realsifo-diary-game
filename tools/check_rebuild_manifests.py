@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_FILE = ROOT / "rebuild" / "manifests" / "character-locks.json"
 VOICE_FILE = ROOT / "rebuild" / "manifests" / "voice-cast.json"
+CANDIDATES_FILE = ROOT / "rebuild" / "manifests" / "asset-candidates.json"
 EXPECTED = {"shila", "realsifo", "silvia", "handoko", "idol_penguin"}
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 
@@ -24,6 +25,7 @@ def load(path: Path) -> dict:
 
 models = load(MODEL_FILE)
 voices = load(VOICE_FILE)
+candidates = load(CANDIDATES_FILE)
 characters = models.get("characters")
 if not isinstance(characters, list):
     fail("character-lock manifest must contain a characters array")
@@ -64,6 +66,22 @@ for item in voice_characters:
         if not SHA256.fullmatch(str(item.get("model_sha256", ""))):
             fail(f"{item['character_id']} has an invalid voice model SHA-256")
 
+candidate_items = candidates.get("candidates")
+if not isinstance(candidate_items, list) or len(candidate_items) < 3:
+    fail("asset candidate manifest must list the four-model pack, penguin mascot and TTS candidate")
+candidate_ids = {item.get("id") for item in candidate_items}
+required_candidates = {"lbg-cyber-fantasy-pack-1", "vinish-king-penguin-glb", "kokoro-litert-82m"}
+if not required_candidates.issubset(candidate_ids):
+    fail("source audit candidates are missing a required 3D model, penguin or TTS record")
+for item in candidate_items:
+    if item.get("approval") == "approved":
+        if item.get("acquisition") not in {"downloaded", "imported", "validated"}:
+            fail(f"{item.get('id')} cannot be approved before acquisition and validation")
+        if item.get("validation") != "passed" or not SHA256.fullmatch(str(item.get("sha256", ""))):
+            fail(f"{item.get('id')} cannot be approved without passing validation and SHA-256")
+    elif item.get("approval") != "pending":
+        fail(f"{item.get('id')} must remain pending until all evidence is recorded")
+
 if models.get("status") == "approved" and any(x.get("selection_status") != "approved" for x in characters):
     fail("top-level character model status cannot be approved while any canonical character is pending")
 if voices.get("status") == "approved" and any(x.get("status") != "approved" for x in voice_characters):
@@ -72,4 +90,5 @@ if voices.get("status") == "approved" and any(x.get("status") != "approved" for 
 print("PASS: canonical cast IDs are complete and unique.")
 print("PASS: every approved character model must carry source/model hashes, explicit permissions and all validation gates.")
 print("PASS: all four speaking characters have separate fail-closed voice profiles.")
+print("PASS: four-avatar VRM, separate penguin and Kokoro TTS candidates are documented but not promoted without acquisition, SHA-256 and validation.")
 print(f"STATUS: models={models.get('status')}; voices={voices.get('status')}. Pending is expected until real assets and auditions pass.")
