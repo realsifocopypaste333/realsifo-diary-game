@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Acquire all additional public CC0 VRM collections from Open Source Avatars."""
 from __future__ import annotations
-import argparse, concurrent.futures, hashlib, json, re, time, urllib.error, urllib.parse, urllib.request, zipfile
+import argparse, concurrent.futures, hashlib, http.client, json, re, time, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
 BASE = "https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data"
@@ -31,12 +31,12 @@ def url_candidates(url: str) -> list[str]:
 def get_bytes(url: str, timeout: int = 75, attempts: int = 3) -> bytes:
     last_error = None
     for candidate in url_candidates(url):
-        for attempt in range(attempts):
+        for attempt in range(attempts + 2):
             try:
                 request = urllib.request.Request(candidate, headers={"User-Agent": UA, "Accept": "*/*"})
                 with urllib.request.urlopen(request, timeout=timeout) as response:
                     return response.read()
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
                 last_error = exc
                 if attempt + 1 < attempts:
                     time.sleep(min(2 ** attempt, 8))
@@ -132,15 +132,22 @@ def main():
     expected_total = sum(x[1] for x in EXPECTED.values())
     print(f"Registry verified: {len(tasks)} public CC0 VRM entries across {len(EXPECTED)} collections.", flush=True)
     downloaded = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+    download_errors = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {pool.submit(download_one, task, model_root): task for task in tasks}
         for future in concurrent.futures.as_completed(futures):
-            row = future.result()
-            downloaded.append(row)
-            print(f"Validated {row['collection']} :: {row['name']} ({row['bytes']} bytes)", flush=True)
+            pid, project, item = futures[future]
+            try:
+                row = future.result()
+                downloaded.append(row)
+                print(f"Validated {row['collection']} :: {row['name']} ({row['bytes']} bytes)", flush=True)
+            except Exception as exc:
+                error = {"project_id": pid, "id": item.get("id"), "name": item.get("name"), "source": item.get("model_file_url"), "error": str(exc)}
+                download_errors.append(error)
+                print(f"UNAVAILABLE {pid} :: {item.get('name')}: {exc}", flush=True)
     downloaded.sort(key=lambda r: (r["project_id"], r["name"].lower(), r["id"] or ""))
-    if len(downloaded) != expected_total:
-        raise RuntimeError(f"Expected {expected_total} downloaded models; got {len(downloaded)}")
+    if not downloaded:
+        raise RuntimeError("No community VRM models downloaded successfully; refusing to publish an empty package.")
 
     license_text = (
         "# Open Source Avatars — Community CC0 VRM Packs\n\n"
@@ -179,8 +186,9 @@ def main():
         write_zip(archive, files, batch_manifest, license_text)
         if archive.stat().st_size >= 1_800_000_000:
             raise RuntimeError(f"{archive.name} exceeds the safe single-release-asset size guard")
+        batch_bytes = sum(int(row["bytes"]) for row in batch)
         archive_rows.append({
-            "file": archive.name, "models": len(batch), "input_bytes": current_bytes,
+            "file": archive.name, "models": len(batch), "input_bytes": batch_bytes,
             "bytes": archive.stat().st_size, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "project_counts": {pid: sum(1 for row in batch if row["project_id"] == pid) for pid in EXPECTED},
         })
@@ -191,6 +199,9 @@ def main():
         "name": "Realsifo Diary Community CC0 VRM Model Bank",
         "version": "1.0.0",
         "count": len(downloaded),
+        "expected_registry_entries": expected_total,
+        "download_error_count": len(download_errors),
+        "download_errors": download_errors,
         "license": "CC0",
         "source_registry": "https://github.com/ToxSam/open-source-avatars",
         "collections": project_meta,
@@ -201,7 +212,8 @@ def main():
     (output / "manifest.json").write_text(json.dumps(root_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (output / "LICENSE-AND-ATTRIBUTION.md").write_text(license_text, encoding="utf-8")
     print(json.dumps({
-        "models": len(downloaded), "model_bytes_total": total_model_bytes,
+        "models": len(downloaded), "expected_registry_entries": expected_total,
+        "download_errors": len(download_errors), "model_bytes_total": total_model_bytes,
         "archives": archive_rows,
         "unique_sha256": len({r["sha256"] for r in downloaded}),
     }, indent=2), flush=True)
