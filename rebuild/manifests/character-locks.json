@@ -236,5 +236,70 @@
         "approved_at": null
       }
     }
+  ],
+  "candidate_sources": [
+    {
+      "candidate_id": "lbg-cyber-fantasy-pack-1",
+      "source_url": "https://sdesharches.itch.io/cyber-fantasy-avatar-pack-1",
+      "creator": "sdesharches / LBG Studios",
+      "license": "CC0 1.0 Universal (as stated on the pack source page)",
+      "candidate_only": true,
+      "archive_name": "LBG_CyberFantasy_Pack1_ALL4.zip",
+      "advertised_archive_size": "55 MB",
+      "characters": [
+        "Nova Valkyrie",
+        "Kael Ronin",
+        "Lyra Archmage",
+        "Shade Demon"
+      ],
+      "formats": [
+        "VRM",
+        "GLB"
+      ],
+      "technical_claims_from_source": {
+        "humanoid_rigs": true,
+        "bone_counts": [
+          155,
+          129,
+          162,
+          149
+        ],
+        "triangle_counts": [
+          27600,
+          38200,
+          31900,
+          36800
+        ],
+        "facial_expressions": 15,
+        "spring_bones": true,
+        "lip_sync_ready": true
+      },
+      "notes": "Potential source for four different lead base bodies. The visual theme includes fantasy/cyber accessories (wings, halo, visor, katana, crown, staff, horns and cape); redesign/accessory removal and campus wardrobe work are required. Not approved until archive acquisition, exact file hashes, actual visual inspection, metadata/license validation, VRM import, blendshape/viseme tests, spring-bone tests and model-specific design review.",
+      "acquisition_status": "not_downloaded",
+      "approval_status": "pending"
+    },
+    {
+      "candidate_id": "vinish-king-penguin-glb",
+      "source_url": "https://vinish.dev/free-3d-models/penguins",
+      "creator": "vinish.dev",
+      "license": "CC BY 4.0",
+      "attribution": "King Penguin by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. If edited, say what was changed.",
+      "candidate_only": true,
+      "model_name": "King Penguin",
+      "format": "GLB",
+      "advertised_triangles": 27672,
+      "advertised_size_bytes": 1200000,
+      "advertised_animations": [
+        "Idle",
+        "Walk",
+        "Call",
+        "Flap",
+        "Slide",
+        "Swim"
+      ],
+      "notes": "Real separate penguin model candidate for Idol Penguin. Requires original mascot redesign (scarf/cape/badge, face/eye treatment and stage styling), exact file/hash checks, animation review and correct CC BY 4.0 credit. It is not a humanoid lead.",
+      "acquisition_status": "not_downloaded",
+      "approval_status": "pending"
+    }
   ]
 }
