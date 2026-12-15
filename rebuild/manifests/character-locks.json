@@ -1,0 +1,240 @@
+{
+  "schema_version": 2,
+  "project": "IDOL PINGUIN: ZERO TRACE",
+  "branch": "anonymous-code-inspired-rebuild",
+  "status": "pending",
+  "policy": "No character is approved by default. Do not invent source, license, creator, hashes or model properties. A VRM/GLB candidate must be imported, visually reviewed, and pass every license and rig gate.",
+  "global_rules": {
+    "player_facing_language": "English",
+    "principal_identity_immutable": true,
+    "no_procedural_placeholder_cast": true,
+    "penguin_must_be_distinct_species_model": true,
+    "candidates_never_equal_approvals": true,
+    "source_and_approved_sha256_required": true,
+    "redistribution_and_modification_permissions_required": true,
+    "commercial_permission_recorded_even_if_release_is_noncommercial": true,
+    "performer_characterization_permissions_required_for_VRM": true
+  },
+  "characters": [
+    {
+      "character_id": "shila",
+      "selection_status": "pending",
+      "model_format": null,
+      "source": {
+        "collection": null,
+        "model_name": null,
+        "source_url": null,
+        "creator": null,
+        "source_filename": null,
+        "source_sha256": null,
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "commercial_use_permission": null,
+        "redistribution_permission": null,
+        "modification_permission": null,
+        "performer_permission": null
+      },
+      "approved_model": {
+        "repository_path": null,
+        "approved_sha256": null,
+        "triangle_count": null,
+        "texture_inventory": [],
+        "skeleton_map": null,
+        "rest_pose": null,
+        "root_orientation": null,
+        "expression_map": null,
+        "animation_set": [],
+        "modification_notes": null
+      },
+      "validation": {
+        "import": "not_run",
+        "rig": "not_run",
+        "materials": "not_run",
+        "textures": "not_run",
+        "expressions": "not_run",
+        "animations": "not_run",
+        "cross_scene_review": "not_run",
+        "license_review": "not_run",
+        "reviewer": null,
+        "approved_at": null
+      }
+    },
+    {
+      "character_id": "realsifo",
+      "selection_status": "pending",
+      "model_format": null,
+      "source": {
+        "collection": null,
+        "model_name": null,
+        "source_url": null,
+        "creator": null,
+        "source_filename": null,
+        "source_sha256": null,
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "commercial_use_permission": null,
+        "redistribution_permission": null,
+        "modification_permission": null,
+        "performer_permission": null
+      },
+      "approved_model": {
+        "repository_path": null,
+        "approved_sha256": null,
+        "triangle_count": null,
+        "texture_inventory": [],
+        "skeleton_map": null,
+        "rest_pose": null,
+        "root_orientation": null,
+        "expression_map": null,
+        "animation_set": [],
+        "modification_notes": null
+      },
+      "validation": {
+        "import": "not_run",
+        "rig": "not_run",
+        "materials": "not_run",
+        "textures": "not_run",
+        "expressions": "not_run",
+        "animations": "not_run",
+        "cross_scene_review": "not_run",
+        "license_review": "not_run",
+        "reviewer": null,
+        "approved_at": null
+      }
+    },
+    {
+      "character_id": "silvia",
+      "selection_status": "pending",
+      "model_format": null,
+      "source": {
+        "collection": null,
+        "model_name": null,
+        "source_url": null,
+        "creator": null,
+        "source_filename": null,
+        "source_sha256": null,
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "commercial_use_permission": null,
+        "redistribution_permission": null,
+        "modification_permission": null,
+        "performer_permission": null
+      },
+      "approved_model": {
+        "repository_path": null,
+        "approved_sha256": null,
+        "triangle_count": null,
+        "texture_inventory": [],
+        "skeleton_map": null,
+        "rest_pose": null,
+        "root_orientation": null,
+        "expression_map": null,
+        "animation_set": [],
+        "modification_notes": null
+      },
+      "validation": {
+        "import": "not_run",
+        "rig": "not_run",
+        "materials": "not_run",
+        "textures": "not_run",
+        "expressions": "not_run",
+        "animations": "not_run",
+        "cross_scene_review": "not_run",
+        "license_review": "not_run",
+        "reviewer": null,
+        "approved_at": null
+      }
+    },
+    {
+      "character_id": "handoko",
+      "selection_status": "pending",
+      "model_format": null,
+      "source": {
+        "collection": null,
+        "model_name": null,
+        "source_url": null,
+        "creator": null,
+        "source_filename": null,
+        "source_sha256": null,
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "commercial_use_permission": null,
+        "redistribution_permission": null,
+        "modification_permission": null,
+        "performer_permission": null
+      },
+      "approved_model": {
+        "repository_path": null,
+        "approved_sha256": null,
+        "triangle_count": null,
+        "texture_inventory": [],
+        "skeleton_map": null,
+        "rest_pose": null,
+        "root_orientation": null,
+        "expression_map": null,
+        "animation_set": [],
+        "modification_notes": null
+      },
+      "validation": {
+        "import": "not_run",
+        "rig": "not_run",
+        "materials": "not_run",
+        "textures": "not_run",
+        "expressions": "not_run",
+        "animations": "not_run",
+        "cross_scene_review": "not_run",
+        "license_review": "not_run",
+        "reviewer": null,
+        "approved_at": null
+      }
+    },
+    {
+      "character_id": "idol_penguin",
+      "selection_status": "pending",
+      "model_format": null,
+      "source": {
+        "collection": null,
+        "model_name": null,
+        "source_url": null,
+        "creator": null,
+        "source_filename": null,
+        "source_sha256": null,
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "commercial_use_permission": null,
+        "redistribution_permission": null,
+        "modification_permission": null,
+        "performer_permission": null
+      },
+      "approved_model": {
+        "repository_path": null,
+        "approved_sha256": null,
+        "triangle_count": null,
+        "texture_inventory": [],
+        "skeleton_map": null,
+        "rest_pose": null,
+        "root_orientation": null,
+        "expression_map": null,
+        "animation_set": [],
+        "modification_notes": null
+      },
+      "validation": {
+        "import": "not_run",
+        "rig": "not_run",
+        "materials": "not_run",
+        "textures": "not_run",
+        "expressions": "not_run",
+        "animations": "not_run",
+        "cross_scene_review": "not_run",
+        "license_review": "not_run",
+        "reviewer": null,
+        "approved_at": null
+      }
+    }
+  ]
+}
