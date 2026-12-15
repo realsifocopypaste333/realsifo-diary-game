@@ -122,6 +122,7 @@ def main() -> None:
     shutil.copy2(ROOT / "preview-vtuber" / "style.css", OUTPUT / "style.css")
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_PREVIEW_README.md", OUTPUT / "README.md")
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md", OUTPUT / "THIRD_PARTY_NOTICES.md")
+    shutil.copy2(ROOT / "LICENSE-CODE.md", OUTPUT / "LICENSE-CODE.md")
     three_license = ROOT / "preview-vtuber" / "node_modules" / "three" / "LICENSE"
     vrm_license = ROOT / "preview-vtuber" / "node_modules" / "@pixiv" / "three-vrm" / "LICENSE"
     if not three_license.is_file() or not vrm_license.is_file():
