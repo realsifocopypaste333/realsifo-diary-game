@@ -145,7 +145,9 @@ def main() -> None:
     copy_if_exists(audio_unpack / "library/ASSET_MANIFEST.json", stage / "assets/audio/ASSET_MANIFEST.json")
     copy_if_exists(audio_unpack / "library/LICENSE_AND_CREDITS.md", stage / "THIRD_PARTY_NOTICES-AUDIO.md")
 
+    copy_if_exists(ROOT / "LICENSE-CODE.md", stage / "LICENSE-CODE.md")
     copy_if_exists(ROOT / "story/MAIN_STORY_IDOL_PINGUIN_EN.md", stage / "story/MAIN_STORY_IDOL_PINGUIN_EN.md")
+    copy_if_exists(ROOT / "docs/PROJECT_CONTENT_LICENSES.md", stage / "docs/PROJECT_CONTENT_LICENSES.md")
     copy_if_exists(ROOT / "docs/THIRD_PARTY_ASSET_LICENSES.md", stage / "docs/THIRD_PARTY_ASSET_LICENSES.md")
     copy_if_exists(ROOT / "docs/GNU_LINUX_SOURCEBOOK.md", stage / "docs/GNU_LINUX_SOURCEBOOK.md")
     copy_if_exists(ROOT / "README.md", stage / "README-PROJECT.md")
@@ -156,7 +158,9 @@ Build timestamp: {datetime.now(timezone.utc).isoformat()}
 Each component keeps its own license; there is no single blanket license.
 
 ## Game runtime and original content
-- Original game JavaScript, CSS, procedural 3D stage geometry, character geometry, interface, dialogue presentation, and procedural synthesizer cues are project-created content.
+- Original source code (browser runtime, CSS, build tools): MIT; see LICENSE-CODE.md.
+- Original procedural character/scene designs and authored procedural music composition: CC BY-SA 4.0; attribution and ShareAlike apply to adaptations.
+- The English story adaptation is CC BY-SA 4.0 and is separately marked as a translation/adaptation.
 - English story adaptation: CC BY-SA 4.0, translated/adapted from the supplied 24-page story. See story/MAIN_STORY_IDOL_PINGUIN_EN.md and docs/THIRD_PARTY_ASSET_LICENSES.md.
 - No network service, online API, external font, analytics, or remote media is required at runtime.
 
@@ -250,7 +254,7 @@ The Linux screenshots are archival references; their exact credits and licenses 
         if missing:
             raise RuntimeError(f"offline ZIP is missing required files: {sorted(missing)}")
     checksum_file = Path(str(output_zip) + ".sha256")
-    checksum_file.write_text(f"{sha256(output_zip)}  {output_zip.name}\\n", encoding="utf-8")
+    checksum_file.write_text(f"{sha256(output_zip)}  {output_zip.name}\n", encoding="utf-8")
     print(json.dumps({
         "archive": str(output_zip), "size_bytes": output_zip.stat().st_size,
         "sha256": sha256(output_zip), "files": len(asset_records),
