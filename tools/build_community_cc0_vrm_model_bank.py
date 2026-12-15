@@ -22,24 +22,39 @@ def url_candidates(url: str) -> list[str]:
     match = re.search(r"/ipfs/([a-zA-Z0-9]+)(/.*)?$", parsed.path)
     if match:
         cid, tail = match.group(1), match.group(2) or ""
-        for host in ("https://dweb.link", "https://ipfs.io", "https://nftstorage.link"):
+        for host in ("https://gateway.pinata.cloud", "https://ipfs.io", "https://nftstorage.link", "https://dweb.link"):
             candidate = f"{host}/ipfs/{cid}{tail}"
             if candidate not in urls:
                 urls.append(candidate)
     return urls
 
-def get_bytes(url: str, timeout: int = 75, attempts: int = 3) -> bytes:
+def get_bytes(url: str, timeout: int = 90, attempts: int = 6) -> bytes:
     last_error = None
     for candidate in url_candidates(url):
-        for attempt in range(attempts + 2):
+        for attempt in range(attempts):
             try:
-                request = urllib.request.Request(candidate, headers={"User-Agent": UA, "Accept": "*/*"})
+                request = urllib.request.Request(
+                    candidate,
+                    headers={"User-Agent": UA, "Accept": "*/*", "Cache-Control": "no-cache"},
+                )
                 with urllib.request.urlopen(request, timeout=timeout) as response:
                     return response.read()
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                if exc.code == 429:
+                    try:
+                        delay = min(max(float(retry_after or 0), 5.0), 60.0)
+                    except (TypeError, ValueError):
+                        delay = min(5 * (2 ** attempt), 45)
+                else:
+                    delay = min(2 ** attempt, 20)
+                if attempt + 1 < attempts:
+                    time.sleep(delay)
             except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
                 last_error = exc
                 if attempt + 1 < attempts:
-                    time.sleep(min(2 ** attempt, 8))
+                    time.sleep(min(2 ** attempt, 20))
     raise RuntimeError(f"All gateways failed for {url}: {last_error}")
 
 def get_json(url: str):
@@ -133,7 +148,7 @@ def main():
     print(f"Registry verified: {len(tasks)} public CC0 VRM entries across {len(EXPECTED)} collections.", flush=True)
     downloaded = []
     download_errors = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         futures = {pool.submit(download_one, task, model_root): task for task in tasks}
         for future in concurrent.futures.as_completed(futures):
             pid, project, item = futures[future]
