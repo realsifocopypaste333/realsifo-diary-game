@@ -36,7 +36,7 @@ Source: [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:De
 
 Source: [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Screenshot-gnome_terminal.png). Commons file page reports GPL-2.0-or-later. This is a historical screenshot and contains an old root shell session; it must not be used to teach routine root-shell work.
 
-These are real images from their source pages, not fabricated screenshots or current captures from the player's computer. See [GNU/Linux Sourcebook](docs/GNU_LINUX_SOURCEBOOK.md) for exact attributions, command sources, and safety notes.
+These are real images from their source pages, not fabricated screenshots or current captures from the player's computer. See [GNU/Linux Sourcebook](docs/GNU_LINUX_SOURCEBOOK.md) for exact attributions, command sources, and safety notes. The six-image Debian/GNOME, LibreOffice, Krita, GIMP, and Inkscape reference pack is [published here](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1), with per-image license records.
 
 </details>
 
