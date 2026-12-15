@@ -17,6 +17,10 @@ Every spoken line in the English game must have a local audio file and an immuta
 
 ## Candidate model review
 
+A further candidate is the self-contained [LiteRT Community Kokoro-82M bundle](https://huggingface.co/litert-community/Kokoro-82M). Its current model card declares Apache-2.0 and describes one 295 MB LiteRT-LM file containing the acoustic model, 54 voice presets and its own text front ends for nine language/dialect groups, including American and British English. The model card estimates about 0.7–0.95 GB peak memory on CPU. It may be more convenient for build-time speech rendering than a Python stack with separately licensed phonemizer components. This is not yet tested in our pipeline; the exact model file, hash, inference library and voice IDs still require pinning and audition. The final ZIP should ship prerecorded voice clips rather than require the model at runtime.
+
+
+
 | Candidate | Current license evidence | Intended role | Status |
 |---|---|---|---|
 | Kokoro-82M (upstream hexgrad/Kokoro-82M) | Upstream Hugging Face model card declares Apache-2.0 for the weights/voice packs. The exact inference wrapper and any included phonemizer dependencies still require separate audit. | Primary high-quality multi-voice audition candidate. | Not downloaded, auditioned or locked in this rebuild yet. |
@@ -64,3 +68,10 @@ For VRM models, drive the supported VRM expression controls after verifying the 
 ## License notes
 
 Apache-2.0 on a TTS model does not automatically relicense other inference software, phonemizers or any bundled runtime dependency. Keep an exact software bill of materials for the offline build. Piper's model cards and datasets must be retained individually. Generated voice output should only be distributed after checking the upstream model and applicable output terms. Do not use real-person voice cloning without explicit permission.
+
+
+## Newly sourced 3D voice/character asset candidates
+
+- Four humanoid VRM/GLB candidate source: [Cyber-Fantasy 3D Avatar Pack #1](https://sdesharches.itch.io/cyber-fantasy-avatar-pack-1). Its creator page states CC0 1.0, four distinct rigged avatars, 15 expressions and SpringBones. The models have not been downloaded, imported, assigned to the story cast or approved. The accessory theme needs a deliberate character redesign.
+- Separate penguin candidate: [Vinish.Dev penguin models](https://vinish.dev/free-3d-models/penguins), CC BY 4.0. The King Penguin is advertised with six animation clips and roughly 27.7k triangles. Required creator credit and any modifications must be included. Not yet acquired or validated.
+- Full source/permission/tri-count notes are in `docs/REBUILD_ASSET_SOURCE_AUDIT.md`; machine-readable candidate records are in `rebuild/manifests/asset-candidates.json`.
