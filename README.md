@@ -78,9 +78,10 @@ The full acceptance criteria are documented in [docs/3D_ANIME_VISUAL_NOVEL_ROADM
 - **300 generic CC0 VRM base avatars** from the Open Source Avatars / Polygonal-Mind 100Avatars R1/R2/R3 collections.
 - [R1 — 100 models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1)
 - [R2 + R3 — 200 models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1)
+- [Additional community VRMs — 18 individually validated models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-community-vrm-v1)
 - Registry: https://github.com/ToxSam/open-source-avatars
 
-These are a candidate pool for character selection and background cast. They still need individual review, model-lock records, visual styling, rig/import checks, and in-game integration. Community registry candidates beyond the 300 are not counted until each file has passed validation and has been published.
+The 974-entry community candidate registry did not become a 974-model release: only 18 models passed file retrieval/VRM validation in the latest published package; 956 retrievals failed at IPFS gateways with HTTP 429. These 318 released models (300 core + 18 community) are generic candidate bases, not final character identities. Each lead still needs a reviewed, locked model and consistent styling, rig, expressions, animations, and voice. Idol Penguin must be a separate penguin model.
 
 ### Published 3D environments and HDR backgrounds
 
@@ -97,21 +98,16 @@ These are reusable modular assets and lighting/background resources, not fully a
 
 The pack contains English models only. Voice selection, character-to-speaker mapping, playback, mixing, subtitles, lip-sync, and offline runtime integration remain to be implemented and tested. Dataset conditions in each MODEL_CARD must stay with the model files.
 
-### CC0 music and sound effects
+### CC0 sound effects and music
 
-The audio acquisition catalog identifies seven official Kenney CC0 packs:
+**151 Kenney CC0 UI/interface sound effects have been downloaded, verified, and published.** The package includes 100 Interface Sounds files and 51 UI Audio files, original CC0 license notices, a source commit pin, and per-file SHA-256 manifest.
 
-- UI Audio — 50 advertised assets.
-- Interface Sounds — 100.
-- Impact Sounds — 130.
-- Sci-Fi Sounds — 70.
-- Digital Audio — 60.
-- Music Jingles — 85.
-- RPG Audio — 50.
+- [Download the 151-file CC0 audio package](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/realsifo-diary-audio-cc0-v1/realsifo-diary-cc0-audio-v1.zip)
+- [Audio release and manifest notes](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-audio-cc0-v1)
 
-**545 is the total advertised on the source pages, not a confirmed downloaded/integrated count.** The repository includes a reproducible downloader and a GitHub Actions release workflow. The published package will report the actual extracted audio file count and per-file SHA-256 after validation. Jingles are short stingers, not a full-length emotional soundtrack; longer CC0/CC BY compositions still need individual track-level license review.
+For full-length background music, the creator's [Abstraction / Tallbeard Studios Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle) advertises 200+ seamless CC0 tracks for game use. Its license and collection have been checked, but the music archive itself has not yet been downloaded or included in this repository. It needs file-level manifest hashes and listening/loop review before packaging. Additional Kenney sound packs remain candidates, not published assets.
 
-See [assets/AUDIO_ASSET_CATALOG.md](assets/AUDIO_ASSET_CATALOG.md). Do not add an audio file to a game build merely because it appears in a collection.
+No NCS track is bundled: NCS is not a CC license and its game/media permissions require separate licensing. See [assets/AUDIO_ASSET_CATALOG.md](assets/AUDIO_ASSET_CATALOG.md) and [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md).
 
 ## GNU/Linux accuracy
 
