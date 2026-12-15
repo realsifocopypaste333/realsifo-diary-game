@@ -116,6 +116,14 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
           MOZ_WEBGL_ALLOW_SOFTWARE: "1"
+      - name: Upload Firefox render screenshots for visual QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-trace-vtuber-firefox-render-screenshots
+          path: dist/vtuber-firefox-screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload the verified offline VTuber preview package
         uses: actions/upload-artifact@v4
         with:
