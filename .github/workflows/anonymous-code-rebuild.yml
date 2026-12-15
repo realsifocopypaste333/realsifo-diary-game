@@ -54,7 +54,16 @@ jobs:
           python-version: "3.12"
       - name: Probe direct public model asset downloads
         run: python tools/probe_public_3d_model_downloads.py
-      - name: Acquire and hash the official four-avatar VRM/GLB candidate pack\n        run: python tools/acquire_vtuber_candidates.py\n      - name: Upload acquired source models for inspection\n        uses: actions/upload-artifact@v4\n        with:\n          name: zero-trace-vtuber-candidate-models\n          path: dist/vtuber-model-candidates/\n          if-no-files-found: error\n          retention-days: 7\n      - name: Validate canonical model and voice manifests
+      - name: Acquire and hash the official four-avatar VRM/GLB candidate pack
+        run: python tools/acquire_vtuber_candidates.py
+      - name: Upload acquired source models for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-trace-vtuber-candidate-models
+          path: dist/vtuber-model-candidates/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Validate canonical model and voice manifests
         run: python tools/check_rebuild_manifests.py
       - name: Validate Python source syntax
         run: python -m py_compile tools/check_rebuild_manifests.py
