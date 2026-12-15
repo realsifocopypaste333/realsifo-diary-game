@@ -15,8 +15,8 @@ const canvas = $('stage-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.28;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#25324d');
@@ -30,19 +30,15 @@ controls.minDistance = 0.85;
 controls.maxDistance = 8.5;
 controls.maxPolarAngle = Math.PI * 0.92;
 
-scene.add(new THREE.HemisphereLight(0xf4f5ff, 0x707b9b, 2.8));
-scene.add(new THREE.AmbientLight(0xe7efff, 0.9));
-const key = new THREE.DirectionalLight(0xfff3e6, 4.6);
-key.position.set(0.8, 5.5, 6);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x747b8d, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, Math.PI * 1.35);
+key.position.set(1, 1, 1).normalize();
 scene.add(key);
-const fill = new THREE.DirectionalLight(0x9edfff, 3.4);
-fill.position.set(-5, 3.4, 3.2);
+const fill = new THREE.DirectionalLight(0xffffff, Math.PI * 0.45);
+fill.position.set(-3, 2, 2).normalize();
 scene.add(fill);
-const frontFill = new THREE.DirectionalLight(0xffffff, 2.2);
-frontFill.position.set(0, 2.8, 5.5);
-scene.add(frontFill);
-const rim = new THREE.DirectionalLight(0xcbbcff, 2.6);
-rim.position.set(0.5, 5, -4.5);
+const rim = new THREE.DirectionalLight(0xffffff, Math.PI * 0.35);
+rim.position.set(-1, 3, -3).normalize();
 scene.add(rim);
 
 const floor = new THREE.Mesh(new THREE.CircleGeometry(4.7, 96), new THREE.MeshStandardMaterial({ color: 0x111b34, roughness: 0.48, metalness: 0.32 }));
@@ -213,27 +209,11 @@ async function loadModel(key) {
     if (gltf.userData.vrm) {
       if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
     }
+    // Preserve every VRM material's authored culling, texture colour space and MToon
+    // parameters. Overriding material.side here makes backfaces render through
+    // clothing/skin and corrupts VRM0 toon shading (dark red/black surfaces).
     vrm.scene.traverse((object) => {
-      if (object.isMesh) {
-        object.frustumCulled = false;
-        if (object.material) {
-          const list = Array.isArray(object.material) ? object.material : [object.material];
-          list.forEach((material) => {
-            material.side = THREE.DoubleSide;
-            // GLTFLoader normally assigns SRGB to base-colour textures. Set it
-            // explicitly for VRM0 MToon materials too, so Firefox/software GL
-            // cannot display a valid sRGB albedo as an unexpectedly dark map.
-            for (const texture of [material.map, material.emissiveMap, material.matcapMap]) {
-              if (texture && texture.isTexture) {
-                texture.colorSpace = THREE.SRGBColorSpace;
-                texture.needsUpdate = true;
-              }
-            }
-            if (material.roughness !== undefined) material.roughness = Math.max(material.roughness, 0.58);
-            material.needsUpdate = true;
-          });
-        }
-      }
+      if (object.isMesh) object.frustumCulled = false;
     });
     const box = new THREE.Box3().setFromObject(vrm.scene);
     const size = box.getSize(new THREE.Vector3());
