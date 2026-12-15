@@ -155,7 +155,7 @@ def main():
         "Registry: https://github.com/ToxSam/open-source-avatars\n\n"
         + "\n".join(f"- {pid}: {meta['name']} by {meta['creator_id']} — CC0. Inventory: https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/data/{meta['data_file']}" for pid, meta in project_meta.items())
         + "\n\nAll VRM files are validated as GLB 2.0 containers with a VRM extension. Per-model source URLs and SHA-256 values appear in manifest.json.\n\n"
-        "These are generic/community avatars, not licensed likenesses of named characters from The Heaven Sword and Dragon Saber. Review and redesign before assigning named story roles.\n"
+        "These are generic/community avatars, not licensed likenesses of named characters from IDOL PINGUIN. Review and redesign before assigning named story roles.\n"
     )
 
     # Split into release-safe archives by both model count and total input bytes.
