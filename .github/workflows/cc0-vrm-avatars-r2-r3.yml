@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cc0-vrm-avatars-r2-r3-\${{ github.ref }}
+  group: cc0-vrm-avatars-r2-r3-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
         run: |
           python tools/build_cc0_vrm_avatar_pack_r2_r3.py \
             --output-dir dist/realsifo-diary-cc0-vrm-avatars-r2-r3
-      - name: Publish private pre-release asset pack
+      - name: Publish public pre-release asset pack
         uses: softprops/action-gh-release@v2
         with:
           tag_name: realsifo-diary-vrm-r2-r3-v1
@@ -39,7 +39,7 @@ jobs:
           draft: false
           overwrite_files: true
           fail_on_unmatched_files: true
-          files: dist/realsifo-diary-realsifo-diary-vrm-r2-r3-v1.zip
+          files: dist/realsifo-diary-cc0-vrm-avatars-r2-r3-v1.zip
           body: |
             200 additional generic CC0 VRM avatars from Polygonal-Mind 100Avatars R2 (101-200) and R3 (201-300).
 
