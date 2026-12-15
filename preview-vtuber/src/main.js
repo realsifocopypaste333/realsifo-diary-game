@@ -87,7 +87,7 @@ resize();
 function resetMorphs() {
   currentMorphs.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = 0; });
   if (currentVrm?.expressionManager) {
-    const presets = ['neutral', 'happy', 'angry', 'sad', 'relaxed', 'surprised'];
+    const presets = ['neutral', 'angry', 'joy', 'sorrow', 'fun', 'unknown', 'a', 'i', 'u', 'e', 'o', 'blink', 'blink_l', 'blink_r'];
     for (const key of presets) {
       try { currentVrm.expressionManager.setValue(key, 0); } catch (_) {}
     }
@@ -102,23 +102,23 @@ function morphToken(token, amount = 1) {
 function setExpression(name) {
   if (!currentVrm) return;
   resetMorphs();
-  const presets = {
-    neutral: [],
-    happy: ['Fcl_ALL_Joy', 'Fcl_EYE_Joy', 'Fcl_MTH_Joy'],
-    angry: ['Fcl_ALL_Angry', 'Fcl_BRW_Angry', 'Fcl_EYE_Angry', 'Fcl_MTH_Angry'],
-    sad: ['Fcl_ALL_Sorrow', 'Fcl_BRW_Sorrow', 'Fcl_EYE_Sorrow', 'Fcl_MTH_Sorrow'],
-    surprised: ['Fcl_ALL_Surprised', 'Fcl_EYE_Surprised', 'Fcl_MTH_Surprised'],
-    blink: ['Fcl_EYE_Close']
-  };
-  for (const token of presets[name] || []) morphToken(token, 1);
-  if (currentVrm.expressionManager) {
-    const managerMap = { happy: 'happy', angry: 'angry', sad: 'sad', surprised: 'surprised', blink: 'blink', neutral: 'neutral' };
-    if (managerMap[name]) {
-      try { currentVrm.expressionManager.setValue(managerMap[name], 1); } catch (_) {}
-    }
+  const managerMap = { neutral: 'neutral', happy: 'joy', angry: 'angry', sad: 'sorrow', surprised: 'unknown', blink: 'blink' };
+  const preset = managerMap[name];
+  if (currentVrm.expressionManager && preset) {
+    try { currentVrm.expressionManager.setValue(preset, 1); } catch (_) {}
+  } else {
+    const fallback = {
+      happy: ['Fcl_ALL_Joy', 'Fcl_EYE_Joy', 'Fcl_MTH_Joy'],
+      angry: ['Fcl_ALL_Angry', 'Fcl_BRW_Angry', 'Fcl_EYE_Angry', 'Fcl_MTH_Angry'],
+      sad: ['Fcl_ALL_Sorrow', 'Fcl_BRW_Sorrow', 'Fcl_EYE_Sorrow', 'Fcl_MTH_Sorrow'],
+      surprised: ['Fcl_ALL_Surprised', 'Fcl_EYE_Surprised', 'Fcl_MTH_Surprised'],
+      blink: ['Fcl_EYE_Close']
+    };
+    for (const token of fallback[name] || []) morphToken(token, 1);
   }
   currentExpression = name;
   $('expression-indicator').textContent = name.toUpperCase();
+  window.ZERO_TRACE_DEBUG = { ...window.ZERO_TRACE_DEBUG, expression: name };
   document.querySelectorAll('.expression-button').forEach((button) => button.classList.toggle('active', button.dataset.expression === name));
 }
 function setViseme(letter) {
@@ -126,6 +126,13 @@ function setViseme(letter) {
   resetMorphs();
   morphToken('Fcl_MTH_' + letter, 1);
   currentExpression = 'viseme ' + letter;
+  if (currentVrm.expressionManager) {
+    const preset = letter.toLowerCase();
+    try { currentVrm.expressionManager.setValue(preset, 1); } catch (_) {}
+  } else {
+    morphToken('Fcl_MTH_' + letter, 1);
+  }
+  window.ZERO_TRACE_DEBUG = { ...window.ZERO_TRACE_DEBUG, expression: currentExpression };
   $('expression-indicator').textContent = ('MOUTH ' + letter).toUpperCase();
   document.querySelectorAll('.expression-button').forEach((button) => button.classList.remove('active'));
 }
