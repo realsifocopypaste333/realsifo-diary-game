@@ -50,8 +50,6 @@ def parse_page(html: str) -> tuple[str, list[str], list[tuple[str, str]]]:
         print("UPLOAD_ID_CONTEXT", html[max(0, marker.start()-90):marker.start()+220].replace("\\n", " ")[:340])
     if not token:
         raise RuntimeError("Could not find itch.io CSRF token.")
-    if not upload_ids:
-        raise RuntimeError("No file upload IDs were listed on the public page.")
     return token, upload_ids, [(i, n.strip()) for i, n in info]
 
 def safe_extract(archive: Path, destination: Path) -> None:
@@ -85,11 +83,14 @@ def main() -> None:
     with req(opener, GAME_URL) as response:
         page = response.read().decode("utf-8", "replace")
     csrf, upload_ids, upload_info = parse_page(page)
-    selected = next((i for i, name in upload_info if name == ARCHIVE_NAME), upload_ids[0])
+    selected = next((i for i, name in upload_info if name == ARCHIVE_NAME), upload_ids[0] if upload_ids else None)
     print("Official upload IDs:", json.dumps(upload_info or [(x, "listed") for x in upload_ids]))
-    print("Selected archive:", ARCHIVE_NAME, "upload_id:", selected)
+    print("Selected archive:", ARCHIVE_NAME, "upload_id:", selected or "provided by signed download page")
 
-    payload = urllib.parse.urlencode({"csrf_token": csrf, "upload_id": selected}).encode()
+    fields = {"csrf_token": csrf}
+    if selected:
+        fields["upload_id"] = selected
+    payload = urllib.parse.urlencode(fields).encode()
     with req(opener, GAME_URL + "/download_url", payload, GAME_URL) as response:
         signed_page = json.load(response).get("url")
     if not signed_page:
@@ -97,7 +98,9 @@ def main() -> None:
     with req(opener, signed_page, referer=GAME_URL) as response:
         download_html = response.read().decode("utf-8", "replace")
     fresh_csrf, download_ids, _ = parse_page(download_html)
-    download_id = selected if selected in download_ids else download_ids[0]
+    download_id = selected if selected and selected in download_ids else (download_ids[0] if download_ids else None)
+    if not download_id:
+        raise RuntimeError("itch.io signed download page contained no upload ID.")
     file_payload = urllib.parse.urlencode({"csrf_token": fresh_csrf}).encode()
     with req(opener, f"{GAME_URL}/file/{download_id}", file_payload, signed_page) as response:
         cdn_url = json.load(response).get("url")
