@@ -1,0 +1,42 @@
+name: Build GNU/Linux Reference Image Pack
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "tools/build_linux_reference_images.py"
+      - "docs/GNU_LINUX_SOURCEBOOK.md"
+      - ".github/workflows/linux-reference-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-reference-images
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download originals and validate image signatures
+        run: python tools/build_linux_reference_images.py
+      - name: Publish each image with credits and licenses
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: realsifo-diary-linux-reference-images-v1
+          name: Realsifo Diary - GNU/Linux Reference Images v1
+          body: |
+            Original archival GNU/Linux screenshots from Wikimedia Commons.
+            The ZIP contains file page URLs, creator records, per-image licenses,
+            required attribution, dates, and SHA-256 hashes.
+          files: dist/realsifo-diary-linux-reference-images-v1.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: false
