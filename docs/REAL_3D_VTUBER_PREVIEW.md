@@ -66,3 +66,14 @@ The project showcase and eventual offline preview must use real local model file
 - No claim that a model is part of the game merely because a source page displays it.
 - No NC/ND or unclear redistribution assets in a distributable build.
 - No model is marked approved until source, creator, exact license, redistribution/modification permissions, source and approved SHA-256, rig, materials, expressions, animations and cross-scene review all pass.
+
+
+## 2026-12-16 — three-stage preview correction
+
+The offline preview's earlier Firefox run confirmed that all four local VRMs loaded, but the screenshots showed a source T-pose and uneven highlight levels. The preview is now being corrected without changing any model binary.
+
+1. **Humanoid presentation pose:** use the pinned three-vrm 3.6.1 normalized human-bone rig to lower both arms into a relaxed editorial pose. The runtime checks raw shoulder-to-hand world positions on each side and reverses the side sign if the source's coordinate convention differs. This is a viewer-only pose; the original VRM bytes and their SHA-256 hashes remain unchanged.
+2. **Studio and camera:** use a transparent WebGL clear so the CSS stage backdrop is visible, rebalance warm key/cool fill/violet rim lighting, reduce floor reflections, and fit the camera from each model's bounding box. Face close-up targets the actual head bone instead of a fixed world coordinate.
+3. **Regression and visual QA:** Firefox offline tests now check both arm-drop measurements, full-body frame fit, all four facial expression rigs, and full-body plus face screenshots. The runner still rejects remote requests and browser console errors.
+
+**Important boundary:** this improves the presentation of the four acquired LBG candidate models. It does not approve them as the canonical ZERO TRACE cast and does not redesign their fantasy accessories into the campus wardrobe. That work still requires per-model appearance review and an approved, source-preserving customization/export.

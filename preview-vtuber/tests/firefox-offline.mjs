@@ -62,8 +62,13 @@ try {
   assert.ok(Number(first.morphs) >= 30, 'The first model should expose its facial morphs.');
   const renderReports = [];
   async function captureModel(key, state) {
+    assert.equal(state.pose?.applied, true, key + ' must load with the relaxed humanoid showcase pose: ' + JSON.stringify(state.pose));
+    assert.ok(state.pose.leftDropMeters > 0.08, key + ' left arm must be visibly lowered: ' + JSON.stringify(state.pose));
+    assert.ok(state.pose.rightDropMeters > 0.08, key + ' right arm must be visibly lowered: ' + JSON.stringify(state.pose));
+    assert.ok(state.frame?.heightFraction > 0.60 && state.frame.heightFraction < 0.95,
+      key + ' must be fitted cleanly in the full-body stage: ' + JSON.stringify(state.frame));
     await page.locator('#view-full').click();
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(700);
     const screenshotPath = path.join(screenshotRoot, key + '-full-body.png');
     await page.locator('#stage').screenshot({ path: screenshotPath, animations: 'disabled', timeout: 30000 });
     const pixels = await page.evaluate(() => {
@@ -96,7 +101,21 @@ try {
     });
     assert.ok(pixels.centerBrightRatio > 0.025, key + ' rendered too dark/black or the model is not visible: ' + JSON.stringify(pixels));
     assert.ok(pixels.centerVisibleRatio > 0.10, key + ' has too few visible pixels in the model canvas: ' + JSON.stringify(pixels));
-    renderReports.push({ model: key, path: screenshotPath, vrmLoaded: state.vrmLoaded, morphs: state.morphs, screenshotBytes: (await fs.stat(screenshotPath)).size, ...pixels });
+    await page.locator('#view-face').click();
+    await page.waitForFunction(() => window.ZERO_TRACE_DEBUG?.view === 'face');
+    await page.waitForTimeout(350);
+    const faceScreenshotPath = path.join(screenshotRoot, key + '-face.png');
+    await page.locator('#stage').screenshot({ path: faceScreenshotPath, animations: 'disabled', timeout: 30000 });
+    const faceScreenshotBytes = (await fs.stat(faceScreenshotPath)).size;
+    assert.ok(faceScreenshotBytes > 5000, key + ' face close-up screenshot should contain a rendered model.');
+    await page.locator('#view-full').click();
+    await page.waitForFunction(() => window.ZERO_TRACE_DEBUG?.view === 'full');
+    renderReports.push({
+      model: key, path: screenshotPath, facePath: faceScreenshotPath,
+      vrmLoaded: state.vrmLoaded, morphs: state.morphs,
+      screenshotBytes: (await fs.stat(screenshotPath)).size,
+      faceScreenshotBytes, pose: state.pose, frame: state.frame, ...pixels
+    });
   }
   await captureModel('kael', first);
 
@@ -117,7 +136,13 @@ try {
   assert.ok(canvasSize.width > 0 && canvasSize.height > 0, '3D canvas must be rendered.');
   assert.equal(remoteRequests.length, 0, 'Offline preview must not request network resources.');
   assert.deepEqual(errors, [], 'Firefox console must not report runtime errors.');
-  console.log('FIREFOX_FILE_OFFLINE_PASS', JSON.stringify({ entry, firstModel: first.model, modelsLoaded: 4, morphs: first.morphs, canvasSize, renderReports, remoteRequests: 0 }));
+  assert.ok(renderReports.length === 4 && renderReports.every((item) => item.faceScreenshotBytes > 5000),
+    'Every source VRM must pass both full-body and face close-up visual capture.');
+  console.log('FIREFOX_FILE_OFFLINE_PASS', JSON.stringify({
+    entry, firstModel: first.model, modelsLoaded: 4, morphs: first.morphs,
+    canvasSize, renderReports, remoteRequests: 0,
+    visualChecks: ['relaxed-arm-pose', 'full-body-camera-fit', 'face-close-up', 'offline-file-loading']
+  }));
 } finally {
   await browser.close();
 }

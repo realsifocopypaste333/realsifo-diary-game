@@ -16,10 +16,11 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true,
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.92;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#25324d');
+// Keep the WebGL canvas transparent so the responsive CSS studio backdrop can show through.
+scene.background = null;
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
 camera.position.set(0, 1.68, 5.85);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -30,33 +31,35 @@ controls.minDistance = 0.85;
 controls.maxDistance = 8.5;
 controls.maxPolarAngle = Math.PI * 0.92;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x747b8d, 0.9));
-const key = new THREE.DirectionalLight(0xffffff, Math.PI * 1.35);
-key.position.set(1, 1, 1).normalize();
+scene.add(new THREE.HemisphereLight(0xf4f5ff, 0x68748d, 0.68));
+const key = new THREE.DirectionalLight(0xfff2e7, Math.PI * 0.92);
+key.position.set(2.4, 4.0, 4.2).normalize();
 scene.add(key);
-const fill = new THREE.DirectionalLight(0xffffff, Math.PI * 0.45);
-fill.position.set(-3, 2, 2).normalize();
+const fill = new THREE.DirectionalLight(0x9ddcff, Math.PI * 0.28);
+fill.position.set(-3.4, 2.2, 2.6).normalize();
 scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffffff, Math.PI * 0.35);
-rim.position.set(-1, 3, -3).normalize();
+const rim = new THREE.DirectionalLight(0xb8a8ff, Math.PI * 0.42);
+rim.position.set(-1.2, 3.2, -3.4).normalize();
 scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.CircleGeometry(4.7, 96), new THREE.MeshStandardMaterial({ color: 0x111b34, roughness: 0.48, metalness: 0.32 }));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(4.7, 96), new THREE.MeshStandardMaterial({ color: 0x1a2742, roughness: 0.72, metalness: 0.12 }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.035;
 scene.add(floor);
 const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.035, 96), new THREE.MeshBasicMaterial({ color: 0x56dbe8, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = -0.018;
+ring.material.opacity = 0.76;
 scene.add(ring);
 const ring2 = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.445, 96), new THREE.MeshBasicMaterial({ color: 0xa47aff, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
 ring2.rotation.x = -Math.PI / 2;
 ring2.position.y = -0.025;
+ring2.material.opacity = 0.34;
 scene.add(ring2);
 const grid = new THREE.GridHelper(16, 34, 0x36496c, 0x1d2c47);
 grid.position.y = -0.025;
 grid.material.transparent = true;
-grid.material.opacity = 0.28;
+grid.material.opacity = 0.18;
 scene.add(grid);
 
 const anchor = new THREE.Group();
@@ -72,6 +75,12 @@ let targetYaw = 0;
 let idlePhase = 0;
 let currentExpression = 'neutral';
 let errorMessage = '';
+let currentModelFrame = {
+  center: new THREE.Vector3(0, 1.35, 0),
+  size: new THREE.Vector3(1.6, 2.72, 0.6),
+  faceTarget: new THREE.Vector3(0, 1.95, 0),
+  distance: 5.6
+};
 
 function resize() {
   const rect = canvas.getBoundingClientRect();
@@ -163,6 +172,85 @@ function updateSpecs(vrm) {
   $('spec-materials').textContent = String(materials.size);
 }
 
+
+function measureArmDrop(vrm, side) {
+  const shoulder = vrm.humanoid?.getRawBoneNode(side + 'Shoulder');
+  const hand = vrm.humanoid?.getRawBoneNode(side + 'Hand');
+  if (!shoulder || !hand) return null;
+  vrm.scene.updateMatrixWorld(true);
+  const shoulderPosition = shoulder.getWorldPosition(new THREE.Vector3());
+  const handPosition = hand.getWorldPosition(new THREE.Vector3());
+  return shoulderPosition.y - handPosition.y;
+}
+
+// The source VRMs are authored in a T-pose. Apply a presentation-only relaxed
+// arm pose through three-vrm's normalized humanoid rig; source bytes stay intact.
+function applyCandidateShowcasePose(vrm) {
+  const humanoid = vrm.humanoid;
+  if (!humanoid?.getNormalizedBoneNode || !humanoid?.getRawBoneNode) {
+    return { applied: false, reason: 'Humanoid bone API unavailable' };
+  }
+  const nodes = {
+    leftShoulder: humanoid.getNormalizedBoneNode('leftShoulder'),
+    leftUpperArm: humanoid.getNormalizedBoneNode('leftUpperArm'),
+    leftLowerArm: humanoid.getNormalizedBoneNode('leftLowerArm'),
+    rightShoulder: humanoid.getNormalizedBoneNode('rightShoulder'),
+    rightUpperArm: humanoid.getNormalizedBoneNode('rightUpperArm'),
+    rightLowerArm: humanoid.getNormalizedBoneNode('rightLowerArm')
+  };
+  if (!nodes.leftUpperArm || !nodes.leftLowerArm || !nodes.rightUpperArm || !nodes.rightLowerArm) {
+    return { applied: false, reason: 'Required upper-arm or lower-arm bone is missing' };
+  }
+
+  const signs = { left: -1, right: 1 };
+  const setSide = (side, sign) => {
+    const shoulder = nodes[side + 'Shoulder'];
+    const upper = nodes[side + 'UpperArm'];
+    const lower = nodes[side + 'LowerArm'];
+    if (shoulder) shoulder.rotation.z = sign * 0.045;
+    upper.rotation.z = sign * 0.68;
+    lower.rotation.z = sign * 0.22;
+  };
+
+  setSide('left', signs.left);
+  setSide('right', signs.right);
+  humanoid.update();
+  vrm.scene.updateMatrixWorld(true);
+
+  // VRM coordinate conventions differ between source models. Verify each side
+  // from the actual raw shoulder/hand world positions and invert only if needed.
+  for (const side of ['left', 'right']) {
+    let drop = measureArmDrop(vrm, side);
+    if (drop !== null && drop < 0.035) {
+      signs[side] *= -1;
+      setSide(side, signs[side]);
+      humanoid.update();
+      vrm.scene.updateMatrixWorld(true);
+      drop = measureArmDrop(vrm, side);
+    }
+  }
+
+  return {
+    applied: true,
+    style: 'relaxed-editorial',
+    leftSign: signs.left,
+    rightSign: signs.right,
+    leftUpperArmRadians: signs.left * 0.68,
+    rightUpperArmRadians: signs.right * 0.68
+  };
+}
+
+function getFrameMetrics() {
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const verticalSpan = 2 * currentModelFrame.distance * tangent;
+  const horizontalSpan = verticalSpan * Math.max(0.01, camera.aspect);
+  return {
+    heightFraction: currentModelFrame.size.y / verticalSpan,
+    widthFraction: currentModelFrame.size.x / horizontalSpan,
+    distance: currentModelFrame.distance
+  };
+}
+
 async function ensureModelPayload(key) {
   if (window.ZERO_TRACE_VRM_DATA?.[key]) return window.ZERO_TRACE_VRM_DATA[key];
   await new Promise((resolve, reject) => {
@@ -206,22 +294,53 @@ async function loadModel(key) {
       try { VRMUtils.deepDispose(currentVrm.scene); } catch (_) {}
       currentVrm = null;
     }
-    if (gltf.userData.vrm) {
-      if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
+    if (gltf.userData.vrm && vrm.meta?.metaVersion === '0') {
+      VRMUtils.rotateVRM0(vrm);
     }
-    // Preserve every VRM material's authored culling, texture colour space and MToon
-    // parameters. Overriding material.side here makes backfaces render through
-    // clothing/skin and corrupts VRM0 toon shading (dark red/black surfaces).
+    // Preserve authored material culling, texture colour space and MToon values.
     vrm.scene.traverse((object) => {
       if (object.isMesh) object.frustumCulled = false;
     });
-    const box = new THREE.Box3().setFromObject(vrm.scene);
-    const size = box.getSize(new THREE.Vector3());
-    const height = Math.max(0.1, size.y);
-    const center = box.getCenter(new THREE.Vector3());
-    vrm.scene.scale.setScalar(2.72 / height);
-    vrm.scene.position.set(-center.x * (2.72 / height), -box.min.y * (2.72 / height), -center.z * (2.72 / height));
+
+    const poseAudit = applyCandidateShowcasePose(vrm);
+    vrm.scene.updateMatrixWorld(true);
+    const sourceBox = new THREE.Box3().setFromObject(vrm.scene);
+    const sourceSize = sourceBox.getSize(new THREE.Vector3());
+    const sourceHeight = Math.max(0.1, sourceSize.y);
+    const sourceCenter = sourceBox.getCenter(new THREE.Vector3());
+    const modelScale = 2.72 / sourceHeight;
+    vrm.scene.scale.setScalar(modelScale);
+    vrm.scene.position.set(
+      -sourceCenter.x * modelScale,
+      -sourceBox.min.y * modelScale,
+      -sourceCenter.z * modelScale
+    );
+    anchor.rotation.set(0, 0, 0);
+    anchor.position.set(0, 0, 0);
     anchor.add(vrm.scene);
+    vrm.scene.updateMatrixWorld(true);
+    const finalBox = new THREE.Box3().setFromObject(vrm.scene);
+    currentModelFrame = {
+      center: finalBox.getCenter(new THREE.Vector3()),
+      size: finalBox.getSize(new THREE.Vector3()),
+      faceTarget: new THREE.Vector3(),
+      distance: 5.6
+    };
+    const headNode = vrm.humanoid?.getRawBoneNode('head');
+    if (headNode) {
+      headNode.getWorldPosition(currentModelFrame.faceTarget);
+      currentModelFrame.faceTarget.y += currentModelFrame.size.y * 0.035;
+    } else {
+      currentModelFrame.faceTarget.copy(currentModelFrame.center);
+      currentModelFrame.faceTarget.y += currentModelFrame.size.y * 0.22;
+    }
+    poseAudit.leftDropMeters = measureArmDrop(vrm, 'left');
+    poseAudit.rightDropMeters = measureArmDrop(vrm, 'right');
+    poseAudit.applied = Boolean(
+      poseAudit.applied &&
+      poseAudit.leftDropMeters !== null && poseAudit.leftDropMeters > 0.08 &&
+      poseAudit.rightDropMeters !== null && poseAudit.rightDropMeters > 0.08
+    );
     currentVrm = vrm;
     updateSpecs(vrm);
     setExpression('neutral');
@@ -231,7 +350,18 @@ async function loadModel(key) {
     $('loading-detail').textContent = 'Rig, materials and facial blendshapes loaded locally.';
     $('loading-panel').classList.add('hidden');
     resetView();
-    window.ZERO_TRACE_DEBUG = { model: key, name: def.name, morphs: currentMorphs.length, bones: $('spec-bones').textContent, vrmLoaded: true, status: 'ready' };
+    window.ZERO_TRACE_DEBUG = {
+      ...window.ZERO_TRACE_DEBUG,
+      model: key,
+      name: def.name,
+      morphs: currentMorphs.length,
+      bones: $('spec-bones').textContent,
+      vrmLoaded: true,
+      status: 'ready',
+      pose: poseAudit,
+      frame: getFrameMetrics(),
+      view: 'full'
+    };
   } catch (error) {
     console.error(error);
     $('loading-panel').classList.add('hidden');
@@ -242,18 +372,34 @@ async function loadModel(key) {
   }
 }
 function resetView() {
-  controls.target.set(0, 1.35, 0);
-  camera.position.set(0, 1.68, 5.85);
-  controls.minDistance = 0.75;
-  controls.maxDistance = 8.5;
+  const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const verticalFit = (currentModelFrame.size.y * 0.5) / tangent;
+  const horizontalFit = (currentModelFrame.size.x * 0.5) / (tangent * Math.max(0.2, camera.aspect));
+  currentModelFrame.distance = Math.max(verticalFit, horizontalFit) * 1.16;
+  controls.target.copy(currentModelFrame.center);
+  controls.target.y += currentModelFrame.size.y * 0.018;
+  camera.position.set(
+    currentModelFrame.center.x,
+    controls.target.y + currentModelFrame.size.y * 0.025,
+    currentModelFrame.center.z + currentModelFrame.distance
+  );
+  controls.minDistance = Math.max(0.55, currentModelFrame.distance * 0.18);
+  controls.maxDistance = currentModelFrame.distance * 2.2;
   controls.update();
+  window.ZERO_TRACE_DEBUG = { ...window.ZERO_TRACE_DEBUG, view: 'full', frame: getFrameMetrics() };
 }
 function faceView() {
-  controls.target.set(0, 1.9, 0);
-  camera.position.set(0, 1.95, 1.9);
-  controls.minDistance = 0.45;
-  controls.maxDistance = 8.5;
+  controls.target.copy(currentModelFrame.faceTarget);
+  const distance = Math.max(1.15, currentModelFrame.size.y * 0.58);
+  camera.position.set(
+    currentModelFrame.faceTarget.x,
+    currentModelFrame.faceTarget.y + currentModelFrame.size.y * 0.015,
+    currentModelFrame.faceTarget.z + distance
+  );
+  controls.minDistance = Math.max(0.4, distance * 0.35);
+  controls.maxDistance = distance * 2.8;
   controls.update();
+  window.ZERO_TRACE_DEBUG = { ...window.ZERO_TRACE_DEBUG, view: 'face' };
 }
 
 document.querySelectorAll('.model-choice').forEach((button) => button.addEventListener('click', () => loadModel(button.dataset.model)));
