@@ -69,6 +69,24 @@ class RealVrmPreviewPackageTests(unittest.TestCase):
             self.assertGreater(path.stat().st_size, 1024 * 1024, path.name)
         self.assertEqual(len(list((OUT / "models").glob("*.vrm"))), 4)
 
+
+    def test_four_models_have_file_safe_local_payloads(self):
+        import base64
+        keys = {
+            "kael": "2cda3f82a03c37ad88fb7055d04535eeb8c8ae05eee2eb5c6b8f7aaeabba4bb4",
+            "lyra": "92b49c20f32da65e9cebdaf23259b9eb31288a0bc479d5f972959d155a303591",
+            "nova": "ed3412de622de8c297e558117abadaf99d5e72c503976304b6cd17b67a3de791",
+            "shade": "4d79d570fa1757b9bb274e224c79778c445188c12988eeba775e09c27ad93cde",
+        }
+        for key, expected in keys.items():
+            source = (OUT / "models-data" / (key + ".js")).read_text(encoding="ascii")
+            marker = 'window.ZERO_TRACE_VRM_DATA[' + json.dumps(key) + '] = '
+            self.assertIn(marker, source)
+            encoded = source.split(marker, 1)[1].split(';', 1)[0]
+            binary = base64.b64decode(json.loads(encoded))
+            self.assertEqual(hashlib.sha256(binary).hexdigest(), expected)
+            self.assertEqual(binary[:4], b"glTF")
+
     def test_zip_crc_manifest_and_required_licences(self):
         self.assertTrue(ZIP.is_file())
         with zipfile.ZipFile(ZIP) as archive:
