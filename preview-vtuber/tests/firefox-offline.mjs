@@ -18,16 +18,36 @@ page.on('request', (request) => {
 });
 await page.route(/^https?:\/\//, (route) => route.abort());
 
+async function waitForModel(key) {
+  try {
+    await page.waitForFunction((expected) => {
+      const state = window.ZERO_TRACE_DEBUG;
+      return state && state.model === expected && state.status !== 'loading';
+    }, key, { timeout: 30000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      debug: window.ZERO_TRACE_DEBUG || null,
+      status: document.getElementById('model-status')?.textContent,
+      loading: document.getElementById('loading-detail')?.textContent,
+      stageError: document.getElementById('stage-error')?.textContent,
+      stageErrorHidden: document.getElementById('stage-error')?.hidden,
+      title: document.title,
+    }));
+    throw new Error('Model ' + key + ' did not finish loading: ' + JSON.stringify(state) + '; console=' + errors.join(' | ') + '; ' + error.message);
+  }
+  const state = await page.evaluate(() => ({ ...window.ZERO_TRACE_DEBUG }));
+  assert.equal(state.vrmLoaded, true, 'VRM load failed: ' + JSON.stringify(state) + '; console=' + errors.join(' | '));
+  return state;
+}
+
 try {
   await page.goto(entry, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.ZERO_TRACE_DEBUG?.vrmLoaded === true, null, { timeout: 90000 });
-  const first = await page.evaluate(() => ({ ...window.ZERO_TRACE_DEBUG }));
-  assert.equal(first.model, 'kael');
+  const first = await waitForModel('kael');
   assert.ok(Number(first.morphs) >= 30, 'The first model should expose its facial morphs.');
 
   for (const key of ['lyra', 'nova', 'shade']) {
     await page.locator('[data-model="' + key + '"]').click();
-    await page.waitForFunction((expected) => window.ZERO_TRACE_DEBUG?.model === expected && window.ZERO_TRACE_DEBUG?.vrmLoaded === true, key, { timeout: 90000 });
+    await waitForModel(key);
   }
 
   await page.locator('[data-expression="happy"]').click();
