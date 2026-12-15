@@ -1,78 +1,163 @@
-# Realsifo Diary Game
+# IDOL PINGUIN — 3D Anime Visual Novel
 
-**Public repository — primary story: IDOL PINGUIN**
+**A story-driven 3D anime visual novel about friendship, digital privacy, GNU/Linux, Free Software, and creative freedom.**
 
-A story-driven school-life, technology, privacy, friendship, and Free Software game. The supplied 24-page comic script **IDOL PINGUIN: Petualangan Shila Menjaga Privasi dan Mengenalkan Perangkat Lunak Bebas** is the canonical main story for this repository.
+IDOL PINGUIN follows Shila, Realsifo, Silvia, and Handoko at Komputek School. When Shila discovers that private photos and location information may have been exposed, her friends help her respond safely, understand her devices and network, explore GNU/Linux and Free Software, and turn what they learn into a community campaign led by the Idol Penguin mascot.
 
-The story and character direction are independent of the earlier Golok Naga / wuxia prototype. The 3D assets are reusable generic character and environment resources so the story can be changed and expanded later.
+The intended game combines expressive 3D anime characters, cinematic school environments, a polished visual-novel dialogue system, emotional music, carefully mixed sound effects, English voices, and short interactive learning scenes.
 
-## Main story
+> **Project status:** the story adaptation, art/production documentation, initial licensed asset libraries, source builders, and GitHub Actions pipelines are being assembled. This repository is **not yet a finished or playable game**. The game engine project, locked character models, implemented scenes, dialogue runtime, animation/lip-sync, soundtrack integration, and complete end-to-end release still need to be built and tested. Do not mistake an asset library or a green documentation check for a finished game.
 
-- Canonical story: story/MAIN_STORY_IDOL_PINGUIN_ID.md
-- Language of supplied source: Indonesian
-- Length: 24 pages
-- Genre: school manga, technology, and friendship
-- Lead: Shila
-- Supporting cast: Realsifo, Silvia, and Handoko
-- Main themes: privacy, safe account practices, digital security, GNU/Linux, Free Software, FOSS, creative tools, communication, self-hosted services, and community education
-- The supplied closing note proposes Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0). Preserve attribution and share-alike conditions when redistributing the story.
+## Main story — English edition
 
-The source story is preserved as supplied. Future adaptation, localization, dialogue editing, additional quests, and endings should be tracked as separate revisions; do not silently replace the canonical source.
+- **In-game script:** [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md)
+- **Preserved Indonesian source:** [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md)
+- **Length:** 24 pages / story sections.
+- **Genre:** 3D anime school-life visual novel, technology, friendship, and digital privacy.
+- **Main cast:** Shila, Realsifo, Silvia, Handoko, and the separate Idol Penguin mascot.
+- **Default game language:** English for every menu, dialogue line, subtitle, tutorial, notification, voice line, achievement, credit, and accessibility label.
 
-## Asset bank
+The new English edition is a translation/adaptation of the supplied Indonesian script. It preserves the original 24-page story and characters while making the dialogue natural for an English-language visual novel. The source text remains preserved as a separate file; the English adaptation does not silently overwrite it.
 
-This repository is set up to acquire and publish the following reusable asset collections into public GitHub Releases:
+## Visual direction
 
-- 300 numbered generic CC0 VRM avatars from Polygonal-Mind 100Avatars R1/R2/R3 (100 R1 + 200 R2/R3), published in two public releases.
-- 1,133 indexed modular 3D environment assets from five Kenney collections, including 168 GLB files (published).
-- 56 CC0 Poly Haven 360-degree HDR environment panoramas (published).
-- English Piper LibriTTS-R and VCTK voice models, with model cards, dataset attribution, and source checksums preserved (published).
-- Additional public CC0 community VRM collections when the individual files pass VRM validation and package checks (acquisition running).
+<details>
+<summary>View real GNU/Linux visual references (archival images with license notices)</summary>
 
-See assets/ASSET_CATALOG.md for status, sources, licensing, and download links. Binary packs are published as GitHub Release assets rather than committed to Git history.
+### Debian 11 GNOME desktop — 2021 archival reference
 
-### Published asset releases
+![Debian 11 with GNOME desktop](https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Debian_11_with_GNOME_desktop.png/1280px-Debian_11_with_GNOME_desktop.png)
 
-- 100 CC0 VRM base avatars (R1): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1
-- 200 CC0 VRM base avatars (R2 + R3): https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1
-- 3D environments and 360-degree backgrounds: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/vtuber-backgrounds-v1
-- English Piper voice pack: https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1
+Source: [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Debian_11_with_GNOME_desktop.png). Creator: Граймс. License: CC BY-SA 4.0. Credit and indicate modifications when redistributed.
 
-## Canonical characters
+### GNOME Terminal — 2007 archival reference
 
-| Character | Story role |
+![GNOME Terminal archival screenshot](https://upload.wikimedia.org/wikipedia/commons/6/6d/Screenshot-gnome_terminal.png)
+
+Source: [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Screenshot-gnome_terminal.png). Commons file page reports GPL-2.0-or-later. This is a historical screenshot and contains an old root shell session; it must not be used to teach routine root-shell work.
+
+These are real images from their source pages, not fabricated screenshots or current captures from the player's computer. See [GNU/Linux Sourcebook](docs/GNU_LINUX_SOURCEBOOK.md) for exact attributions, command sources, and safety notes.
+
+</details>
+
+The target art direction is a consistent anime look across every character and location: expressive facial animation, soft cel shading, controlled outlines, coherent lighting, cinematic 16:9 framing, stable school uniforms, and readable dialogue presentation.
+
+### Character identity rules
+
+| Character | Story identity |
 |---|---|
-| Shila | Komputek student, popular creator, and lead character facing a privacy problem |
-| Realsifo | Classmate with strong computer skills who helps Shila |
-| Silvia | Careful friend with an interest in digital security |
+| Shila | Komputek student, popular creator, and lead character facing a privacy incident |
+| Realsifo | Computer-savvy classmate who gives practical help |
+| Silvia | Careful friend interested in digital security |
 | Handoko | Humorous classmate who likes trying new software |
-| Idol Pinguin | Penguin mascot / visual symbol of the group's digital freedom campaign |
+| Idol Penguin | A purpose-built penguin mascot for the digital-freedom campaign |
 
-Generic VRM models are only base models. They must not be presented as canonical likenesses until individually selected, styled, and approved for the relevant character.
+**Consistency is a production requirement.** The 300 currently published VRM models are generic CC0 base models, not finished canonical character designs. Choose and approve one model identity for each lead, then lock its source hash, face, hair, outfit, rig, scale, materials, animations, and voice. Do not swap the lead models between scenes. Idol Penguin must be a separate penguin model, not a humanoid VRM.
 
-## Current scope
+Read the [Character and Visual Bible](docs/CHARACTER_AND_VISUAL_BIBLE.md).
 
-This repository currently stores the main story and the reproducible asset-acquisition pipeline. It is not yet a finished playable game. A game runtime, scene selector, character importer, animation controller, dialogue system, audio playback, and offline bundling need to be implemented and tested.
+## Ten-stage production roadmap
 
-## License and attribution
+The full acceptance criteria are documented in [docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md](docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md).
 
-- Main story: the supplied script states CC BY-SA 4.0 International. See LICENSE-STORY.md.
-- 100Avatars R1/R2/R3 and eligible community avatar collections: only acquire and redistribute entries when the upstream registry explicitly reports public CC0.
-- Kenney environment assets: preserve upstream pack licenses and attribution files inside the package; the selected upstream collection reports CC0 for the included Kenney packs.
-- Poly Haven HDRIs: CC0 1.0; retain source URLs and generated checksums.
-- Piper models: preserve the model cards and configuration files. The model repository is MIT, and the LibriTTS-R/VCTK dataset attribution and terms must be retained as stated in those model cards.
-- Every asset bank must include its manifest, exact source URLs, and integrity hashes.
+1. Lock the 24-part English story, terminology, subtitle style, and player experience.
+2. Approve canonical anime character sheets and consistent VRM/model identities.
+3. Curate and expand licensed 3D, image, music, SFX, voice, font, and UI libraries.
+4. Build the school, classroom, computer lab, home, studio, auditorium, FOSS booth, and rooftop scenes.
+5. Implement the 3D visual-novel runtime: dialogue, choices, backlog, saves, settings, and scene transitions.
+6. Add expressive character animation, facial expressions, lip-sync, and cinematic camera direction.
+7. Integrate a consistent English voice cast, emotional soundtrack, ambience, foley, and UI sounds.
+8. Add accurate GNU/Linux learning scenes with genuine documentation and safe simulated terminal exercises.
+9. Test story continuity, visual consistency, accessibility, offline operation, performance, and Debian/Linux builds.
+10. Publish reproducible offline builds with a complete per-file license inventory, credits, hashes, and release validation.
 
-Do not remove upstream license notices or misrepresent generic assets as original character artwork.
+## Current asset libraries
+
+### Published 3D avatars
+
+- **300 generic CC0 VRM base avatars** from the Open Source Avatars / Polygonal-Mind 100Avatars R1/R2/R3 collections.
+- [R1 — 100 models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1)
+- [R2 + R3 — 200 models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1)
+- Registry: https://github.com/ToxSam/open-source-avatars
+
+These are a candidate pool for character selection and background cast. They still need individual review, model-lock records, visual styling, rig/import checks, and in-game integration. Community registry candidates beyond the 300 are not counted until each file has passed validation and has been published.
+
+### Published 3D environments and HDR backgrounds
+
+- [Kenney modular 3D environment bank](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-kenney-3d-environments-v1.zip) — 1,133 indexed assets, including 168 GLB models.
+- [Poly Haven 360° HDR background bank](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/vtuber-backgrounds-v1/realsifo-diary-polyhaven-360-backgrounds-v1.zip) — 56 CC0 panoramas.
+- [Combined release and asset index](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/vtuber-backgrounds-v1)
+
+These are reusable modular assets and lighting/background resources, not fully assembled anime school levels. Scene construction, camera layout, collision, lighting, and character blocking remain production tasks.
+
+### Voice models
+
+- [English offline Piper voice pack](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1)
+- Includes US English LibriTTS-R and UK English VCTK voice model families, configurations, model cards, and attribution notes.
+
+The pack contains English models only. Voice selection, character-to-speaker mapping, playback, mixing, subtitles, lip-sync, and offline runtime integration remain to be implemented and tested. Dataset conditions in each MODEL_CARD must stay with the model files.
+
+### CC0 music and sound effects
+
+The audio acquisition catalog identifies seven official Kenney CC0 packs:
+
+- UI Audio — 50 advertised assets.
+- Interface Sounds — 100.
+- Impact Sounds — 130.
+- Sci-Fi Sounds — 70.
+- Digital Audio — 60.
+- Music Jingles — 85.
+- RPG Audio — 50.
+
+**545 is the total advertised on the source pages, not a confirmed downloaded/integrated count.** The repository includes a reproducible downloader and a GitHub Actions release workflow. The published package will report the actual extracted audio file count and per-file SHA-256 after validation. Jingles are short stingers, not a full-length emotional soundtrack; longer CC0/CC BY compositions still need individual track-level license review.
+
+See [assets/AUDIO_ASSET_CATALOG.md](assets/AUDIO_ASSET_CATALOG.md). Do not add an audio file to a game build merely because it appears in a collection.
+
+## GNU/Linux accuracy
+
+The story's technical content must use authentic GNU/Linux commands and factual explanations. The project distinguishes GNU Coreutils, Bash builtins, procps, util-linux, iproute2, systemd, and Debian APT rather than claiming that every terminal command is a GNU command.
+
+Verified example commands for a **simulated, read-only in-game terminal** include:
+
+- `pwd`, `ls -lah`, `uname -srmo`, `cat /etc/os-release`
+- `df -h`, `free -h`, `lsblk -f`
+- `ip -brief address`, `systemctl --failed`
+- `journalctl -b -p warning..alert`, `apt search godot`
+
+Official sources and safety explanations are in [docs/GNU_LINUX_SOURCEBOOK.md](docs/GNU_LINUX_SOURCEBOOK.md). Commands must be checked against official manuals. The educational terminal is simulated; the game must not run shell commands, change packages, restart services, modify disks, or touch the player's actual host.
+
+## Licensing and credits
+
+The game does not use one blanket license for everything. Every shipped component keeps its own license.
+
+- **Story:** the supplied script states CC BY-SA 4.0. The English adaptation is also published under CC BY-SA 4.0 with the translation/adaptation noted.
+- **Godot Engine (proposed):** MIT. Include copyright and license notices for the engine and inventory any bundled modules/add-ons separately.
+- **Blender (authoring tool):** GPL application. Artwork created with Blender is owned/licensed by its creator; it does not automatically become GPL just because Blender was used.
+- **VRM base models:** selected Open Source Avatars collections identify their entries as public CC0; keep exact metadata and hashes.
+- **Kenney and Poly Haven libraries:** selected source packs / HDRIs are CC0; retain provenance and source notices.
+- **Piper voices:** repository-level MIT does not remove the dataset attribution/conditions in each model card; ship those notices with each voice.
+- **GNU/Linux screenshots:** the Debian desktop image is CC BY-SA 4.0; the GNOME Terminal archival image is GPL-2.0-or-later. Each has a separate credit and source page.
+- **Audio:** select CC0 or CC BY files with exact per-file provenance. Do not bundle NC or ND assets in the default adaptable/distributable game.
+- **NCS:** excluded by default. NCS is not CC/CC0; game/media use requires separate permission under NCS terms.
+
+Read [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md) and [LICENSE-STORY.md](LICENSE-STORY.md). The final release must generate THIRD_PARTY_NOTICES.md from the actual files in the shipped build, not a wish-list. Preserve all upstream license files, model cards, and attribution notices.
 
 ## Repository structure
 
-- story/ — canonical story source and later adaptations.
-- assets/ — asset catalogs, provenance, and licensing notes.
-- tools/ — reproducible download, validation, and packaging scripts.
-- .github/workflows/ — asset build and public release automation.
-- docs/ — project direction, character, and integration plans.
+- `story/` — preserved Indonesian source and English game adaptation.
+- `assets/` — asset catalogs, provenance, voice/audio information.
+- `docs/` — 10-stage plan, character art bible, licensing, GNU/Linux sourcebook, and scene map.
+- `tools/` — reproducible acquisition, integrity, and packaging scripts.
+- `.github/workflows/` — source checks and asset build/release workflows.
 
-## Build principle
+## Development principles
 
-Download and prepare assets during a build, never at runtime. The finished game should work offline after all required libraries, models, backgrounds, fonts, audio, and voice models are bundled and tested.
+- Keep all user-facing game content in English.
+- Preserve the original Indonesian source story without overwriting it.
+- Use one approved, immutable character model identity for each recurring lead.
+- Keep Idol Penguin a separate mascot model.
+- Build 3D stages from licensed modules and scene-specific manifests.
+- Download/validate assets during builds, never silently at runtime.
+- Keep the finished game usable offline after packaging.
+- Use exact license records, file hashes, source URLs, and credits.
+- Never call an asset pack or a passing documentation job a finished game.
