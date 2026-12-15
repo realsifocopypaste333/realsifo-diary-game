@@ -65,8 +65,8 @@ Direct package: https://github.com/realsifocopypaste333/realsifo-diary-game/rele
 
 - 151 OGG UI and interface SFX from Kenney Interface Sounds (100) and Kenney UI Audio (51).
 - License: CC0 1.0; each source pack's original upstream license notice is included.
-- Package size: 1,085,525 bytes.
-- Package SHA-256: 921e93b928cc4cea6f4fcdd32130d21d7ebc354d117cafee51e92e1f53ab3148.
+- Package size: 1,085,526 bytes.
+- Package SHA-256: 43658033e135f51cc4baae08b6bee0ece11359f0b2b3506eea79ca6191c201f6.
 - Upstream source: https://github.com/GeorgeQLe/assets-sfx-ui at pinned commit 760afd035e8fc3cd7fb5bc58d49a967649875e3e.
 - Workflow run: https://github.com/realsifocopypaste333/realsifo-diary-game/actions/runs/49628209272.
 
