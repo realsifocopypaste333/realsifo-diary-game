@@ -136,6 +136,11 @@ def main() -> None:
     ort_js = locate_unique(args.onnxruntime_dist, "ort.wasm.min.js")
     ort_simd_threaded = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.wasm")
     ort_worker_module = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.mjs")
+    # ONNX Runtime Web dynamically imports the JSEP worker/WASM pair when the
+    # SIMD threaded backend is selected. Omitting either file makes session
+    # creation fail with "error loading dynamically imported module".
+    ort_jsep_wasm = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.jsep.wasm")
+    ort_jsep_module = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.jsep.mjs")
 
     with tempfile.TemporaryDirectory(prefix="idol-penguin-live-piper-") as temp:
         extracted = Path(temp) / "voices"
@@ -192,6 +197,8 @@ def main() -> None:
         copy_required(ort_js, vendor / "ort" / "ort.wasm.min.js", "ONNX Runtime Web JavaScript")
         copy_required(ort_simd_threaded, vendor / "ort" / "ort-wasm-simd-threaded.wasm", "ONNX Runtime SIMD-threaded WASM")
         copy_required(ort_worker_module, vendor / "ort" / "ort-wasm-simd-threaded.mjs", "ONNX Runtime SIMD-threaded module")
+        copy_required(ort_jsep_wasm, vendor / "ort" / "ort-wasm-simd-threaded.jsep.wasm", "ONNX Runtime JSEP SIMD-threaded WASM")
+        copy_required(ort_jsep_module, vendor / "ort" / "ort-wasm-simd-threaded.jsep.mjs", "ONNX Runtime JSEP SIMD-threaded module")
 
 
         piper_license_dir = args.output / "source-notices" / "piper-phonemize"
