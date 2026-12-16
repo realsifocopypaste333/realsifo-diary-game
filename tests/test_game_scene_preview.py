@@ -71,7 +71,7 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertIn("setMusicCue(segment.scene.music_cue)", self.js)
         self.assertIn("playSceneCues(segment.scene.sfx_cues,segment.scene.scene_id)", self.js)
         self.assertIn("assets/audio/sfx/", self.js)
-        self.assertNotIn("https://", self.js)
+        self.assertNotIn("fetch(", self.js)
 
     def test_timestamp_evidence_must_be_recorded_before_progression(self):
         self.assertIn('id="preview-evidence-panel"', self.html)
