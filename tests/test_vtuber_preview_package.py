@@ -64,31 +64,6 @@ class RealVrmPreviewPackageTests(unittest.TestCase):
             self.assertEqual(meta.get("allowedUserName"), "Everyone")
             self.assertGreaterEqual(morphs, 40, filename)
 
-
-    def test_playable_opening_scene_is_bundled_from_the_canonical_english_script(self):
-        scene_page = OUT / "scene-preview.html"
-        scene_script = OUT / "scene-preview.js"
-        scene_data = OUT / "scene-data.js"
-        self.assertTrue(scene_page.is_file())
-        self.assertTrue(scene_script.is_file())
-        self.assertTrue(scene_data.is_file())
-        html = scene_page.read_text(encoding="utf-8")
-        self.assertIn('data-mode="scene"', html)
-        self.assertIn('./scene-data.js', html)
-        self.assertIn('./scene-preview.js', html)
-        self.assertIn('TEMPORARY VRM STAND-IN', html)
-        self.assertNotIn('src="https://', html)
-        raw = scene_data.read_text(encoding="utf-8")
-        self.assertTrue(raw.endswith(";\n"))
-        prefix = "window.ZERO_TRACE_SCENE = "
-        self.assertTrue(raw.startswith(prefix))
-        payload = json.loads(raw[len(prefix):].strip().rstrip(";"))
-        chapter = json.loads((ROOT / "story" / "zero-trace" / "chapter-01-the-impossible-upload.en.json").read_text(encoding="utf-8"))
-        opening = chapter["scenes"][0]
-        self.assertEqual(payload["scene_id"], opening["scene_id"])
-        self.assertEqual(payload["lines"], opening["lines"])
-        self.assertEqual(len(payload["lines"]), 9)
-
     def test_132_byte_godot_glb_stubs_are_not_included(self):
         for path in (OUT / "models").glob("*.glb"):
             self.assertGreater(path.stat().st_size, 1024 * 1024, path.name)

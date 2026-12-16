@@ -19,7 +19,6 @@ renderer.toneMapping = THREE.NoToneMapping;
 renderer.toneMappingExposure = 0.92;
 
 const scene = new THREE.Scene();
-const sceneMode = document.body.dataset.mode === 'scene';
 // Keep the WebGL canvas transparent so the responsive CSS studio backdrop can show through.
 scene.background = null;
 const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
@@ -63,42 +62,6 @@ grid.material.transparent = true;
 grid.material.opacity = 0.18;
 scene.add(grid);
 
-if (sceneMode) {
-  // Original stylized 3D home-studio blockout; not a final production location.
-  floor.material.color.setHex(0x473b38);
-  floor.material.roughness = 0.94;
-  floor.material.metalness = 0.02;
-  ring.visible = false; ring2.visible = false; grid.visible = false;
-  camera.fov = 37; camera.updateProjectionMatrix();
-  const room = new THREE.Group();
-  const mat = (color, roughness = 0.78, metalness = 0.02) => new THREE.MeshStandardMaterial({color, roughness, metalness});
-  const wall = mat(0x26364a,0.95), wood = mat(0x674c3d,0.84), dark = mat(0x111b2a,0.62,0.12), metal = mat(0x647187,0.42,0.58), frame = mat(0x8295a8,0.65,0.18);
-  const screen = new THREE.MeshBasicMaterial({color:0x143d5d}), cyan = new THREE.MeshBasicMaterial({color:0x53d6e8}), warm = new THREE.MeshBasicMaterial({color:0xf3b875});
-  const box = (x,y,z,w,h,d,material) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);room.add(m);return m; };
-  box(0,2.15,-2.65,10,4.3,0.16,wall);
-  box(-2.05,2.26,-2.535,1.95,1.42,0.035,screen);
-  for(const [x,y,w,h,d,material] of [
-    [-2.05,2.98,2.04,.06,.08,frame],[-2.05,1.54,2.04,.06,.08,frame],[-3.06,2.26,.06,1.48,.08,frame],[-1.04,2.26,.06,1.48,.08,frame],
-    [-2.05,2.26,.035,1.38,.04,frame],[-2.05,2.26,1.96,.035,.04,frame],
-    [-2.72,2.58,.11,.035,.02,cyan],[-2.32,2.08,.17,.035,.02,cyan],[-1.62,2.72,.10,.035,.02,cyan],[-1.34,1.92,.13,.035,.02,cyan]
-  ]) box(x,y,-2.47,w,h,d,material);
-  box(-1.22,.88,-.1,2.55,.13,.94,wood);
-  for(const x of [-2.28,-.18]) box(x,.43,-.08,.12,.86,.16,dark);
-  box(-1.38,1.48,-.52,1.05,.68,.09,dark);
-  box(-1.38,1.48,-.463,.94,.56,.018,screen);
-  for(let i=0;i<5;i++) box(-1.69+(i%2)*.08,1.66-i*.072,-.448,.47+(i%2)*.12,.018,.008,i===0?warm:cyan);
-  box(-1.38,1.10,-.5,.24,.18,.08,metal);
-  box(-.12,1.015,.12,.19,.035,.31,dark);
-  box(-.12,1.038,.12,.155,.009,.27,screen);
-  box(-.12,1.045,.225,.05,.01,.018,warm);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.045,24),metal);base.position.set(-2.2,.98,-.28);room.add(base);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.024,.032,.55,16),metal);stem.position.set(-2.2,1.27,-.28);stem.rotation.z=-.16;room.add(stem);
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(.10,.24,.20,24,1,true),warm);shade.position.set(-2.25,1.56,-.28);shade.rotation.z=-.18;room.add(shade);
-  const lampLight = new THREE.PointLight(0xffc58f,2.3,5.5);lampLight.position.set(-2.24,1.5,.05);room.add(lampLight);
-  const monitorLight = new THREE.PointLight(0x70cfff,1.6,4.5);monitorLight.position.set(-1.35,1.55,.2);room.add(monitorLight);
-  scene.add(room);
-}
-
 const anchor = new THREE.Group();
 scene.add(anchor);
 const loader = new GLTFLoader();
@@ -107,7 +70,7 @@ let currentVrm = null;
 let activeKey = null;
 let currentMorphs = [];
 let frameClock = new THREE.Clock();
-let autoRotate = !sceneMode;
+let autoRotate = true;
 let targetYaw = 0;
 let idlePhase = 0;
 let currentExpression = 'neutral';
@@ -353,7 +316,7 @@ async function loadModel(key) {
       -sourceCenter.z * modelScale
     );
     anchor.rotation.set(0, 0, 0);
-    anchor.position.set(sceneMode ? 0.92 : 0, 0, 0);
+    anchor.position.set(0, 0, 0);
     anchor.add(vrm.scene);
     vrm.scene.updateMatrixWorld(true);
     const finalBox = new THREE.Box3().setFromObject(vrm.scene);
