@@ -20,7 +20,10 @@
       throw new Error("Local Piper phonemizer WASM did not load.");
     }
     const output = [];
+    const stdinState = { bytes: new Uint8Array(0), offset: 0 };
     phonemizerPromise = window.createPiperPhonemize({
+      stdin: () => stdinState.offset < stdinState.bytes.length
+        ? stdinState.bytes[stdinState.offset++] : null,
       print: line => {
         try { output.push(JSON.parse(line)); }
         catch (error) { console.warn("[Piper phonemizer output]", line, error); }
@@ -31,15 +34,21 @@
       module.__setOutput = output;
       module.__phonemize = (text, language) => {
         output.length = 0;
+        stdinState.bytes = new TextEncoder().encode(JSON.stringify({ text }) + "\\n");
+        stdinState.offset = 0;
         const code = module.callMain([
           "--espeak_data", "/espeak-ng-data",
           "--language", language,
-          "--input", JSON.stringify([{ text }])
+          "--json_input"
         ]);
         if (code !== 0 || !output.length) {
           throw new Error("Piper eSpeak phonemizer failed with exit code " + code);
         }
-        return output[output.length - 1];
+        const record = output[output.length - 1];
+        if (!Array.isArray(record.phoneme_ids) || !record.phoneme_ids.length) {
+          throw new Error("Piper eSpeak phonemizer returned no phoneme_ids.");
+        }
+        return record.phoneme_ids;
       };
       return module;
     });
@@ -139,7 +148,7 @@
         const clean = String(text || "").trim();
         if (!clean) throw new Error("Cannot synthesize an empty dialogue line.");
         const result = phonemizer.__phonemize(clean, config.espeak.voice || "en-us");
-        const ids = result.phoneme_ids || [];
+        const ids = result;
         const sentences = splitSentences(ids, eosId);
         const silenceSamples = Math.round(sampleRate * Number(options.sentenceSilence ?? 0.16));
         const gap = new Float32Array(Math.max(0, silenceSamples));

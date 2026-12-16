@@ -22,6 +22,7 @@ class LivePiperPreviewTests(unittest.TestCase):
         cls.tts_manifest = json.loads((TTS / "TTS-ASSET-MANIFEST.json").read_text(encoding="utf-8"))
         cls.sfx_manifest = json.loads((AUDIO / "SFX-ASSET-MANIFEST.json").read_text(encoding="utf-8"))
         cls.game_js = (ROOT / "game" / "game.js").read_text(encoding="utf-8")
+        cls.runtime_js = (TTS / "piper-runtime.js").read_text(encoding="utf-8")
         cls.html = (ROOT / "game" / "index.html").read_text(encoding="utf-8")
 
     def test_voice_models_are_real_english_onnx_and_hash_verified(self):
@@ -49,6 +50,13 @@ class LivePiperPreviewTests(unittest.TestCase):
         for path in required:
             self.assertTrue(path.is_file(), str(path))
             self.assertGreater(path.stat().st_size, 1000, str(path))
+
+    def test_piper_phonemizer_receives_jsonl_via_stdin_and_returns_phoneme_ids(self):
+        self.assertIn("stdin: () =>", self.runtime_js)
+        self.assertIn('"--json_input"', self.runtime_js)
+        self.assertIn('JSON.stringify({ text })', self.runtime_js)
+        self.assertIn("record.phoneme_ids", self.runtime_js)
+        self.assertNotIn('"--input"', self.runtime_js)
 
     def test_runtime_synthesizes_text_and_does_not_bundle_prerecorded_dialogue(self):
         self.assertTrue(self.catalog["runtime_synthesis"])
