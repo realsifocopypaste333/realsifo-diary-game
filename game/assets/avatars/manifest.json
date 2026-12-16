@@ -29,7 +29,10 @@
           "KHR_texture_transform",
           "VRM"
         ],
-        "bytes": 6746345
+        "bytes": 6746345,
+        "primitive_count": 1,
+        "vertex_count": 7940,
+        "referenced_mesh_count": 1
       },
       "approval_status": "demo_candidate_not_custom_character_approved"
     },
@@ -53,7 +56,10 @@
           "KHR_texture_transform",
           "VRM"
         ],
-        "bytes": 3786144
+        "bytes": 3786144,
+        "primitive_count": 1,
+        "vertex_count": 4153,
+        "referenced_mesh_count": 1
       },
       "approval_status": "demo_candidate_not_custom_character_approved"
     },
@@ -77,7 +83,10 @@
           "KHR_texture_transform",
           "VRM"
         ],
-        "bytes": 6097529
+        "bytes": 6097529,
+        "primitive_count": 1,
+        "vertex_count": 8673,
+        "referenced_mesh_count": 1
       },
       "approval_status": "demo_candidate_not_custom_character_approved"
     },
@@ -101,7 +110,10 @@
           "KHR_texture_transform",
           "VRM"
         ],
-        "bytes": 14393425
+        "bytes": 14393425,
+        "primitive_count": 2,
+        "vertex_count": 17862,
+        "referenced_mesh_count": 1
       },
       "approval_status": "demo_candidate_not_custom_character_approved"
     },
@@ -126,7 +138,10 @@
           "KHR_texture_transform",
           "VRMC_materials_mtoon"
         ],
-        "bytes": 1670412
+        "bytes": 1670412,
+        "primitive_count": 1,
+        "vertex_count": 3408,
+        "referenced_mesh_count": 1
       },
       "approval_status": "demo_candidate_not_custom_character_approved"
     }
