@@ -59,9 +59,10 @@ require('TransformNode' in mesh_guard_test and
         'measureRenderableVrmBounds(root)' in mesh_guard_test and
         'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
         "Babylon TransformNode and empty GLB sentinel regression test is missing")
-require('getChildMeshes(false).filter(isRenderableVrmMesh)' in runtime and
-        'VRM " + characterId + " loaded without any renderable geometry.' in runtime,
-        "each VRM must contain real renderable 3D geometry, not only a GLB container/manager")
+require('measureRenderableVrmBounds(root)' in runtime and
+        'root.getChildMeshes(false)' in mesh_guard and
+        'no usable finite world bounds from renderable geometry meshes' in mesh_guard,
+        "each VRM must contain real finite geometry bounds, not only a GLB container/manager")
 require('function frameCameraToCast(activeIds)' in runtime and
         'camera.radius = Math.min(9.8, radius);' in runtime,
         "the camera must automatically frame the loaded VRM cast at a visible size")
