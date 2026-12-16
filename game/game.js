@@ -209,12 +209,13 @@
     const segments=[];
     let offset=0;
     for(const scene of commonScenes){segments.push({start:offset,end:offset+scene.lines.length-1,scene});offset+=scene.lines.length;}
+    const maxLines=commonLines.length+Math.max(...branches.map(branch=>branch.lines.length));
     return {
       title:data.chapter_title.toUpperCase(),location:"SHILA'S HOME STUDIO",time:"00:13 · LATE NIGHT",
       set:data.set||"homeStudio",cast:data.cast||["shila","realsifo","silvia","handoko"],
       lines:commonLines,commonLines,branches,segments,commonSegments:segments.slice(),
       choice:{at:commonLines.length-1,prompt:data.choice.prompt,options:data.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))},
-      totalLines:commonLines.length
+      maxLines,totalLines:maxLines
     };
   })();
 
@@ -783,6 +784,7 @@
   function updateUI() {
     const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
     const preview=!!state.previewOnly;
+    const displayedTotal=preview?(c.totalLines||c.lines.length):c.lines.length;
     const segment=preview?(c.segments||[]).find(item=>state.line>=item.start&&state.line<=item.end):null;
     if(preview&&segment&&c.activeSceneId!==segment.scene.scene_id){
       c.activeSceneId=segment.scene.scene_id;
@@ -796,10 +798,10 @@
     $("scene-time").textContent=segment?segment.scene.time+" · LATE NIGHT":c.time;
     if(preview&&segment)$("scene-tag").textContent=segment.scene.scene_id.replace("zt_ch01_","").replaceAll("_"," ").toUpperCase();
     $("speaker-label").textContent=line[0].toUpperCase();
-    $("line-count").textContent=preview?String(state.line+1).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0"):String(state.chapter+1).padStart(2,"0")+" / 24";
+    $("line-count").textContent=preview?String(state.line+1).padStart(2,"0")+" / "+String(displayedTotal).padStart(2,"0"):String(state.chapter+1).padStart(2,"0")+" / 24";
     $("dialogue-text").textContent=line[1];$("screen-reader-live").textContent=line[0]+": "+line[1];
     playDialogueVoice(line);
-    $("story-progress").style.width=preview?((state.line+1)/c.lines.length*100)+"%":((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
+    $("story-progress").style.width=preview?((state.line+1)/displayedTotal*100)+"%":((state.chapter+(state.line+1)/displayedTotal)/chapters.length*100)+"%";
     $("linux-lab-btn").classList.toggle("hidden",preview||!(state.chapter>=9&&state.chapter<=14));
     $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
     const evidenceBlocked=preview&&state.line===5&&!state.previewEvidenceInspected;
@@ -914,7 +916,7 @@
     $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
     $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
     previewChapter.lines=previewChapter.commonLines.slice();previewChapter.choice={at:previewChapter.commonLines.length-1,prompt:window.IDOL_SCENE_PREVIEW.choice.prompt,options:window.IDOL_SCENE_PREVIEW.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))};
-    previewChapter.segments=previewChapter.commonSegments.slice();previewChapter.totalLines=previewChapter.lines.length;previewChapter.activeSceneId=null;
+    previewChapter.segments=previewChapter.commonSegments.slice();previewChapter.totalLines=previewChapter.maxLines;previewChapter.activeSceneId=null;
     buildStage(previewChapter.set);arrangeCharacters(previewChapter.cast,"shila");
     $("scene-tag").textContent="SCENE 01 · THE IMPOSSIBLE UPLOAD";updateUI();playSfx("success");
   }
