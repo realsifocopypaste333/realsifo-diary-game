@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11182c">
-  <meta name="description" content="IDOL PINGUIN — an offline 3D anime visual novel about friendship, digital privacy and GNU/Linux.">
-  <title>IDOL PINGUIN — 3D Anime Visual Novel</title>
+  <meta name="description" content="IDOL PINGUIN Chapter 01 — a complete offline 3D anime visual-novel story about friendship and digital privacy.">
+  <title>IDOL PINGUIN — Chapter 01: The Message at 08:13</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main id="app" class="app-shell">
     <header class="topbar">
       <a class="brand" href="#" aria-label="IDOL PINGUIN home"><span class="brand-mark">✦</span><span><b>IDOL PINGUIN</b><small>AN OFFLINE 3D ANIME VISUAL NOVEL</small></span></a>
-      <div class="chapter-indicator"><span class="live-dot"></span><span id="chapter-label">PROLOGUE</span></div>
+      <div class="chapter-indicator"><span class="live-dot"></span><span id="chapter-label">CHAPTER 01 · THE SIGNAL</span></div>
       <nav class="top-actions" aria-label="Game controls">
         <button class="icon-btn" id="history-btn" title="Dialogue history" aria-label="Dialogue history">▤</button>
         <button class="icon-btn" id="save-btn" title="Save game" aria-label="Save game">♡</button>
@@ -36,14 +36,14 @@
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <div class="start-screen" id="start-screen">
           <div class="start-emblem">🐧</div>
-          <p class="eyebrow">A KOMPUTEK SCHOOL STORY</p>
+          <p class="eyebrow">ONE COMPLETE KOMPUTEK SCHOOL CHAPTER</p>
           <h1>IDOL<br><em>PINGUIN</em></h1>
-          <p class="start-copy">Friendship is a powerful kind of protection.</p>
+          <p class="start-copy">One unsettling message. Two important choices. One complete story about protecting each other.</p>
           <div class="start-actions">
-            <button class="primary-btn" id="start-btn">BEGIN YOUR STORY <span>↗</span></button>
-            <button class="soft-btn" id="continue-btn">CONTINUE</button>
+            <button class="primary-btn" id="start-btn">BEGIN CHAPTER 01 <span>↗</span></button>
+            <button class="soft-btn" id="continue-btn">CONTINUE CHAPTER 01</button>
           </div>
-          <p class="offline-note"><span>●</span> WORKS OFFLINE · NO ACCOUNT · NO TRACKING</p>
+          <p class="offline-note"><span>●</span> ONE CHAPTER · WORKS OFFLINE · NO TRACKING</p>
         </div>
       </div>
 
@@ -64,9 +64,9 @@
 
     <section class="dialogue-panel" id="dialogue-panel" aria-live="polite">
       <div class="dialogue-accent"></div>
-      <div class="dialogue-meta"><span class="speaker-label" id="speaker-label">NARRATOR</span><span class="line-count" id="line-count">01 / 24</span></div>
+      <div class="dialogue-meta"><span class="speaker-label" id="speaker-label">NARRATOR</span><span class="line-count" id="line-count">LINE 01 / 35</span></div>
       <div class="dialogue-body">
-        <p id="dialogue-text">Every great change begins with a question.</p>
+        <p id="dialogue-text">Monday morning at Komputek School. The auditorium is being prepared for the student showcase, and Shila is rehearsing one last time.</p>
         <span class="dialogue-caret">▾</span>
       </div>
       <div id="choice-list" class="choice-list hidden"></div>
@@ -74,8 +74,8 @@
     </section>
 
     <footer class="bottom-bar">
-      <span>© IDOL PINGUIN COMMUNITY PROJECT</span>
-      <span>BUILT FOR FIREFOX · CHROME · LINUX · OFFLINE</span>
+      <span>© IDOL PINGUIN COMMUNITY PROJECT · CHAPTER 01 ONLY</span>
+      <span>FIREFOX · CHROME · GNU/LINUX · OFFLINE</span>
       <span id="save-indicator">NOT SAVED</span>
     </footer>
   </main>
@@ -101,7 +101,7 @@
     <div class="modal-card credits-card">
       <div class="panel-head"><div><span class="eyebrow">TRANSPARENCY FIRST</span><h2 id="credits-title">Credits &amp; licenses</h2></div><button class="close-btn" data-close="credits-modal">×</button></div>
       <div class="credits-scroll">
-        <h3>Original game content</h3><p>The original browser source code is MIT licensed (see LICENSE-CODE.md). Project-created procedural 3D character and stage designs, and the authored procedural music composition, are CC BY-SA 4.0. The English story is adapted from the supplied 24-page story and is also distributed under CC BY-SA 4.0.</p>
+        <h3>Original game content</h3><p>The original browser source code is MIT licensed (see LICENSE-CODE.md). Project-created procedural 3D character and stage designs, and the authored procedural music composition, are CC BY-SA 4.0. This demo contains exactly one playable chapter, adapted from the preserved 24-page source story under CC BY-SA 4.0.</p>
         <h3>Bundled third-party assets</h3><p>Three.js r160 is MIT licensed. The selected Kenney Interface Sounds and UI Audio OGG files are CC0 1.0. Authentic Linux and FOSS screenshots retain their individual GNU GPL or Creative Commons license notices and credits in <code>THIRD_PARTY_NOTICES.md</code>.</p>
         <h3>What is not bundled</h3><p>NCS music is not included. NCS is not a Creative Commons license and the standard creator permission does not grant blanket game redistribution rights. The large candidate VRM/HDRI libraries and Piper ONNX voice pack remain separate resource releases until selected, optimized, and integrated.</p>
         <h3>License guide</h3><p>See <code>THIRD_PARTY_NOTICES.md</code> and <code>docs/THIRD_PARTY_ASSET_LICENSES.md</code> for component-level details, sources, required attribution, and legal links.</p>
