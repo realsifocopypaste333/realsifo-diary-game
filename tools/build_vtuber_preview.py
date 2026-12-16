@@ -147,9 +147,10 @@ def main() -> None:
         "lines": opening_scene["lines"],
     }
     (OUTPUT / "scene-data.js").write_text(
-        "window.ZERO_TRACE_SCENE = " + json.dumps(scene_payload, ensure_ascii=False, separators=(",", ":")) + ";\\n",
+        "window.ZERO_TRACE_SCENE = " + json.dumps(scene_payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",
     )
+    subprocess.run(["node", "--check", str(OUTPUT / "scene-data.js")], check=True)
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_PREVIEW_README.md", OUTPUT / "README.md")
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md", OUTPUT / "THIRD_PARTY_NOTICES.md")
     shutil.copy2(ROOT / "LICENSE-CODE.md", OUTPUT / "LICENSE-CODE.md")

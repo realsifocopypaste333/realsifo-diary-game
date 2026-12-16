@@ -79,6 +79,7 @@ class RealVrmPreviewPackageTests(unittest.TestCase):
         self.assertIn('TEMPORARY VRM STAND-IN', html)
         self.assertNotIn('src="https://', html)
         raw = scene_data.read_text(encoding="utf-8")
+        self.assertTrue(raw.endswith(";\n"))
         prefix = "window.ZERO_TRACE_SCENE = "
         self.assertTrue(raw.startswith(prefix))
         payload = json.loads(raw[len(prefix):].strip().rstrip(";"))
