@@ -32,6 +32,8 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertIn("CHAPTER 01 · COMPLETE", self.js)
         self.assertIn("previewChapter.commonLines", self.js)
         self.assertIn("previewChapter.branches.find", self.js)
+        self.assertIn('segment.scene.scene_id==="zt_ch01_sc01_studio"?["shila"]:c.cast', self.js)
+        self.assertIn("previewChapter.activeSceneId=null", self.js)
         self.assertIn("function finishScenePreview()", self.js)
 
     def test_scene_payload_matches_the_complete_canonical_chapter_script(self):
