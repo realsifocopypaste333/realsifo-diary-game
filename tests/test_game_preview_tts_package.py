@@ -43,8 +43,8 @@ class LivePiperPreviewTests(unittest.TestCase):
             TTS / "vendor/phonemize/piper_phonemize.wasm",
             TTS / "vendor/phonemize/piper_phonemize.data",
             TTS / "vendor/ort/ort.wasm.min.js",
-            TTS / "vendor/ort/ort-wasm-simd.wasm",
-            TTS / "vendor/ort/ort-wasm.wasm",
+            TTS / "vendor/ort/ort-wasm-simd-threaded.wasm",
+            TTS / "vendor/ort/ort-wasm-simd-threaded.mjs",
         ]
         for path in required:
             self.assertTrue(path.is_file(), str(path))

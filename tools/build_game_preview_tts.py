@@ -54,7 +54,7 @@ def copy_required(source: Path, destination: Path, label: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
 
-def ensure_package_license(package_root: Path, target_root: Path) -> Path:
+def ensure_package_license(package_root: Path, target_root: Path, copyright_holder: str) -> Path:
     """Preserve upstream license files, or use a fail-closed MIT metadata fallback."""
     target_root.mkdir(parents=True, exist_ok=True)
     candidates = [
@@ -75,9 +75,9 @@ def ensure_package_license(package_root: Path, target_root: Path) -> Path:
     if str(license_type).upper() != "MIT":
         raise RuntimeError(f"No license file found and package metadata does not declare MIT: {license_type!r}")
 
-    notice = """MIT License
+    notice = f"""MIT License
 
-Copyright (c) Microsoft Corporation
+Copyright (c) {copyright_holder}
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -196,8 +196,8 @@ def main() -> None:
 
         piper_license_dir = args.output / "source-notices" / "piper-phonemize"
         onnx_license_dir = args.output / "source-notices" / "onnxruntime-web"
-        ensure_package_license(args.piper_wasm_package, piper_license_dir)
-        ensure_package_license(args.onnxruntime_dist.parent, onnx_license_dir)
+        ensure_package_license(args.piper_wasm_package, piper_license_dir, "Konstantin Paulus")
+        ensure_package_license(args.onnxruntime_dist.parent, onnx_license_dir, "Microsoft Corporation")
 
         # The NPM package publishes MIT in package metadata; preserve that notice
         # even when its tarball omits a standalone LICENSE file.

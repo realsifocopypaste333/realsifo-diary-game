@@ -25,7 +25,7 @@ class PackageLicenseFallbackTests(unittest.TestCase):
                 json.dumps({"name": "onnxruntime-web", "version": "1.31.1", "license": "MIT"}),
                 encoding="utf-8",
             )
-            notice = MODULE.ensure_package_license(package, output)
+            notice = MODULE.ensure_package_license(package, output, "Microsoft Corporation")
             text = notice.read_text(encoding="utf-8")
             self.assertEqual(notice.name, "LICENSE-MIT.txt")
             self.assertIn("Copyright (c) Microsoft Corporation", text)
@@ -40,8 +40,24 @@ class PackageLicenseFallbackTests(unittest.TestCase):
             package.mkdir()
             (package / "LICENSE").write_text("upstream license bytes\n", encoding="utf-8")
             (package / "package.json").write_text(json.dumps({"license": "MIT"}), encoding="utf-8")
-            notice = MODULE.ensure_package_license(package, output)
+            notice = MODULE.ensure_package_license(package, output, "Microsoft Corporation")
             self.assertEqual(notice.read_text(encoding="utf-8"), "upstream license bytes\n")
+
+    def test_piper_wasm_notice_uses_its_declared_upstream_author(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = root / "node_modules" / "piper-wasm"
+            output = root / "notices"
+            package.mkdir(parents=True)
+            (package / "package.json").write_text(
+                json.dumps({"name": "@diffusionstudio/piper-wasm", "version": "1.0.0",
+                            "author": "Konstantin Paulus", "license": "MIT"}),
+                encoding="utf-8",
+            )
+            notice = MODULE.ensure_package_license(package, output, "Konstantin Paulus")
+            text = notice.read_text(encoding="utf-8")
+            self.assertIn("Copyright (c) Konstantin Paulus", text)
+            self.assertIn("Permission is hereby granted", text)
 
     def test_unknown_or_non_mit_metadata_fails_closed(self):
         for metadata in ({}, {"license": "Apache-2.0"}, {"license": "SEE LICENSE IN NOTICE"}):
@@ -51,7 +67,7 @@ class PackageLicenseFallbackTests(unittest.TestCase):
                 package.mkdir()
                 (package / "package.json").write_text(json.dumps(metadata), encoding="utf-8")
                 with self.assertRaises(RuntimeError):
-                    MODULE.ensure_package_license(package, root / "notices")
+                    MODULE.ensure_package_license(package, root / "notices", "Unknown")
 
 
 if __name__ == "__main__":
