@@ -5,6 +5,14 @@ on:
     branches: [master]
     paths:
       - "game/**"
+      - "package.json"
+      - "package-lock.json"
+      - "server/**"
+      - "tools/build_babylon_game.mjs"
+      - "tools/check_engine_policy.py"
+      - "assets/CHARACTER_MODEL_LOCKS.json"
+      - "assets/VOICE_ASSIGNMENTS.json"
+      - "assets/voices/**"
       - "tools/build_offline_game.py"
       - "tools/check_offline_game.py"
       - "tools/build_linux_reference_images.py"
@@ -56,6 +64,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Enforce Babylon.js, real VRM models, and offline Piper TTS
+        run: python tools/check_engine_policy.py
 
       - name: Validate story, licenses, GNU/Linux sourcebook, and source builders
         run: python tools/check_project_content.py
