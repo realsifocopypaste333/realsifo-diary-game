@@ -90,10 +90,21 @@ try{
   const openingShot=path.join(screenshots,'preview-02-home-studio-live-piper.png');
   const evidenceShot=path.join(screenshots,'preview-02-live-piper-evidence.png');
   const waitForVoice=async expected=>{
-    await page.waitForFunction(count=>{
-      const state=window.IDOL_GAME_AUDIO_STATE?.();
-      return state?.synthesisCount>=count&&state.hasPlayedEvent&&state.duration>0;
-    },expected,{timeout:120000});
+    try{
+      await page.waitForFunction(count=>{
+        const state=window.IDOL_GAME_AUDIO_STATE?.();
+        return state?.synthesisCount>=count&&state.hasPlayedEvent&&state.duration>0;
+      },expected,{timeout:120000});
+    }catch(error){
+      const diagnostics=await page.evaluate(()=>({
+        audio:window.IDOL_GAME_AUDIO_STATE?.()||null,
+        piper:window.IDOL_PIPER_DEBUG||null,
+        runtimeLoaded:!!window.IDOL_PIPER,
+        ortLoaded:!!window.ort,
+        phonemizerLoaded:typeof window.createPiperPhonemize==="function"
+      }));
+      throw new Error("LIVE PIPER DID NOT START; "+JSON.stringify({expected,diagnostics,browserErrors:errors,remoteRequests:remote})+"; "+error.message);
+    }
   };
   const advanceAndWait=async expected=>{await page.locator('#next-btn').click();await waitForVoice(expected);};
 
