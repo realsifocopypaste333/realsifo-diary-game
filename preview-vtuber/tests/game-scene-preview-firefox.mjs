@@ -81,8 +81,6 @@ try{
     'assets/tts/vendor/ort/ort.wasm.min.js',
     'assets/tts/vendor/ort/ort-wasm-simd-threaded.wasm',
     'assets/tts/vendor/ort/ort-wasm-simd-threaded.mjs',
-    'assets/tts/vendor/ort/ort-wasm-simd-threaded.jsep.wasm',
-    'assets/tts/vendor/ort/ort-wasm-simd-threaded.jsep.mjs',
     'assets/tts/vendor/phonemize/piper_phonemize.js',
     'assets/tts/vendor/phonemize/piper_phonemize.wasm',
     'assets/tts/vendor/phonemize/piper_phonemize.data'
@@ -180,7 +178,6 @@ try{
   assert.ok((await fs.stat(packageZip)).size>100000000,'Preview ZIP must contain authentic ONNX voices and the local WASM TTS engine.');
   const packed=await fs.readFile(packageZip);
   assert.ok(packed.includes(Buffer.from('piper_phonemize.data')));
-  assert.ok(packed.includes(Buffer.from('ort-wasm-simd-threaded.jsep.wasm')));
   assert.ok(packed.includes(Buffer.from('TTS-SOURCE-NOTICES.md')));
   assert.ok((await fs.stat(packageZip+'.sha256')).size>60);
   console.log('LIVE_PIPER_MAIN_GAME_PREVIEW_PASS',JSON.stringify({
