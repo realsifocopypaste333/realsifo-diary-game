@@ -27,6 +27,7 @@ def main() -> int:
     runtime = read(ROOT / "game/game.js")
     package_text = read(ROOT / "package.json")
     build_script = read(ROOT / "tools/build_babylon_game.mjs")
+    legacy_builder = read(ROOT / "tools/build_offline_game.py")
     server = read(ROOT / "server/game-server.mjs")
     rules = read(ROOT / "docs/ENGINE_AVATAR_TTS_RULES.md")
 
@@ -42,9 +43,14 @@ def main() -> int:
     for label, content in (
         ("game/game.js", runtime),
         ("tools/build_babylon_game.mjs", build_script),
+        ("tools/build_offline_game.py", legacy_builder),
     ):
         if re.search(r"\bTHREE\b|from\s*['\"]three['\"]|three\.min\.js|three\.js", content, re.I):
             fail(f"{label} still references Three.js")
+    if re.search(r"makeHuman|makePenguin|MeshToonMaterial|SphereGeometry|ConeGeometry", runtime):
+        fail("procedural primitive-mesh character placeholders must be removed from the game runtime")
+    if "speechSynthesis" in runtime or "AudioContext" in runtime and "synthesizeDialogue" not in runtime:
+        fail("browser speech synthesis / oscillator audio must not substitute for real Piper dialogue TTS")
     if "BABYLON.Engine" not in runtime or "BABYLON.Scene" not in runtime:
         fail("game/game.js must create a Babylon Engine and Scene")
     if not any(key in runtime for key in ("SceneLoader.ImportMeshAsync", "SceneLoader.LoadAssetContainerAsync", "SceneLoader.ImportMesh")):
