@@ -13,7 +13,12 @@
   window.IDOL_PIPER_DEBUG = diagnostics;
 
   if (!window.ort) throw new Error("Local ONNX Runtime Web did not load.");
-  ort.env.wasm.wasmPaths = ORT_BASE;
+  // This is the standard WASM-only build. Pin both runtime assets explicitly:
+  // JSEP variants are for WebGPU/WebNN and are not used by this CPU inference path.
+  ort.env.wasm.wasmPaths = {
+    wasm: ORT_BASE + "ort-wasm-simd-threaded.wasm",
+    mjs: ORT_BASE + "ort-wasm-simd-threaded.mjs"
+  };
   ort.env.wasm.numThreads = 1;
 
   function getPhonemizer() {
