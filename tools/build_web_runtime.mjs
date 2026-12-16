@@ -66,6 +66,7 @@ await build({
   target: ["es2022"],
   treeShaking: true,
   legalComments: "eof",
+  external: ["fs", "path"],
   logLevel: "info"
 });
 
