@@ -38,157 +38,79 @@
 
   // Story beats are adapted from the repository's 24-page English script.
   // Choice points change the player's journal flags, never the safety-critical facts.
+  // Exactly one complete, replayable chapter for the demo branch.
+  // The 24-page source script remains preserved as source material.
   const chapters = [
-    { title:"THE STAGE", location:"KOMPUTEK AUDITORIUM", time:"A PROMISE BEGINS", set:"auditorium", cast:["shila","realsifo","silvia","handoko","penguin"], lines:[
-      ["Narrator","Every great change begins with a question. For Shila, it began with a notification she did not expect."],
-      ["Shila","Welcome, everyone. This is a story about friendship, digital freedom, and the courage to ask for help.","happy"],
-      ["Narrator","But before the lights rise on the final stage, we must return to the morning when everything changed."]
-    ]},
-    { title:"KOMPUTEK SCHOOL", location:"SCHOOL GATE & COURTYARD", time:"MONDAY · 08:10 AM", set:"courtyard", cast:["shila"], lines:[
-      ["Narrator","Komputek School is alive with morning chatter. Students cross the courtyard beneath the soft gold light."],
-      ["Student","Morning, Shila! Your performance at the school event was amazing!"],
-      ["Shila","Thank you! I'm glad you enjoyed it.","happy"],
-      ["Phone","A new device is trying to sign in to your account.","worried"]
-    ]},
-    { title:"A STRANGE NOTIFICATION", location:"CLASSROOM", time:"MONDAY · 08:25 AM", set:"classroom", cast:["shila"], lines:[
-      ["Narrator","Shila checks her phone. A photo she has never posted has appeared on an unfamiliar account."],
-      ["Unknown message","We know where you are."],
-      ["Unknown message","That photo you took earlier looks great."],
-      ["Shila","They know my location, too…","worried"]
-    ]},
-    { title:"ASKING FOR HELP", location:"SCHOOL COURTYARD", time:"MONDAY · 10:15 AM", set:"courtyard", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Handoko","If my computer gets slow again, I'm blaming digital ghosts."],
-      ["Silvia","Or maybe the thirty browser tabs you keep open."],
-      ["Handoko","That's not too many. That's research!"],
-      ["Shila","Realsifo, could I talk to you? I'm having a serious privacy problem.","worried"]
-    ], choice:{ at:3, prompt:"How should Shila begin?", options:[
-      {label:"Explain what happened calmly",detail:"Share only the essential facts.",flag:"calm"},
-      {label:"Ask a trusted friend to stay nearby",detail:"She does not have to face this alone.",flag:"support"}
-    ]}},
-    { title:"LISTENING FIRST", location:"QUIET COURTYARD", time:"MONDAY · 10:20 AM", set:"courtyard", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Realsifo","You did the right thing by telling us. You don't have to deal with this alone.","kind"],
-      ["Silvia","Don't blame yourself. Privacy incidents can happen for many different reasons."],
-      ["Handoko","We'll check things calmly. Let's not hit a mysterious 'delete everything' button."],
-      ["Realsifo","Preserve evidence. If someone threatens you or shares private images, tell a trusted adult and the appropriate authorities."]
-    ]},
-    { title:"SECURE THE ACCOUNTS", location:"COMPUTER LAB", time:"MONDAY · 11:00 AM", set:"lab", cast:["shila","realsifo","silvia"], lines:[
-      ["Realsifo","Before investigating the network, let's secure your accounts first."],
-      ["Silvia","Use long, unique passwords. A trustworthy password manager can help."],
-      ["Shila","And two-step verification?","curious"],
-      ["Silvia","Enable it wherever possible. Keep recovery codes somewhere safe, and sign out sessions you don't recognize."]
-    ], choice:{ at:3, prompt:"Choose Shila's first action:", options:[
-      {label:"Secure the email account first",detail:"Email often controls account recovery.",flag:"email-first"},
-      {label:"Review every active session",detail:"Find and remove unknown devices.",flag:"sessions-first"}
-    ]}},
-    { title:"CHECK THE DEVICES", location:"COMPUTER LAB", time:"MONDAY · 11:30 AM", set:"lab", cast:["shila","silvia","realsifo","handoko"], lines:[
-      ["Silvia","Why does this flashlight app need your location?"],
-      ["Shila","I never paid attention to that section. I'll revoke permissions it doesn't need."],
-      ["Realsifo","Keep your operating system and applications updated. Remove software you don't recognize."],
-      ["Handoko","And don't install mystery apps promising a million followers overnight."]
-    ]},
-    { title:"THE HOME NETWORK", location:"NETWORK LEARNING ROOM", time:"TUESDAY · 03:00 PM", set:"lab", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Realsifo","A router supported by OpenWrt can offer more control, if the exact hardware model is supported."],
-      ["Shila","So installing it makes everything secure immediately?","curious"],
-      ["Silvia","No. Good software still needs careful configuration, strong administrator passwords, and updates."],
-      ["Handoko","I still vote for the penguin-shaped router."]
-    ]},
-    { title:"TOOLS, NOT MAGIC", location:"NETWORK LAB", time:"TUESDAY · 03:40 PM", set:"lab", cast:["shila","realsifo","silvia"], lines:[
-      ["Realsifo","AdGuard Home can block many advertising and tracking domains across a network."],
-      ["Silvia","A VPN encrypts traffic between your device and its provider. It is not an invisibility cloak."],
-      ["Shila","And Tor and I2P?","curious"],
-      ["Realsifo","They have different designs. Choose tools according to your needs, not because a list says to install everything."]
-    ]},
-    { title:"A GNU/LINUX LAPTOP", location:"COMPUTER LAB", time:"WEDNESDAY · 09:00 AM", set:"lab", cast:["shila","realsifo","silvia","handoko"], image:"debian", lines:[
-      ["Realsifo","Let's explore a GNU/Linux distribution that fits the way you use your laptop."],
-      ["Shila","Do I have to erase my old operating system right away?","curious"],
-      ["Silvia","No. Try a live USB or virtual machine first. Back up important files before changing partitions."],
-      ["Handoko","One step for learning, one step for backups. No data-loss drama."]
-    ]},
-    { title:"THE WORLD OF FREE SOFTWARE", location:"CREATIVE WORKSHOP", time:"WEDNESDAY · 10:00 AM", set:"workshop", cast:["shila","realsifo","silvia","handoko"], image:"libreoffice", lines:[
-      ["Silvia","For documents, try LibreOffice. For browsing, compare Firefox and other free browsers."],
-      ["Realsifo","For creative work, there are GIMP, Krita, Inkscape, darktable, and Blender."],
-      ["Shila","There are so many choices!","happy"],
-      ["Handoko","And this is only chapter one of the application encyclopedia."]
-    ]},
-    { title:"CREATIVITY WITHOUT LIMITS", location:"DIGITAL ART STUDIO", time:"WEDNESDAY · 01:30 PM", set:"studio", cast:["shila","realsifo","silvia","handoko"], image:"krita", lines:[
-      ["Shila","A new layer, a brush, a little color… I can make my own illustrations!","happy"],
-      ["Silvia","Remember that shared photos may contain metadata, including location information."],
-      ["Realsifo","Inkscape is excellent for vector illustrations. Blender can create 3D artwork."],
-      ["Handoko","I made a penguin model! It looks like a potato wearing glasses."]
-    ]},
-    { title:"VIDEO, MUSIC & BROADCASTING", location:"RECORDING STUDIO", time:"THURSDAY · 09:20 AM", set:"studio", cast:["shila","realsifo","silvia","handoko"], image:"gimp", lines:[
-      ["Shila","VLC, mpv, and SMPlayer give us different ways to play media."],
-      ["Handoko","For editing, explore Kdenlive and OpenShot. For broadcasting, OBS Studio is widely used."],
-      ["Silvia","Check every screen before recording. Private information should never appear in a public video."],
-      ["Shila","I could make a video series about privacy and free software!","happy"]
-    ]},
-    { title:"COMMUNICATION & STORAGE", location:"SELF-HOSTING WORKSHOP", time:"THURSDAY · 01:15 PM", set:"home", cast:["shila","realsifo","silvia","handoko"], image:"terminal", lines:[
-      ["Realsifo","Element and Jami are communication tools worth exploring."],
-      ["Silvia","Nextcloud can synchronize files, but your server still needs updates, access controls, and backups."],
-      ["Shila","So self-hosting does not make files safe automatically."],
-      ["Handoko","And Jellyfin can organize a personal media library. Movie night, anyone?"]
-    ]},
-    { title:"SHARING WITH THE COMMUNITY", location:"COMMUNITY MEDIA ROOM", time:"FRIDAY · 11:00 AM", set:"workshop", cast:["shila","realsifo","silvia","handoko"], image:"inkscape", lines:[
-      ["Shila","PeerTube lets communities host and share videos across independent servers."],
-      ["Silvia","Mastodon and Pixelfed connect communities in different ways. Read each server's rules."],
-      ["Handoko","For gaming on Linux, explore Steam with Proton, Lutris, Bottles, and Wine. Compatibility varies."],
-      ["Shila","I can create, share, and learn while protecting my privacy."]
-    ]},
-    { title:"A NEW PLAN", location:"CLASSROOM", time:"FRIDAY · 02:30 PM", set:"classroom", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Realsifo","Let's make a plan: secure accounts, review devices, then learn the home network."],
-      ["Shila","I'll think more carefully before sharing personal information."],
-      ["Silvia","And if someone threatens you, preserve evidence and ask for help."],
-      ["Handoko","The penguin is now the official checklist supervisor."]
-    ]},
-    { title:"A NIGHT OF UPDATES", location:"SHILA'S HOME", time:"FRIDAY · 08:40 PM", set:"home", cast:["shila","penguin"], lines:[
-      ["Narrator","At home with her family, Shila changes important passwords and reviews account recovery."],
-      ["Shila","This app doesn't need my location. I'm turning that permission off."],
-      ["Narrator","She backs up important photos and documents to a safe place."],
-      ["Shila","Protecting privacy isn't about pressing one magical button.","relieved"]
-    ]},
-    { title:"A FEW WEEKS LATER", location:"KOMPUTEK SCHOOL", time:"A FEW WEEKS LATER · 08:10 AM", set:"courtyard", cast:["shila","realsifo","silvia"], lines:[
-      ["Narrator","A few weeks pass. Shila continues to learn and build safer habits."],
-      ["Phone","An unfamiliar sign-in attempt was blocked."],
-      ["Shila","I'm glad I enabled two-step verification.","relieved"],
-      ["Silvia","If you see signs of real access, secure the account again and review recovery options."]
-    ]},
-    { title:"SHILA'S PROMISE", location:"SCHOOL STUDIO", time:"MONDAY · 01:00 PM", set:"studio", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Shila","Hello, everyone! Greetings from the world of FOSS and GNU/Linux!","happy"],
-      ["Shila","FOSS means Free and Open Source Software. Depending on its license, users may use, study, modify, and share it."],
-      ["Shila","Open development does not make every security problem disappear. It gives us meaningful choices."],
-      ["Realsifo","That was a great explanation."]
-    ]},
-    { title:"THE BIRTH OF IDOL PENGUIN", location:"KOMPUTEK COURTYARD", time:"FRIDAY · 04:00 PM", set:"courtyard", cast:["shila","realsifo","silvia","handoko","penguin"], lines:[
-      ["Narrator","Shila's video reaches students who want to learn about privacy and free software."],
-      ["Handoko","With this badge, you are officially Idol Penguin!","happy"],
-      ["Shila","Who made that official?"],
-      ["Silvia","Was it the Penguin Committee?"],
-      ["Handoko","The meeting was very efficient."]
-    ]},
-    { title:"THE KOMPUTEK STAGE", location:"SCHOOL AUDITORIUM", time:"COMMUNITY DAY · 10:00 AM", set:"auditorium", cast:["shila","realsifo","silvia","handoko","penguin"], lines:[
-      ["Shila","I used to feel afraid because I thought my personal data was not safe."],
-      ["Shila","My friends helped me understand that security starts with good habits and knowledge."],
-      ["Shila","Understand. Check. Protect. Share wisely.","happy"],
-      ["Audience","Long live Idol Penguin!"]
-    ]},
-    { title:"A GROWING MOVEMENT", location:"FOSS COMMUNITY BOOTH", time:"COMMUNITY DAY · 11:30 AM", set:"booth", cast:["shila","realsifo","silvia","handoko","penguin"], lines:[
-      ["Student","I want to try GNU/Linux. Where should I begin?"],
-      ["Realsifo","Start with your needs, choose a distribution that fits, and back up your files."],
-      ["Silvia","Keep recovery codes somewhere safe."],
-      ["Handoko","Free penguin stickers! Security consultations are not open yet. I'm still learning."]
-    ]},
-    { title:"A MESSAGE FOR EVERYONE", location:"SCHOOL ROOFTOP", time:"SUNSET", set:"rooftop", cast:["shila","realsifo","silvia","handoko"], lines:[
-      ["Shila","I used to think I had to face everything by myself."],
-      ["Realsifo","Technology can be complicated. That's why learning together matters."],
-      ["Silvia","No single tool solves every problem. Good habits and supportive people matter."],
-      ["Handoko","And remember to rest. Tired people click the wrong link."]
-    ]},
-    { title:"THE PROMISE CONTINUES", location:"KOMPUTEK AUDITORIUM", time:"THE FINAL SCENE", set:"auditorium", cast:["shila","realsifo","silvia","handoko","penguin"], lines:[
-      ["Narrator","With courage, knowledge, and support, Shila becomes a voice for digital freedom."],
-      ["Shila","Our privacy matters. Learn about your tools, protect your accounts, and help one another.","happy"],
-      ["Everyone","Greetings from FOSS and GNU/Linux!","happy"],
-      ["Narrator","Use software wisely. Check licenses and service policies. Keep learning, keep sharing, and protect your privacy."]
-    ]}
+    {
+      title:"THE MESSAGE AT 08:13",
+      location:"KOMPUTEK SCHOOL COURTYARD",
+      time:"MONDAY · 08:13 AM",
+      set:"courtyard",
+      cast:["shila","handoko","penguin"],
+      scenes:[
+        {at:0,title:"THE MORNING REHEARSAL",location:"KOMPUTEK SCHOOL COURTYARD",time:"MONDAY · 08:13 AM",set:"courtyard",cast:["shila","handoko","penguin"]},
+        {at:8,title:"A QUIET PLACE TO TALK",location:"COURTYARD GARDEN",time:"MONDAY · 08:19 AM",set:"courtyard",cast:["shila","realsifo","silvia","handoko"]},
+        {at:17,title:"CHECK THE FACTS",location:"KOMPUTEK COMPUTER LAB",time:"MONDAY · 08:34 AM",set:"lab",cast:["shila","realsifo","silvia","handoko"]},
+        {at:26,title:"A PROMISE TO SHARE SAFELY",location:"SCHOOL AUDITORIUM",time:"MONDAY · 02:10 PM",set:"auditorium",cast:["shila","realsifo","silvia","handoko","penguin"]}
+      ],
+      lines:[
+        ["Narrator","Monday morning at Komputek School. The auditorium is being prepared for the student showcase, and Shila is rehearsing one last time."],
+        ["Shila","Mic check. Camera ready. And the penguin mascot is definitely stealing the show.","happy"],
+        ["Handoko","I heard that. Idol Penguin has a very strict no-autographs-before-lunch policy."],
+        ["Narrator","Shila's phone vibrates. A security notification appears above a message from an account she does not recognize."],
+        ["Phone","A sign-in attempt to your account was blocked.","worried"],
+        ["Shila","That wasn't me. And this account just sent me a photo I never sent to them.","worried"],
+        ["Unknown account","Nice view outside your classroom. Still at Komputek?"],
+        ["Shila","How do they know where I am? I feel like someone is watching me.","worried"],
+        ["Narrator","The message includes a link and a cropped image from one of Shila's public posts. She does not open the link."],
+        ["Realsifo","Good call. Don't reply, don't open that link, and don't forward the message to a group chat."],
+        ["Silvia","Keep the message details privately. Note the time and preserve the original notification without exposing it to more people."],
+        ["Shila","I'm scared they might share something personal. I don't know what to do first.","worried"],
+        ["Realsifo","You don't have to decide alone. We can ask a trusted school staff member to help us handle this safely."],
+        ["Shila","Thank you. I want someone I trust with me.","relieved"],
+        ["Silvia","We'll stick to what we know. A blocked sign-in is not proof that anyone got into the account."],
+        ["Handoko","And we are not going to play detective or accuse somebody based on a weird message."],
+        ["Shila","Okay. Let's check the account using its official settings, not the link in that message.","focused"],
+        ["Narrator","In the computer lab, Realsifo types the service's known address directly. Silvia sits beside Shila while Handoko writes a checklist."],
+        ["Realsifo","The activity page shows a blocked attempt and no unfamiliar successful session in the recent list."],
+        ["Silvia","That is useful evidence, but it still doesn't tell us who sent the message or how they found the photo."],
+        ["Shila","I did post a rehearsal picture yesterday. I added the school location sticker without thinking."],
+        ["Silvia","That public detail may have revealed more than you intended. We should remove location tags and limit who can see future posts."],
+        ["Realsifo","Let's secure the account: change any reused password to a long, unique one, enable two-step verification, review sessions, and revoke apps you no longer use."],
+        ["Handoko","Penguin checklist: no reused passwords, no mystery links, and no location sticker on public posts."],
+        ["Shila","And if the messages keep coming?","curious"],
+        ["Silvia","Save each message privately, block and report the account, and tell a trusted adult or the school's safeguarding contact. Get urgent local help if anyone is in immediate danger."],
+        ["Narrator","By afternoon, the rehearsal lights glow over the auditorium. Shila has taken the first steps and decides to turn the lesson into something useful."],
+        ["Shila","I want to explain what I learned without showing anyone the private messages, the photo, or my location.","happy"],
+        ["Realsifo","A clear guide can help people pause before they click a suspicious link or share too much."],
+        ["Silvia","Keep it practical. No names, no screenshots, and no claims about who was responsible."],
+        ["Handoko","The headline is ready: PAUSE. CHECK. PROTECT. I made the penguin a tiny clipboard."],
+        ["Shila","How should we share the advice with our school?","curious"],
+        ["Shila","I don't need to identify the sender to protect my accounts, ask for help, and choose what I share.","relieved"],
+        ["Everyone","PAUSE. CHECK. PROTECT!","happy"],
+        ["Narrator","Shila's privacy incident is not solved by a dramatic guess. She has preserved the evidence, used official security settings, asked for support, and kept other people's information private."]
+      ],
+      choices:[
+        {
+          id:"trusted-support",at:12,prompt:"What should Shila do before checking the account?",
+          options:[
+            {label:"Ask the school counselor to join",detail:"Bring in a trusted adult straight away.",flag:"adult-support",reply:"Let's ask Ms. Amina to sit with us. I don't want to handle a threatening message alone."},
+            {label:"Have her friends stay beside her",detail:"Keep trusted friends close while asking for help.",flag:"friend-support",reply:"Please stay with me while I tell Ms. Amina. I feel safer with people I trust beside me."}
+          ]
+        },
+        {
+          id:"sharing-plan",at:31,prompt:"How should the friends share what they learned?",
+          options:[
+            {label:"Publish an anonymous safety checklist",detail:"A short guide with no screenshots or personal details.",flag:"public-checklist",reply:"Let's publish a short checklist. No screenshots, names, account details, or location information."},
+            {label:"Host a small privacy workshop",detail:"A quieter session where classmates can ask questions.",flag:"small-workshop",reply:"Let's start with a small workshop where classmates can ask questions safely and privately."}
+          ]
+        }
+      ],
+      endings:{
+        "public-checklist":"ENDING · THE OPEN CHECKLIST — The anonymous PAUSE. CHECK. PROTECT. guide is placed on the school noticeboard. Students can use it without seeing Shila's private messages or knowing who contacted her.",
+        "small-workshop":"ENDING · THE QUIET WORKSHOP — The friends host a small session with a trusted staff member. Classmates learn how to check account activity and ask for help without exposing anyone's private information."
+      }
+    }
   ];
 
   const linuxLessons = [
