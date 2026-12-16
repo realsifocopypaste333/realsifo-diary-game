@@ -18,6 +18,7 @@
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
   let voiceSource = null, voiceGain = null, activeVoiceLineId = null, activeVoiceEntry = null;
   let voicePlayedEvent = false, voiceGeneration = 0, voiceStartedAt = 0, voiceDuration = 0, ttsSynthesisCount = 0;
+  let lastVoiceRequestKey = null;
   const piperEngines = new Map();
   let piperCatalog = window.IDOL_PIPER_CATALOG || null;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
@@ -640,11 +641,11 @@
       fillSpeakers();
       modelSelect.addEventListener("change",()=>{
         settings[modelKey]=modelSelect.value;settings[speakerKey]=null;fillSpeakers();saveSettings();
-        if(state.previewOnly)playDialogueVoice(currentDialogueLine());
+        if(state.previewOnly)playDialogueVoice(currentDialogueLine(),true);
       });
       speakerSelect.addEventListener("change",()=>{
         settings[speakerKey]=Number(speakerSelect.value);saveSettings();
-        if(state.previewOnly)playDialogueVoice(currentDialogueLine());
+        if(state.previewOnly)playDialogueVoice(currentDialogueLine(),true);
       });
     }
     $("tts-engine-status").textContent=piperCatalog.models.length+" English Piper model(s) bundled locally · "+
@@ -681,12 +682,16 @@
     }
     return {frame_ms:frameMs,mouth};
   }
-  async function playDialogueVoice(line){
-    stopVoice("PREPARING LIVE PIPER TTS");
+  async function playDialogueVoice(line,force=false){
     if(!state.previewOnly||!line||settings.voice===false){setVoiceStatus("VOICE OFF");return;}
-    const token=voiceGeneration,lineId=line[3]||("preview-line-"+state.line),speaker=line[4]||"narrator";
+    const lineId=line[3]||("preview-line-"+state.line),speaker=line[4]||"narrator";
     const modelId=settings[speaker+"Model"]||piperCatalog?.default_model;
     const speakerId=Number(settings[speaker+"Speaker"]??piperCatalog?.default_speakers?.[speaker]??0);
+    const requestKey=[lineId,modelId,speakerId,Number(settings.voiceSpeed??1.0)].join("|");
+    if(!force&&lastVoiceRequestKey===requestKey)return;
+    lastVoiceRequestKey=requestKey;
+    stopVoice("PREPARING LIVE PIPER TTS");
+    const token=voiceGeneration;
     activeVoiceLineId=lineId;
     try{
       startAudio();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
@@ -857,7 +862,7 @@
     stopVoice();
     if(!previewChapter){showToast("The scene preview script is unavailable.");return;}
     clearTimeout(state.textTimer);stopMusic();
-    state.previewOnly=true;state.previewEvidenceInspected=false;state.chapter=0;state.line=0;
+    state.previewOnly=true;state.previewEvidenceInspected=false;state.chapter=0;state.line=0;lastVoiceRequestKey=null;
     state.backlog=[];state.flags={};state.choicePending=false;state.ended=false;state.started=true;state.auto=false;state.skip=false;
     startAudio();if(settings.music)startMusic();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
     $("auto-btn").setAttribute("aria-pressed","false");$("skip-btn").classList.remove("active");
@@ -882,7 +887,7 @@
     stopVoice("VOICE OFF");
     $("start-screen").classList.remove("hidden");
     state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;state.started=false;
-    state.previewOnly=false;state.previewEvidenceInspected=false;
+    state.previewOnly=false;state.previewEvidenceInspected=false;lastVoiceRequestKey=null;
     $("preview-evidence-panel").classList.add("hidden");$("save-btn").classList.remove("hidden");
     $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
     $("next-btn").disabled=false;$("next-mini").disabled=false;
@@ -1014,7 +1019,7 @@
     $("voice-speed").addEventListener("input",e=>{
       settings.voiceSpeed=Math.max(0.75,Math.min(1.35,Number(e.target.value)/100));saveSettings();
     });
-    $("voice-replay-btn").addEventListener("click",()=>{if(state.previewOnly)playDialogueVoice(currentDialogueLine());});
+    $("voice-replay-btn").addEventListener("click",()=>{if(state.previewOnly)playDialogueVoice(currentDialogueLine(),true);});
     $("voice-stop-btn").addEventListener("click",()=>stopVoice("VOICE STOPPED"));
     $("text-speed").addEventListener("change",e=>{settings.speed=e.target.value;saveSettings();});
     $("motion-toggle").addEventListener("change",e=>{settings.reducedMotion=e.target.checked;saveSettings();});
