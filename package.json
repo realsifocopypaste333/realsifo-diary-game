@@ -1,0 +1,23 @@
+{
+  "name": "idol-pinguin-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IDOL PINGUIN — Babylon.js canvas visual novel and local Piper TTS runtime",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:engine-policy": "python3 tools/check_engine_policy.py",
+    "build:game": "node tools/build_babylon_game.mjs",
+    "start": "node server/game-server.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "5.19.0",
+    "@babylonjs/loaders": "5.19.0",
+    "babylon-vrm-loader": "2.0.0",
+    "pipertts": "1.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
+}
