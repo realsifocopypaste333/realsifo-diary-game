@@ -477,7 +477,13 @@
     else if(audioContext){tone(kind==="success"?660:kind==="back"?260:420,.08,"triangle",.03);}
   }
 
-  function currentChapter(){return chapters[Math.min(state.chapter,chapters.length-1)];}
+  function currentChapter(){return chapters[0];}
+  function currentScene(){
+    const scenes=currentChapter().scenes||[];
+    let active=scenes[0]||currentChapter();
+    scenes.forEach(scene=>{if(scene.at<=state.line)active=scene;});
+    return active;
+  }
   function applyExpression(model, mood="neutral") {
     if(!model || model.id==="penguin")return;
     const poses={
@@ -489,18 +495,20 @@
       relieved:{tilt:0,mouth:1.2,brow:.065,arms:-.085},
       focused:{tilt:.018,mouth:.86,brow:-.025,arms:.035}
     };
-    model.expressionTarget=poses[poses[mood]?mood:"neutral"];
+    model.expressionTarget=poses[mood]||poses.neutral;
   }
   function updateUI() {
-    const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
-    $("chapter-label").textContent=String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
-    $("scene-location").textContent=c.location;$("scene-time").textContent=c.time;
+    const c=currentChapter(),scene=currentScene(),line=c.lines[Math.min(state.line,c.lines.length-1)];
+    $("chapter-label").textContent="CHAPTER 01 · "+c.title;
+    $("scene-location").textContent=scene.location;
+    $("scene-time").textContent=scene.time;
+    $("scene-tag").textContent=scene.title;
     $("speaker-label").textContent=line[0].toUpperCase();
-    $("line-count").textContent=String(state.chapter+1).padStart(2,"0")+" / 24";
+    $("line-count").textContent="LINE "+String(state.line+1).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0");
     $("dialogue-text").textContent=line[1];
     $("screen-reader-live").textContent=line[0]+": "+line[1];
-    $("story-progress").style.width=((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
-    $("linux-lab-btn").classList.toggle("hidden", !(state.chapter>=9 && state.chapter<=14));
+    $("story-progress").style.width=((state.line+1)/c.lines.length*100)+"%";
+    $("linux-lab-btn").classList.add("hidden");
     $("dialogue-hint").textContent=state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
     const name=line[0].toLowerCase();
     const speakerId=name.includes("shila")?"shila":name.includes("realsifo")?"realsifo":name.includes("silvia")?"silvia":name.includes("handoko")?"handoko":name.includes("penguin")?"penguin":null;
@@ -511,8 +519,7 @@
       if(speaking)targetCameraX=m.root.position.x*.22;
     });
     cameraTargetY=line[2]==="worried"?1.55:1.35;
-    if(c.image && state.line===0) showLinuxImage(c.image);
-    if(!c.image || state.line===c.lines.length-1) { if(!c.image)$("linux-card").classList.add("hidden"); }
+    $("linux-card").classList.add("hidden");
     saveProgressQuietly();
   }
   function showLinuxImage(key) {
