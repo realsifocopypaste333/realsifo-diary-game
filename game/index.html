@@ -83,7 +83,13 @@
         <span class="dialogue-caret">▾</span>
       </div>
       <div id="choice-list" class="choice-list hidden"></div>
-      <div class="dialogue-bottom"><span id="dialogue-hint">CLICK THE STORY OR PRESS ENTER TO CONTINUE</span><button id="next-btn" class="next-btn">NEXT <span>→</span></button></div>
+      <div class="dialogue-bottom"><span id="dialogue-hint">CLICK THE STORY OR PRESS ENTER TO CONTINUE</span>
+        <div class="dialogue-actions">
+          <button id="voice-replay-btn" class="voice-control-btn" type="button" title="Generate this line again with Piper TTS">↻ VOICE</button>
+          <button id="voice-stop-btn" class="voice-control-btn" type="button" title="Stop generated speech">■</button>
+          <button id="next-btn" class="next-btn">NEXT <span>→</span></button>
+        </div>
+      </div>
     </section>
 
     <footer class="bottom-bar">
@@ -103,8 +109,18 @@
       <div class="panel-head"><div><span class="eyebrow">MAKE YOURSELF AT HOME</span><h2 id="settings-title">Game settings</h2></div><button class="close-btn" data-close="settings-modal">×</button></div>
       <label class="setting-row"><span>Background music</span><input id="music-toggle" type="checkbox" checked></label>
       <label class="setting-row"><span>Sound effects</span><input id="sfx-toggle" type="checkbox" checked></label>
-      <label class="setting-row"><span>English character voices</span><input id="voice-toggle" type="checkbox" checked></label>
+      <label class="setting-row"><span>Live English neural TTS</span><input id="voice-toggle" type="checkbox" checked></label>
       <label class="setting-row"><span>Voice volume</span><input id="voice-volume" class="volume-slider" type="range" min="0" max="100" value="85"></label>
+      <label class="setting-row"><span>Speech speed</span><input id="voice-speed" class="volume-slider" type="range" min="75" max="135" value="100"></label>
+      <div class="voice-cast-settings">
+        <div class="voice-cast-title">SHILA — LIVE PIPER VOICE</div>
+        <label class="setting-row"><span>Voice model</span><select id="shila-voice-model"></select></label>
+        <label class="setting-row"><span>Speaker</span><select id="shila-voice-speaker"></select></label>
+        <div class="voice-cast-title">NARRATOR — LIVE PIPER VOICE</div>
+        <label class="setting-row"><span>Voice model</span><select id="narrator-voice-model"></select></label>
+        <label class="setting-row"><span>Speaker</span><select id="narrator-voice-speaker"></select></label>
+        <p id="tts-engine-status" class="modal-note">Piper neural TTS is bundled locally. Models load on first use.</p>
+      </div>
       <label class="setting-row"><span>Dialogue text speed</span><select id="text-speed"><option value="fast">Fast</option><option value="normal" selected>Normal</option><option value="slow">Slow</option></select></label>
       <label class="setting-row"><span>Reduced motion</span><input id="motion-toggle" type="checkbox"></label>
       <p class="modal-note">Settings are stored locally in this browser when local storage is available. No data is sent anywhere.</p>
@@ -118,10 +134,10 @@
       <div class="credits-scroll">
         <h3>Original game content</h3><p>The original browser source code is MIT licensed (see LICENSE-CODE.md). Project-created procedural 3D character and stage designs, and the authored procedural music composition, are CC BY-SA 4.0. The English story is adapted from the supplied 24-page story and is also distributed under CC BY-SA 4.0.</p>
         <h3>Bundled third-party assets</h3><p>Three.js r160 is MIT licensed. The selected Kenney Interface Sounds and UI Audio OGG files are CC0 1.0. Authentic Linux and FOSS screenshots retain their individual GNU GPL or Creative Commons license notices and credits in <code>THIRD_PARTY_NOTICES.md</code>.</p>
-        <h3>Offline voice and audio</h3><p>Preview 02 includes nine pre-rendered English Piper voice clips, one for every line, plus measured mouth-motion envelopes and 151 Kenney CC0 interface sound effects. Piper and its ONNX weights are build-time inputs only and are not needed by the browser. The current Shila/Narrator speaker IDs are temporary preview assignments, not approved final casting. Background music is generated locally by the game's Web Audio synthesizer. No NCS track is included.</p>
+        <h3>Live offline neural TTS</h3><p>Preview 02 runs real Piper VITS inference in your browser using the bundled English ONNX voice models, local eSpeak-ng phonemizer WASM and ONNX Runtime WASM. Every dialogue line is synthesized from its text when it is played. No dialogue recordings or per-line voice files are included; generated PCM exists only temporarily in browser memory and is never saved. Choose each character's model and speaker, then adjust voice volume and speed in Game Settings. A loopback-only server is required to load ONNX and WASM assets; it binds to 127.0.0.1 and does not connect to the internet. The package also bundles 151 Kenney CC0 sound effects and local procedural background music.</p>
         <h3>What is still provisional</h3><p>The scene uses the game's procedural Shila model and a stylized studio blockout. It is a single-scene offline preview, not the complete 24-chapter campaign and not yet the final approved VRM, wardrobe, cinematic environment, phoneme-perfect lip-sync or recorded soundtrack.</p>
         <h3>License guide</h3><p>See <code>THIRD_PARTY_NOTICES.md</code> and <code>docs/THIRD_PARTY_ASSET_LICENSES.md</code> for component-level details, sources, required attribution, and legal links.</p>
-        <h3>Privacy</h3><p>This game makes no network requests, uses no analytics, and does not access your microphone, camera, or files. Save data stays in local browser storage where supported.</p>
+        <h3>Privacy</h3><p>The game makes no external network requests, uses no analytics, and does not access your microphone, camera, or files. The included server only delivers bundled assets over 127.0.0.1; save data stays in local browser storage where supported.</p>
       </div>
       <button class="primary-btn modal-done" data-close="credits-modal">CLOSE</button>
     </div>
@@ -130,7 +146,10 @@
   <div id="screen-reader-live" class="sr-only" aria-live="polite"></div>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/audio/asset-index.js"></script>
-  <script src="./assets/audio/voice-index.js"></script>
+  <script src="./assets/tts/vendor/ort/ort.wasm.min.js"></script>
+  <script src="./assets/tts/vendor/phonemize/piper_phonemize.js"></script>
+  <script src="./assets/tts/piper-runtime.js"></script>
+  <script src="./assets/tts/voice-catalog.js"></script>
   <script src="./scene-01-data.js"></script>
   <script src="./game.js"></script>
 </body>

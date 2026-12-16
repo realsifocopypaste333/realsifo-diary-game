@@ -8,7 +8,7 @@
 
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const defaultSettings = { music: true, sfx: true, voice: true, voiceVolume: 0.85, speed: "normal", reducedMotion: !!reduceMotion };
+  const defaultSettings = { music: true, sfx: true, voice: true, voiceVolume: 0.85, voiceSpeed: 1.0, shilaModel: "", shilaSpeaker: null, narratorModel: "", narratorSpeaker: null, speed: "normal", reducedMotion: !!reduceMotion };
   let settings = { ...defaultSettings };
   let state = {
     chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false, started: false,
@@ -16,7 +16,10 @@
     previewOnly: false, previewEvidenceInspected: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
-  let voiceAudio = null, activeVoiceLineId = null, activeVoiceEntry = null, voicePlayedEvent = false;
+  let voiceSource = null, voiceGain = null, activeVoiceLineId = null, activeVoiceEntry = null;
+  let voicePlayedEvent = false, voiceGeneration = 0, voiceStartedAt = 0, voiceDuration = 0, ttsSynthesisCount = 0;
+  const piperEngines = new Map();
+  let piperCatalog = window.IDOL_PIPER_CATALOG || null;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
   let activeCharacters = [], pointerX = 0, targetCameraX = 0, cameraTargetZ = 10.8, cameraTargetY = 1.35, lastFrame = 0;
   let clock = null, fallbackMode = false;
@@ -232,6 +235,8 @@
     $("text-speed").value = settings.speed || "normal"; $("motion-toggle").checked = !!settings.reducedMotion;
     $("voice-toggle").checked = settings.voice !== false;
     $("voice-volume").value = String(Math.round(Math.max(0,Math.min(1,Number(settings.voiceVolume ?? 0.85)))*100));
+    $("voice-speed").value = String(Math.round(Math.max(0.75,Math.min(1.35,Number(settings.voiceSpeed ?? 1.0)))*100));
+    populatePiperVoiceControls();
   }
 
   function initThree() {
@@ -535,9 +540,11 @@
         const expr=m.expressionTarget||{tilt:0,mouth:1,brow:0,arms:0};
         m.head.rotation.z+=(expr.tilt-m.head.rotation.z)*.09;
         let speechOpen=0;
-        if(id==="shila"&&activeVoiceEntry&&activeVoiceEntry.speaker==="shila"&&voiceAudio&&!voiceAudio.paused){
-          const frame=Math.floor(voiceAudio.currentTime*1000/(activeVoiceEntry.frame_ms||50));
+        if(id==="shila"&&activeVoiceEntry&&activeVoiceEntry.speaker==="shila"&&voiceSource&&audioContext){
+          const elapsed=Math.max(0,(audioContext.currentTime-voiceStartedAt)*1000);
+          const frame=Math.floor(elapsed/(activeVoiceEntry.frame_ms||50));
           speechOpen=activeVoiceEntry.mouth?.[Math.min(frame,(activeVoiceEntry.mouth?.length||1)-1)]||0;
+          if(elapsed>=voiceDuration) speechOpen=0;
         }
         const mouthTarget=expr.mouth+speechOpen*.48;
         m.mouth.scale.x+=(mouthTarget-m.mouth.scale.x)*.18;
@@ -597,29 +604,103 @@
     else if(audioContext){tone(kind==="success"?660:kind==="back"?260:420,.08,"triangle",.03);}
   }
 
-  function stopVoice(status) {
-    if(voiceAudio){voiceAudio.pause();try{voiceAudio.currentTime=0;}catch(_){};}
-    voiceAudio=null;activeVoiceLineId=null;activeVoiceEntry=null;voicePlayedEvent=false;
-    const label=$("voice-status");
-    if(label)label.textContent=status||(state.previewOnly&&settings.voice?"VOICE READY":"VOICE OFF");
+  function populatePiperVoiceControls() {
+    if(!piperCatalog||!Array.isArray(piperCatalog.models)||!piperCatalog.models.length){
+      $("tts-engine-status").textContent="Local Piper voice catalogue is unavailable.";return;
+    }
+    const findModel=id=>piperCatalog.models.find(model=>model.id===id)||piperCatalog.models[0];
+    for(const character of ["shila","narrator"]){
+      const modelSelect=$(character+"-voice-model"),speakerSelect=$(character+"-voice-speaker");
+      const modelKey=character+"Model",speakerKey=character+"Speaker";
+      const selectedModel=findModel(settings[modelKey]||piperCatalog.default_model);
+      settings[modelKey]=selectedModel.id;
+      modelSelect.replaceChildren();
+      piperCatalog.models.forEach(model=>modelSelect.add(new Option(model.label,model.id)));
+      modelSelect.value=selectedModel.id;
+      const fillSpeakers=()=>{
+        const model=findModel(modelSelect.value);speakerSelect.replaceChildren();
+        (model.speakers||[]).forEach(speaker=>speakerSelect.add(new Option(speaker.name+" · #"+speaker.id,String(speaker.id))));
+        let id=settings[speakerKey];
+        if(id===null||id===undefined||!(model.speakers||[]).some(s=>s.id===Number(id))){
+          id=(piperCatalog.default_speakers||{})[character]??model.speakers?.[0]?.id??0;
+        }
+        speakerSelect.value=String(id);settings[modelKey]=model.id;settings[speakerKey]=Number(speakerSelect.value);
+      };
+      fillSpeakers();
+      modelSelect.addEventListener("change",()=>{
+        settings[modelKey]=modelSelect.value;settings[speakerKey]=null;fillSpeakers();saveSettings();
+        if(state.previewOnly)playDialogueVoice(currentDialogueLine());
+      });
+      speakerSelect.addEventListener("change",()=>{
+        settings[speakerKey]=Number(speakerSelect.value);saveSettings();
+        if(state.previewOnly)playDialogueVoice(currentDialogueLine());
+      });
+    }
+    $("tts-engine-status").textContent=piperCatalog.models.length+" English Piper model(s) bundled locally · "+
+      piperCatalog.models.reduce((count,model)=>count+(model.speaker_count||0),0)+" speaker choices. Models load on first use.";
   }
-  function playDialogueVoice(line) {
-    if(!state.previewOnly||!line||!line[3]){stopVoice("VOICE OFF");return;}
-    if(settings.voice===false){stopVoice("VOICE OFF");return;}
-    const voiceLines=window.IDOL_VOICE_INDEX&&window.IDOL_VOICE_INDEX.lines||{};
-    const entry=voiceLines[line[3]];
-    if(!entry||!entry.file){stopVoice("VOICE CLIP MISSING");return;}
-    if(activeVoiceLineId===line[3]&&voiceAudio)return;
-    stopVoice("VOICE LOADING");
-    activeVoiceLineId=line[3];activeVoiceEntry=entry;
-    voiceAudio=new Audio("./"+entry.file);voiceAudio.preload="auto";
-    voiceAudio.volume=Math.max(0,Math.min(1,Number(settings.voiceVolume??0.85)));
-    const currentId=line[3];
-    voiceAudio.addEventListener("playing",()=>{if(activeVoiceLineId===currentId){voicePlayedEvent=true;$("voice-status").textContent="VOICE PLAYING · "+String(entry.speaker).toUpperCase();}});
-    voiceAudio.addEventListener("ended",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE READY";});
-    voiceAudio.addEventListener("error",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE ERROR · LOCAL CLIP UNAVAILABLE";});
-    const started=voiceAudio.play();
-    if(started&&typeof started.catch==="function")started.catch(()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE BLOCKED · USE PLAY CONTROL";});
+  function currentDialogueLine(){
+    const chapter=currentChapter();return chapter.lines[Math.min(state.line,chapter.lines.length-1)];
+  }
+  function setVoiceStatus(message){const label=$("voice-status");if(label)label.textContent=message;}
+  function stopVoice(status){
+    voiceGeneration++;
+    if(voiceSource){try{voiceSource.stop();}catch(_){};try{voiceSource.disconnect();}catch(_){};}
+    if(voiceGain){try{voiceGain.disconnect();}catch(_){};}
+    voiceSource=null;voiceGain=null;activeVoiceLineId=null;activeVoiceEntry=null;voicePlayedEvent=false;voiceStartedAt=0;voiceDuration=0;
+    setVoiceStatus(status||(state.previewOnly&&settings.voice?"LIVE PIPER TTS READY":"VOICE OFF"));
+  }
+  async function ensurePiperEngine(modelId){
+    if(!piperCatalog||!window.IDOL_PIPER)throw new Error("The bundled Piper VITS/WASM runtime is missing.");
+    const model=piperCatalog.models.find(item=>item.id===modelId);
+    if(!model)throw new Error("The selected local Piper model is not in the voice catalogue: "+modelId);
+    if(piperEngines.has(modelId))return piperEngines.get(modelId);
+    setVoiceStatus("LOADING PIPER MODEL · "+model.id.toUpperCase());
+    const engine=await window.IDOL_PIPER.createEngine(model,(loaded,total)=>{
+      const pct=total>0?Math.round(loaded*100/total):0;setVoiceStatus("LOADING LOCAL MODEL · "+pct+"%");
+    });
+    piperEngines.set(modelId,engine);return engine;
+  }
+  function makeMouthEnvelope(samples,sampleRate){
+    const frameMs=50,windowSize=Math.max(1,Math.round(sampleRate*frameMs/1000)),mouth=[];
+    for(let start=0;start<samples.length;start+=windowSize){
+      let sum=0,count=Math.min(windowSize,samples.length-start);
+      for(let i=0;i<count;i++){const value=samples[start+i];sum+=value*value;}
+      const rms=Math.sqrt(sum/Math.max(1,count));mouth.push(Math.max(0,Math.min(1,(rms-0.012)*3.1)));
+    }
+    return {frame_ms:frameMs,mouth};
+  }
+  async function playDialogueVoice(line){
+    stopVoice("PREPARING LIVE PIPER TTS");
+    if(!state.previewOnly||!line||settings.voice===false){setVoiceStatus("VOICE OFF");return;}
+    const token=voiceGeneration,lineId=line[3]||("preview-line-"+state.line),speaker=line[4]||"narrator";
+    const modelId=settings[speaker+"Model"]||piperCatalog?.default_model;
+    const speakerId=Number(settings[speaker+"Speaker"]??piperCatalog?.default_speakers?.[speaker]??0);
+    activeVoiceLineId=lineId;
+    try{
+      startAudio();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
+      if(token!==voiceGeneration)return;
+      const engine=await ensurePiperEngine(modelId);if(token!==voiceGeneration)return;
+      setVoiceStatus("GENERATING SPEECH FROM TEXT · "+speaker.toUpperCase());
+      const result=await engine.synthesize(line[1],{speakerId,lengthScale:Number(settings.voiceSpeed??1.0)});
+      if(token!==voiceGeneration)return;
+      const samples=result.samples,sampleRate=result.sampleRate;
+      if(!samples||!samples.length)throw new Error("Piper generated an empty waveform.");
+      const buffer=audioContext.createBuffer(1,samples.length,sampleRate);buffer.getChannelData(0).set(samples);
+      const source=audioContext.createBufferSource(),gain=audioContext.createGain();
+      source.buffer=buffer;gain.gain.value=Math.max(0,Math.min(1,Number(settings.voiceVolume??0.85)));
+      source.connect(gain);gain.connect(audioContext.destination);
+      source.onended=()=>{if(token===voiceGeneration){voiceSource=null;voiceGain=null;activeVoiceEntry=null;setVoiceStatus("LIVE PIPER TTS READY");}};
+      voiceSource=source;voiceGain=gain;voiceStartedAt=audioContext.currentTime;voiceDuration=samples.length/sampleRate;
+      activeVoiceEntry={speaker,...makeMouthEnvelope(samples,sampleRate)};
+      source.start();voicePlayedEvent=true;ttsSynthesisCount++;
+      setVoiceStatus("LIVE PIPER · PLAYING · "+speaker.toUpperCase());
+    }catch(error){
+      if(token!==voiceGeneration)return;
+      console.error("Local Piper TTS error:",error);
+      setVoiceStatus("LOCAL PIPER ERROR · "+String(error?.message||error).slice(0,84));
+      showToast("Offline Piper TTS failed: "+String(error?.message||error).slice(0,110));
+    }
   }
 
   function currentChapter(){
@@ -885,13 +966,18 @@
     $("sfx-toggle").addEventListener("change",e=>{settings.sfx=e.target.checked;saveSettings();});
     $("voice-toggle").addEventListener("change",e=>{
       settings.voice=e.target.checked;saveSettings();
-      if(settings.voice){const chapter=currentChapter();const line=chapter.lines[Math.min(state.line,chapter.lines.length-1)];playDialogueVoice(line);}
+      if(settings.voice&&state.previewOnly)playDialogueVoice(currentDialogueLine());
       else stopVoice("VOICE OFF");
     });
     $("voice-volume").addEventListener("input",e=>{
       settings.voiceVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));
-      if(voiceAudio)voiceAudio.volume=settings.voiceVolume;saveSettings();
+      if(voiceGain)voiceGain.gain.value=settings.voiceVolume;saveSettings();
     });
+    $("voice-speed").addEventListener("input",e=>{
+      settings.voiceSpeed=Math.max(0.75,Math.min(1.35,Number(e.target.value)/100));saveSettings();
+    });
+    $("voice-replay-btn").addEventListener("click",()=>{if(state.previewOnly)playDialogueVoice(currentDialogueLine());});
+    $("voice-stop-btn").addEventListener("click",()=>stopVoice("VOICE STOPPED"));
     $("text-speed").addEventListener("change",e=>{settings.speed=e.target.value;saveSettings();});
     $("motion-toggle").addEventListener("change",e=>{settings.reducedMotion=e.target.checked;saveSettings();});
     document.addEventListener("keydown",e=>{
@@ -906,17 +992,15 @@
     window.IDOL_GAME_AUDIO_STATE=()=>({
       lineId:activeVoiceLineId,
       hasPlayedEvent:voicePlayedEvent,
-      playing:!!(voiceAudio&&!voiceAudio.paused),
-      currentTime:voiceAudio?.currentTime||0,
+      playing:!!voiceSource,
+      currentTime:audioContext&&voiceSource?Math.max(0,audioContext.currentTime-voiceStartedAt):0,
+      duration:voiceDuration,
+      audioContextState:audioContext?.state||"unavailable",
       status:$("voice-status")?.textContent||"",
-      src:voiceAudio?.src||"",
-      currentSrc:voiceAudio?.currentSrc||"",
-      readyState:voiceAudio?.readyState??-1,
-      networkState:voiceAudio?.networkState??-1,
-      errorCode:voiceAudio?.error?.code??0,
-      errorMessage:voiceAudio?.error?.message||"",
-      duration:voiceAudio?.duration||0,
-      canPlayOgg:voiceAudio?.canPlayType?.('audio/ogg; codecs="vorbis"')||""
+      synthesisCount:ttsSynthesisCount,
+      engineCount:piperEngines.size,
+      generatedPcmInMemory:!!activeVoiceEntry,
+      mouthFrames:activeVoiceEntry?.mouth?.length||0
     });
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
     $("chapter-label").textContent="PROLOGUE";

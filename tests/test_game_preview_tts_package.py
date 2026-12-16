@@ -1,0 +1,98 @@
+"""Runtime guarantees for the live, fully offline Piper TTS preview."""
+from __future__ import annotations
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TTS = ROOT / "game" / "assets" / "tts"
+AUDIO = ROOT / "game" / "assets" / "audio"
+
+def js_json(path: Path, prefix: str) -> dict:
+    raw = path.read_text(encoding="utf-8")
+    if not raw.startswith(prefix):
+        raise AssertionError(f"Missing JS catalog prefix: {path}")
+    return json.loads(raw[len(prefix):].strip().rstrip(";"))
+
+class LivePiperPreviewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = js_json(TTS / "voice-catalog.js", "window.IDOL_PIPER_CATALOG = ")
+        cls.tts_manifest = json.loads((TTS / "TTS-ASSET-MANIFEST.json").read_text(encoding="utf-8"))
+        cls.sfx_manifest = json.loads((AUDIO / "SFX-ASSET-MANIFEST.json").read_text(encoding="utf-8"))
+        cls.game_js = (ROOT / "game" / "game.js").read_text(encoding="utf-8")
+        cls.html = (ROOT / "game" / "index.html").read_text(encoding="utf-8")
+
+    def test_voice_models_are_real_english_onnx_and_hash_verified(self):
+        self.assertGreaterEqual(len(self.catalog["models"]), 1)
+        for model in self.catalog["models"]:
+            onnx = TTS / model["model"]
+            config = TTS / model["config"]
+            self.assertTrue(onnx.is_file(), model["id"])
+            self.assertTrue(config.is_file(), model["id"])
+            self.assertGreater(onnx.stat().st_size, 10_000_000, model["id"])
+            self.assertEqual(hashlib.sha256(onnx.read_bytes()).hexdigest(), model["model_sha256"])
+            self.assertEqual(hashlib.sha256(config.read_bytes()).hexdigest(), model["config_sha256"])
+            self.assertGreaterEqual(model["speaker_count"], 1)
+
+    def test_piper_phonemizer_and_onnx_runtime_are_bundled_locally(self):
+        required = [
+            TTS / "piper-runtime.js",
+            TTS / "vendor/phonemize/piper_phonemize.js",
+            TTS / "vendor/phonemize/piper_phonemize.wasm",
+            TTS / "vendor/phonemize/piper_phonemize.data",
+            TTS / "vendor/ort/ort.wasm.min.js",
+            TTS / "vendor/ort/ort-wasm-simd.wasm",
+            TTS / "vendor/ort/ort-wasm.wasm",
+        ]
+        for path in required:
+            self.assertTrue(path.is_file(), str(path))
+            self.assertGreater(path.stat().st_size, 1000, str(path))
+
+    def test_runtime_synthesizes_text_and_does_not_bundle_prerecorded_dialogue(self):
+        self.assertTrue(self.catalog["runtime_synthesis"])
+        self.assertFalse(self.catalog["pre_recorded_dialogue_audio"])
+        self.assertFalse(self.tts_manifest["pre_recorded_dialogue_voice_files"])
+        self.assertFalse(self.tts_manifest["network_access_required_at_runtime"])
+        self.assertFalse((AUDIO / "voice").exists())
+        self.assertFalse(list(TTS.rglob("*.wav")))
+        self.assertFalse(list(TTS.rglob("*.ogg")))
+        self.assertIn("engine.synthesize(line[1]", self.game_js)
+        self.assertIn("IDOL_PIPER.createEngine", self.game_js)
+        self.assertNotIn("IDOL_VOICE_INDEX", self.game_js)
+
+    def test_each_character_has_live_voice_model_and_speaker_controls(self):
+        for control in ["shila-voice-model", "shila-voice-speaker", "narrator-voice-model", "narrator-voice-speaker", "voice-speed", "voice-replay-btn", "voice-stop-btn"]:
+            self.assertIn(control, self.html)
+        self.assertIn("makeMouthEnvelope(samples,sampleRate)", self.game_js)
+
+    def test_browser_assets_load_in_order_without_recorded_voice_index(self):
+        tags = [
+            'src="./assets/tts/vendor/ort/ort.wasm.min.js"',
+            'src="./assets/tts/vendor/phonemize/piper_phonemize.js"',
+            'src="./assets/tts/piper-runtime.js"',
+            'src="./assets/tts/voice-catalog.js"',
+            'src="./game.js"',
+        ]
+        positions = [self.html.index(tag) for tag in tags]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("voice-index.js", self.html)
+        self.assertNotIn("speechSynthesis", self.game_js)
+        self.assertIn("engine.synthesize(line[1]", self.game_js)
+
+    def test_full_cc0_sound_effect_library_and_original_licence_notices(self):
+        self.assertEqual(self.sfx_manifest["count"], 151)
+        self.assertEqual(self.sfx_manifest["license"], "CC0 1.0 Universal")
+        self.assertTrue(list((AUDIO / "source-notices/cc0-sfx").rglob("LICENSE_AND_CREDITS.md")))
+        self.assertTrue(list((AUDIO / "source-notices/cc0-sfx").rglob("UPSTREAM_LICENSE.txt")))
+
+    def test_offline_launcher_is_loopback_only(self):
+        server = (ROOT / "game" / "serve_local.py").read_text(encoding="utf-8")
+        self.assertIn('127.0.0.1', server)
+        self.assertIn("127.0.0.1", server)
+        self.assertFalse(self.catalog["browser_file_scheme_supported"])
+        self.assertTrue(self.catalog["local_server_required"])
+
+if __name__ == "__main__":
+    unittest.main()

@@ -18,7 +18,9 @@ on:
       - "preview-vtuber/**"
       - "game/**"
       - "tools/build_offline_game.py"
-      - "tools/build_game_preview_audio.py"
+      - "tools/build_game_preview_tts.py"
+      - "tools/build_game_preview_sfx.py"
+      - "tools/package_live_game_preview.py"
       - "tools/check_offline_game.py"
       - "tools/check_rebuild_manifests.py"
       - "tools/probe_public_3d_model_downloads.py"
@@ -27,7 +29,7 @@ on:
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
       - "tests/test_game_scene_preview.py"
-      - "tests/test_game_preview_audio_package.py"
+      - "tests/test_game_preview_tts_package.py"
       - "tests/test_real_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
@@ -49,13 +51,15 @@ on:
       - "preview-vtuber/**"
       - "game/**"
       - "tools/build_offline_game.py"
-      - "tools/build_game_preview_audio.py"
+      - "tools/build_game_preview_tts.py"
+      - "tools/build_game_preview_sfx.py"
+      - "tools/package_live_game_preview.py"
       - "tools/check_offline_game.py"
       - "tools/acquire_vtuber_candidates.py"
       - "tools/build_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_game_scene_preview.py"
-      - "tests/test_game_preview_audio_package.py"
+      - "tests/test_game_preview_tts_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   workflow_dispatch:
@@ -88,12 +92,14 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: preview-vtuber/package.json
-      - name: Install build-only Piper and local OGG encoder
+      - name: Install pinned browser-side Piper WASM and ONNX Runtime dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng libespeak-ng1
-          python -m pip install --disable-pip-version-check "piper-tts==1.9.0"
-      - name: Retrieve the existing pinned Piper and Kenney CC0 release assets
+          set -euo pipefail
+          TTS_DEPS="$RUNNER_TEMP/piper-web-deps"
+          npm install --prefix "$TTS_DEPS" --no-save --no-audit --no-fund onnxruntime-web@1.31.1 @diffusionstudio/piper-wasm@1.0.0
+          echo "PIPER_WASM_PACKAGE=$TTS_DEPS/node_modules/@diffusionstudio/piper-wasm" >> "$GITHUB_ENV"
+          echo "ORT_DIST=$TTS_DEPS/node_modules/onnxruntime-web/dist" >> "$GITHUB_ENV"
+      - name: Retrieve the existing pinned Piper models and Kenney CC0 SFX assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -101,8 +107,15 @@ jobs:
           mkdir -p dist/audio-input
           gh release download realsifo-diary-english-voices-v1 --repo "$GITHUB_REPOSITORY" --pattern realsifo-diary-english-piper-voices-v1.zip --dir dist/audio-input
           gh release download realsifo-diary-audio-cc0-v1 --repo "$GITHUB_REPOSITORY" --pattern realsifo-diary-cc0-audio-v1.zip --dir dist/audio-input
-      - name: Render nine local English voice clips and bundle 151 CC0 sound effects
-        run: python tools/build_game_preview_audio.py --voices-zip dist/audio-input/realsifo-diary-english-piper-voices-v1.zip --sfx-zip dist/audio-input/realsifo-diary-cc0-audio-v1.zip --output game/assets/audio
+      - name: Bundle live Piper English ONNX voices and browser-side WASM engines
+        run: |
+          python tools/build_game_preview_tts.py \
+            --voices-zip dist/audio-input/realsifo-diary-english-piper-voices-v1.zip \
+            --piper-wasm-package "$PIPER_WASM_PACKAGE" \
+            --onnxruntime-dist "$ORT_DIST" \
+            --output game/assets/tts
+      - name: Bundle the 151 original Kenney CC0 sound effects
+        run: python tools/build_game_preview_sfx.py --sfx-zip dist/audio-input/realsifo-diary-cc0-audio-v1.zip --output game/assets/audio
       - name: Restore previously source-audited model archive and exact VRM files
         uses: actions/download-artifact@v4
         with:
@@ -127,10 +140,12 @@ jobs:
         run: python tools/check_rebuild_manifests.py
       - name: Validate source and build tool syntax
         run: |
-          python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py tools/build_game_preview_audio.py
+          python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py tools/build_game_preview_tts.py tools/build_game_preview_sfx.py tools/package_live_game_preview.py game/serve_local.py
+          sh -n game/run-game.sh
           node --check preview-vtuber/src/main.js
           node --check preview-vtuber/tests/firefox-offline.mjs
           node --check game/game.js
+          node --check game/assets/tts/piper-runtime.js
           node --check game/scene-01-data.js
           node --check preview-vtuber/tests/game-scene-preview-firefox.mjs
           python tools/check_offline_game.py
@@ -152,7 +167,7 @@ jobs:
           pactl load-module module-null-sink sink_name=preview_sink
           pactl set-default-sink preview_sink
           pactl info
-      - name: Install Firefox for headless file:// validation
+      - name: Install Firefox for local-server offline validation
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
         run: xvfb-run -a npm --prefix preview-vtuber run test:firefox
@@ -161,7 +176,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
           MOZ_WEBGL_ALLOW_SOFTWARE: "1"
-      - name: Play Preview 02 from the main game's start menu in Firefox file mode
+      - name: Synthesize all Preview 02 lines with live Piper TTS in offline Firefox
         working-directory: preview-vtuber
         run: xvfb-run -a node tests/game-scene-preview-firefox.mjs
         env:

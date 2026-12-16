@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "IDOL PINGUIN: ZERO TRACE",
   "status": "pending",
-  "policy": "Voice IDs are audition candidates only until reviewed. Every audible English line must map to one local audio clip and one character voice profile. Never silently fall back to browser speech synthesis or an online service.",
+  "policy": "Voice IDs are audition candidates only until reviewed. Each audible English line maps to a canonical character voice profile and is synthesized directly from its text by a local on-device TTS model at playback time. Never create or ship pre-recorded dialogue clips. Never fall back silently to browser speech synthesis or an online service.",
   "candidates": {
     "kokoro_82m": {
       "model": "hexgrad/Kokoro-82M",
@@ -36,7 +36,7 @@
       "advertised_voices": 54,
       "advertised_languages": 9,
       "advertised_cpu_peak_memory_gb": "0.7–0.95",
-      "notes": "Potential offline build-time English TTS. Use pre-rendered per-line audio in the final offline game; do not assume browser file:// model inference works until proven. Verify exact revision, model file SHA-256, voice IDs, output rights and all source notices. The card reports self-contained text frontends and no external GPL phoneme libraries for this LiteRT bundle."
+      "notes": "Potential offline TTS audition candidate. Compare only with direct on-device runtime synthesis; never generate or store per-line dialogue recordings. Verify exact revision, model file hashes, voice IDs, output rights and every source notice. No selection or approval is implied until the audition is reviewed."
     }
   },
   "characters": [
@@ -109,19 +109,19 @@
       "approved_at": null
     }
   ],
-  "line_audio_schema": {
-    "line_id": "stable dialogue id",
-    "speaker_id": "canonical character id",
-    "audio_path": "relative .ogg path",
-    "duration_ms": "integer",
-    "sha256": "hex",
-    "emotion": "named expression key",
-    "visemes": [
-      {
-        "at_ms": 0,
-        "shape": "aa"
-      }
-    ],
-    "silent": false
+  "line_tts_schema": {
+    "line_id": "stable canonical dialogue ID",
+    "character_id": "canonical speaking character ID or narrator",
+    "text": "exact English source dialogue text",
+    "language": "explicit locale, e.g. en-US",
+    "engine_id": "local neural TTS engine and model identifier",
+    "model_sha256": "SHA-256 of bundled ONNX voice model",
+    "speaker_id": "model-specific speaker ID",
+    "emotion": "named expression and delivery key",
+    "pronunciation_dictionary": "optional local pronunciation lexicon identifier",
+    "speed": "per-line length/speed multiplier",
+    "output": "transient in-memory PCM waveform",
+    "persisted_dialogue_audio": false,
+    "mouth_motion": "derived at runtime from live waveform or future phoneme alignment"
   }
 }
