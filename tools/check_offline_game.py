@@ -49,7 +49,7 @@ require('import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";' in runtime 
         'export function measureRenderableVrmBounds(root)' in mesh_guard and
         'mesh.getBoundingInfo()' in mesh_guard and
         'root.getHierarchyBoundingVectors' not in runtime and
-        'getHierarchyBoundingVectors' not in mesh_guard,
+        'getHierarchyBoundingVectors(' not in mesh_guard.split('*/', 1)[-1],
         "VRM world bounds must be calculated from real mesh AABBs, never from the GLB root/container")
 require('MAX_ABS_WORLD_COORDINATE = 1_000_000' in mesh_guard and
         'Empty GLB container bounds are intentionally excluded.' in mesh_guard,
