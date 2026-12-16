@@ -102,7 +102,7 @@ def main() -> None:
 
     print("PASS: Indonesian source and English adaptation each contain pages 1-24 in order.")
     print("PASS: all four lead characters, mascot, and ending markers are preserved.")
-    print("PASS: README identifies the 3D anime visual novel, English script, roadmap, license guide, and current non-playable status.")
+    print("PASS: README identifies the playable one-chapter 3D anime visual novel, English script, roadmap, license guide, and demo scope.")
     print("PASS: asset catalogs cover VRM, environments, HDRIs, Piper voices, and seven CC0 audio packs.")
     print("PASS: roadmap has ten stages and the visual bible defines model identity locks.")
     print("PASS: license guide includes CC0, CC BY, CC BY-SA, NCS, Godot, Piper, and GNU GPL source notices.")

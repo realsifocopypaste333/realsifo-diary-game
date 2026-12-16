@@ -39,6 +39,13 @@ require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
         "Babylon.js must be the only canvas 3D engine")
 require('TtsSession.create' in runtime and 'session.predict(text)' in runtime,
         "direct browser Piper neural inference is not wired")
+startup = runtime[runtime.index("async function main()"):]
+require('await preparePiper();' in startup and
+        'await piper.predict("Piper neural TTS is ready.")' in startup,
+        "local Piper model and real neural inference must pass before Start is enabled")
+require(startup.index('await piper.predict("Piper neural TTS is ready.")') <
+        startup.index('$("start-btn").disabled = false;'),
+        "game Start must remain locked until the Piper inference preflight succeeds")
 require('navigator.storage.getDirectory' in runtime and 'fallbackStrategy: "local"' in runtime,
         "offline Piper OPFS model caching is missing")
 require(all(('id="' + item + '"') in html for item in
@@ -100,4 +107,5 @@ print("PASS: one chapter, two choices, two endings, local saves and four cinemat
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
 print("PASS: five real CC0 VRM models are installed and SHA-256 locked.")
 print("PASS: direct browser Piper ONNX, local model/config/card and all WASM runtime files.")
+print("PASS: local Piper model generates a real audio blob before the Start button is enabled.")
 print("PASS: Piper Play/Pause/Stop/Replay UI and 151 local CC0 OGG sound effects.")

@@ -273,7 +273,7 @@ async function loadAllVrm() {
     await loadVrm(id, filename);
   }
   setSceneForLine(0);
-  $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PIPER READY";
+  $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PREPARING LOCAL PIPER";
 }
 
 function currentSpeaker() { return currentLine && currentLine[0] ? currentLine[0] : "Narrator"; }
@@ -629,13 +629,20 @@ async function main() {
   try {
     initBabylon();
     await loadAllVrm();
+    const piper = await preparePiper();
+    piper.speakerId = defaultSpeakerId("Narrator");
+    $("voice-status").textContent = "PIPER · CHECKING LOCAL NEURAL INFERENCE";
+    const piperSmokeAudio = await piper.predict("Piper neural TTS is ready.");
+    if (!(piperSmokeAudio instanceof Blob) || piperSmokeAudio.size < 1024) {
+      throw new Error("Piper local neural inference did not produce a valid audio stream.");
+    }
     $("start-btn").disabled = false;
     $("continue-btn").disabled = false;
-    $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER LOCAL";
+    $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER NEURAL READY";
   } catch (error) {
     console.error("IDOL PINGUIN initialization failed:", error);
     $("load-error").classList.remove("hidden");
-    $("load-error").textContent = "The game is locked until all five real VRM models load. " + error.message +
+    $("load-error").textContent = "The game is locked until all five real VRM models load and local Piper neural speech passes its preflight. " + error.message +
       " Run asset provisioning and build. No primitive-character fallback is available.";
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
