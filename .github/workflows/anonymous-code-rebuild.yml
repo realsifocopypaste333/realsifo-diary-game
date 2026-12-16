@@ -73,7 +73,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: idol-penguin-rebuild-${{ github.ref }}
+  group: idol-penguin-rebuild-preview02-v2-${{ github.ref }}
   # New commits supersede stale browser runs; keep the latest TTS validation unblocked.
   cancel-in-progress: true
 
