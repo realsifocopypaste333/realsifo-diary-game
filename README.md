@@ -25,7 +25,7 @@ node --check game/game.js
 python3 -m http.server 8000 --bind 127.0.0.1 --directory game
 ```
 
-Open http://127.0.0.1:8000 in Firefox or Chromium. Press Ctrl+C in the terminal to stop the server.
+Open http://127.0.0.1:8000 in Firefox or Chromium; the entry point is `index.html` inside `game/`. Press Ctrl+C in the terminal to stop the server.
 
 Three.js r160 and its MIT license are committed under `game/assets/vendor/`; the local audio index is also committed. The chapter's music and interface tones use the built-in Web Audio implementation. The branch contains the playable source and supporting files directly, so no release download, build archive, external CDN, or network service is needed at runtime.
 
