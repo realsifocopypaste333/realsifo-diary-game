@@ -24,6 +24,7 @@ class LivePiperPreviewTests(unittest.TestCase):
         cls.game_js = (ROOT / "game" / "game.js").read_text(encoding="utf-8")
         cls.runtime_js = (TTS / "piper-runtime.js").read_text(encoding="utf-8")
         cls.html = (ROOT / "game" / "index.html").read_text(encoding="utf-8")
+        cls.server = (ROOT / "game" / "serve_local.py").read_text(encoding="utf-8")
 
     def test_voice_models_are_real_english_onnx_and_hash_verified(self):
         self.assertGreaterEqual(len(self.catalog["models"]), 1)
@@ -116,6 +117,7 @@ class LivePiperPreviewTests(unittest.TestCase):
         self.assertIn("127.0.0.1", server)
         self.assertFalse(self.catalog["browser_file_scheme_supported"])
         self.assertTrue(self.catalog["local_server_required"])
+        self.assertIn('mimetypes.add_type("text/javascript", ".mjs")', server)
 
 if __name__ == "__main__":
     unittest.main()
