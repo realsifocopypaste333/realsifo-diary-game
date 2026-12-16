@@ -196,15 +196,26 @@
     ]}
   ];
 
-  const previewEmotionMap = {tired:"neutral",neutral:"neutral",curious:"curious",tense:"worried",confused:"curious",afraid:"worried",focused:"focused"};
-  const previewSpeakerNames = {shila:"Shila",narrator:"Narrator"};
-  const previewChapter = window.IDOL_SCENE_PREVIEW ? {
-    ["title"]:"THE IMPOSSIBLE UPLOAD",["location"]:"SHILA'S HOME STUDIO",["time"]:"00:13 · LATE NIGHT",
-    set:"homeStudio",cast:["shila"],
-    lines:window.IDOL_SCENE_PREVIEW.lines.map(line=>[
-      previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral",line.line_id,line.speaker
-    ])
-  } : null;
+  const previewEmotionMap = {tired:"neutral",neutral:"neutral",curious:"curious",tense:"worried",confused:"curious",afraid:"worried",focused:"focused",careful:"focused",alert:"worried",measured:"focused",uneasy:"worried",worried:"worried",reassuring:"kind",determined:"focused",encouraging:"kind",approving:"relieved",relieved:"relieved",quiet:"neutral",mysterious:"curious",resolved:"relieved"};
+  const previewSpeakerNames = {shila:"Shila",realsifo:"Realsifo",silvia:"Silvia",handoko:"Handoko",narrator:"Narrator"};
+  const previewChapter = (() => {
+    const data=window.IDOL_SCENE_PREVIEW;
+    if(!data||!Array.isArray(data.scenes)||data.scenes.length<4)return null;
+    const toLine=line=>[previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral",line.line_id,line.speaker];
+    const commonScenes=data.scenes.slice(0,2);
+    const commonLines=commonScenes.flatMap(scene=>scene.lines.map(toLine));
+    const branches=data.scenes.slice(2).map(scene=>({...scene,lines:scene.lines.map(toLine)}));
+    const segments=[];
+    let offset=0;
+    for(const scene of commonScenes){segments.push({start:offset,end:offset+scene.lines.length-1,scene});offset+=scene.lines.length;}
+    return {
+      title:data.chapter_title.toUpperCase(),location:"SHILA'S HOME STUDIO",time:"00:13 · LATE NIGHT",
+      set:data.set||"homeStudio",cast:data.cast||["shila","realsifo","silvia","handoko"],
+      lines:commonLines,commonLines,branches,segments,commonSegments:segments.slice(),
+      choice:{at:commonLines.length-1,prompt:data.choice.prompt,options:data.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))},
+      totalLines:commonLines.length
+    };
+  })();
 
   const linuxLessons = [
     ["pwd","Prints the current working directory.","Bash builtin (also commonly provided by GNU Coreutils).","https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html"],
@@ -609,7 +620,7 @@
       $("tts-engine-status").textContent="Local Piper voice catalogue is unavailable.";return;
     }
     const findModel=id=>piperCatalog.models.find(model=>model.id===id)||piperCatalog.models[0];
-    for(const character of ["shila","narrator"]){
+    for(const character of ["shila","realsifo","silvia","handoko","narrator"]){
       const modelSelect=$(character+"-voice-model"),speakerSelect=$(character+"-voice-speaker");
       const modelKey=character+"Model",speakerKey=character+"Speaker";
       const selectedModel=findModel(settings[modelKey]||piperCatalog.default_model);
@@ -724,8 +735,11 @@
   function updateUI() {
     const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
     const preview=!!state.previewOnly;
-    $("chapter-label").textContent=preview?"PREVIEW 02 · SCENE 01 · "+c.title:String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
-    $("scene-location").textContent=c.location;$("scene-time").textContent=c.time;
+    const segment=preview?(c.segments||[]).find(item=>state.line>=item.start&&state.line<=item.end):null;
+    $("chapter-label").textContent=preview?"PREVIEW 02 · CHAPTER 01 · "+c.title:String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
+    $("scene-location").textContent=segment?(segment.scene.location_id||"SHILA'S HOME STUDIO").replaceAll("_"," ").toUpperCase():c.location;
+    $("scene-time").textContent=segment?segment.scene.time+" · LATE NIGHT":c.time;
+    if(preview&&segment)$("scene-tag").textContent=segment.scene.scene_id.replace("zt_ch01_","").replaceAll("_"," ").toUpperCase();
     $("speaker-label").textContent=line[0].toUpperCase();
     $("line-count").textContent=preview?String(state.line+1).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0"):String(state.chapter+1).padStart(2,"0")+" / 24";
     $("dialogue-text").textContent=line[1];$("screen-reader-live").textContent=line[0]+": "+line[1];
@@ -774,21 +788,34 @@
     $("history-panel").classList.remove("hidden");
   }
   function showChoice(choice) {
-    state.choicePending=true;state.auto=false; $("auto-btn").setAttribute("aria-pressed","false");
+    state.choicePending=true;state.auto=false;$("auto-btn").setAttribute("aria-pressed","false");
     $("choice-list").innerHTML="";$("choice-list").classList.remove("hidden");
-    $("dialogue-hint").textContent=choice.prompt;
-    $("next-btn").classList.add("hidden");
+    $("dialogue-hint").textContent=choice.prompt;$("next-btn").classList.add("hidden");
     choice.options.forEach(opt=>{
       const b=document.createElement("button");b.className="choice-btn";
       const t=document.createElement("span");t.textContent=opt.label;
-      const sm=document.createElement("small");sm.textContent=opt.detail;
+      const sm=document.createElement("small");sm.textContent=opt.detail||"Choose this story path";
       b.append(t,sm);b.addEventListener("click",()=>{
+        if(state.previewOnly){
+          const current=currentChapter();appendBacklog(current.lines[state.line]);
+          const branch=previewChapter.branches.find(item=>item.scene_id===opt.target);
+          if(!branch){showToast("This story branch is unavailable.");return;}
+          Object.assign(state.flags,opt.flags||{});state.flags[opt.flag]=true;
+          previewChapter.lines=[...previewChapter.commonLines,...branch.lines];
+          previewChapter.choice=null;
+          const start=previewChapter.commonLines.length;
+          previewChapter.segments=[...previewChapter.commonSegments,{start,end:previewChapter.lines.length-1,scene:branch}];
+          previewChapter.totalLines=previewChapter.lines.length;
+          state.line=start;state.choicePending=false;
+          $("choice-list").classList.add("hidden");$("next-btn").classList.remove("hidden");
+          $("scene-tag").textContent=branch.scene_id.replace("zt_ch01_","").replaceAll("_"," ").toUpperCase();
+          updateUI();playSfx("success");showToast("Your Chapter 01 choice has been recorded.");return;
+        }
         state.flags[opt.flag]=true;state.choicePending=false;
         $("choice-list").classList.add("hidden");$("next-btn").classList.remove("hidden");
-        const line=[ "Shila", opt.flag==="support"?"I'm glad I asked someone I trust to stay with me.":opt.flag==="email-first"?"I'll secure my email first, because it helps me recover other accounts.":opt.flag==="sessions-first"?"I'll review active sessions and remove devices I do not recognize.": "I'll explain what happened and share only the details needed to get help.", "relieved" ];
+        const line=["Shila",opt.flag==="support"?"I'm glad I asked someone I trust to stay with me.":opt.flag==="email-first"?"I'll secure my email first, because it helps me recover other accounts.":opt.flag==="sessions-first"?"I'll review active sessions and remove devices I do not recognize.":"I'll explain what happened and share only the details needed to get help.","relieved"];
         appendBacklog(line);$("speaker-label").textContent=line[0].toUpperCase();$("dialogue-text").textContent=line[1];
-        playSfx("success");showToast("Choice recorded in your local story journal.");
-        saveProgressQuietly();
+        playSfx("success");showToast("Choice recorded in your local story journal.");saveProgressQuietly();
       });$("choice-list").append(b);
     });
   }
@@ -801,7 +828,7 @@
     if(choice&&state.line===choice.at&&!state.flags["choice-"+state.chapter]){state.flags["choice-"+state.chapter]=true;showChoice(choice);return;}
     if(state.line<c.lines.length-1){
       appendBacklog(c.lines[state.line]);state.line++;updateUI();playSfx("click");
-      if(state.line===c.lines.length-1)$("dialogue-hint").textContent=state.previewOnly?"SCENE 01 · FINAL LINE":"END OF CHAPTER · CONTINUE";
+      if(state.line===c.lines.length-1)$("dialogue-hint").textContent=state.previewOnly?"CHAPTER 01 · FINAL LINE":"END OF CHAPTER · CONTINUE";
       return;
     }
     appendBacklog(c.lines[state.line]);
@@ -813,11 +840,12 @@
   }
   function finishScenePreview(){
     state.ended=true;state.auto=false;state.skip=false;state.choicePending=false;clearTimeout(state.textTimer);stopVoice();stopMusic();
-    $("chapter-label").textContent="PREVIEW 02 · COMPLETE";
-    $("line-count").textContent="09 / 09";$("story-progress").style.width="100%";
-    $("dialogue-hint").textContent="SCENE 01 COMPLETE · REPLAY TO EXPERIENCE IT AGAIN";
-    $("next-btn").disabled=false;$("next-mini").disabled=false;$("next-btn").textContent="REPLAY SCENE ↻";
-    $("preview-evidence-panel").classList.add("hidden");playSfx("success");
+    $("chapter-label").textContent="CHAPTER 01 · COMPLETE";
+    $("line-count").textContent=String(previewChapter.lines.length).padStart(2,"0")+" / "+String(previewChapter.lines.length).padStart(2,"0");
+    $("story-progress").style.width="100%";
+    $("dialogue-hint").textContent="THE IMPOSSIBLE UPLOAD · CHAPTER COMPLETE · REPLAY TO EXPERIENCE IT AGAIN";
+    $("next-btn").disabled=false;$("next-mini").disabled=false;$("next-btn").textContent="REPLAY CHAPTER ↻";
+    $("preview-evidence-panel").classList.add("hidden");$("choice-list").classList.add("hidden");playSfx("success");
   }
   function startScenePreview(){
     stopVoice();
@@ -828,6 +856,8 @@
     startAudio();if(settings.music)startMusic();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
     $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
     $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
+    previewChapter.lines=previewChapter.commonLines.slice();previewChapter.choice={at:previewChapter.commonLines.length-1,prompt:window.IDOL_SCENE_PREVIEW.choice.prompt,options:window.IDOL_SCENE_PREVIEW.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))};
+    previewChapter.segments=previewChapter.commonSegments.slice();previewChapter.totalLines=previewChapter.lines.length;
     buildStage(previewChapter.set);arrangeCharacters(previewChapter.cast,"shila");
     $("scene-tag").textContent="SCENE 01 · THE IMPOSSIBLE UPLOAD";updateUI();playSfx("success");
   }
