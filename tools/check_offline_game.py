@@ -17,12 +17,14 @@ PIPER = GAME / "assets" / "piper-runtime"
 VENDOR = GAME / "assets" / "vendor"
 BUILD_SCRIPT = ROOT / "tools" / "build_web_runtime.mjs"
 SERVER_SCRIPT = ROOT / "tools" / "serve_demo.py"
+MESH_GUARD = GAME / "runtime" / "vrm-mesh-guard.js"
+MESH_GUARD_TEST = ROOT / "tools" / "test_vrm_mesh_guard.mjs"
 
 def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT):
+for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST):
     require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
@@ -31,6 +33,8 @@ runtime = RUNTIME.read_text(encoding="utf-8")
 css = CSS.read_text(encoding="utf-8")
 build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
 server_script = SERVER_SCRIPT.read_text(encoding="utf-8")
+mesh_guard = MESH_GUARD.read_text(encoding="utf-8")
+mesh_guard_test = MESH_GUARD_TEST.read_text(encoding="utf-8")
 
 require('src="./assets/vendor/game-runtime.js"' in html and 'type="module"' in html,
         "browser must load its committed local ES module bundle")
@@ -41,6 +45,16 @@ require('vrmManagers' in runtime and 'manager.update' in runtime,
         "VRM manager and spring-bone update are required")
 require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
         "Babylon.js must be the only canvas 3D engine")
+require('import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";' in runtime and
+        'typeof candidate.getTotalVertices !== "function"' in mesh_guard and
+        'typeof candidate.getBoundingInfo !== "function"' in mesh_guard and
+        'root.getHierarchyBoundingVectors(true, isRenderableVrmMesh)' in runtime and
+        'mesh => mesh.getTotalVertices() > 0' not in runtime,
+        "VRM bounds filters must guard TransformNode descendants before calling Mesh-only APIs")
+require('TransformNode' in mesh_guard_test and
+        'getHierarchyBoundingVectors(true' in mesh_guard_test and
+        'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
+        "Babylon TransformNode regression test is missing")
 require('getChildMeshes(false).filter(mesh => mesh.getTotalVertices() > 0)' in runtime and
         'VRM " + characterId + " loaded without any renderable geometry.' in runtime,
         "each VRM must contain real renderable 3D geometry, not only a GLB container/manager")
@@ -145,6 +159,7 @@ require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.
 print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
 print("PASS: five real CC0 VRM models are installed, geometry-checked, SHA-256 locked and staged for visibility.")
+print("PASS: every VRM hierarchy-bounds predicate uses a structural guard for TransformNode skeletons.")
 print("PASS: direct browser Piper ONNX, local model/config/card, all ONNX ESM/WASM files and absolute local asset URLs.")
 print("PASS: local Piper model generates a real audio blob before the Start button is enabled.")
 print("PASS: Piper Play/Pause/Stop/Replay UI and 151 local CC0 OGG sound effects.")

@@ -48,6 +48,8 @@ jobs:
           node --check game/game.js
           node --check game/runtime/main.js
           node --check tools/build_web_runtime.mjs
+      - name: Regression-test Babylon VRM bounds with TransformNode skeletons
+        run: node tools/test_vrm_mesh_guard.mjs
       - name: Save provisioned runtime and assets directly in demo source branch
         run: |
           git config user.name "github-actions[bot]"

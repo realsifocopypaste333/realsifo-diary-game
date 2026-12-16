@@ -2,6 +2,7 @@ import * as BABYLON from "@babylonjs/core";
 import "@babylonjs/loaders";
 import "babylon-vrm-loader";
 import { TtsSession } from "@realtimex/piper-tts-web";
+import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "idol-pinguin-demo-babylon-vrm-v2";
@@ -233,11 +234,11 @@ async function loadVrm(characterId, filename) {
 
   // A VRM is not considered ready merely because the GLB parsed. Require real
   // skinned/renderable geometry and a sane non-zero world-space bounding box.
-  const renderMeshes = root.getChildMeshes(false).filter(mesh => mesh.getTotalVertices() > 0);
+  const renderMeshes = root.getChildMeshes(false).filter(isRenderableVrmMesh);
   if (!renderMeshes.length) {
     throw new Error("VRM " + characterId + " loaded without any renderable geometry.");
   }
-  const bounds = root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+  const bounds = root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
   const height = bounds.max.y - bounds.min.y;
   if (!Number.isFinite(height) || height < 0.1 || height > 20) {
     throw new Error("VRM " + characterId + " has invalid world bounds (height " + height + ").");
@@ -247,7 +248,7 @@ async function loadVrm(characterId, filename) {
   root.scaling.scaleInPlace(scale);
   root.position.y += -(bounds.min.y - rootOriginY) * scale;
   root.computeWorldMatrix(true);
-  const fittedBounds = root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+  const fittedBounds = root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
   const fittedHeight = fittedBounds.max.y - fittedBounds.min.y;
   if (!Number.isFinite(fittedHeight) || fittedHeight < 1.4 || fittedHeight > 2.0) {
     throw new Error("VRM " + characterId + " could not be normalized to a visible avatar height.");
@@ -268,7 +269,7 @@ function frameCameraToCast(activeIds) {
   const bounds = activeIds
     .map(id => vrmActors.get(id))
     .filter(Boolean)
-    .map(item => item.root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0));
+    .map(item => item.root.getHierarchyBoundingVectors(true, isRenderableVrmMesh));
   if (!bounds.length) return;
 
   const minX = Math.min(...bounds.map(box => box.min.x));
@@ -303,7 +304,7 @@ function verifyVisibleCast(activeIds) {
     actor.root.computeWorldMatrix(true);
 
     const visibleMeshes = actor.meshes.filter(mesh =>
-      mesh.getTotalVertices() > 0 &&
+      isRenderableVrmMesh(mesh) &&
       mesh.isEnabled() &&
       mesh.isVisible &&
       (mesh.visibility ?? 1) > 0
@@ -312,7 +313,7 @@ function verifyVisibleCast(activeIds) {
       throw new Error("VRM " + id + " is loaded but has no enabled visible geometry.");
     }
 
-    const bounds = actor.root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+    const bounds = actor.root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
     const height = bounds.max.y - bounds.min.y;
     if (!Number.isFinite(height) || height < 1.2) {
       throw new Error("VRM " + id + " has no visible full-body bounds after placement.");
