@@ -187,8 +187,8 @@ def main() -> None:
         if not models:
             raise RuntimeError("No English Piper ONNX voice models were found in the pinned voice archive.")
         primary = next((m for m in models if "libritts_r" in m["id"].lower()), models[0])
-        if primary["speaker_count"] < 2:
-            raise RuntimeError("The selected English Piper model does not provide enough speakers for the preview dialogue cast.")
+        if primary["speaker_count"] < 5:
+            raise RuntimeError("The selected English Piper model does not provide five distinct speakers for Shila, Realsifo, Silvia, Handoko and the narrator.")
 
         vendor = args.output / "vendor"
         copy_required(phonemizer_js, vendor / "phonemize" / "piper_phonemize.js", "Piper eSpeak phonemizer JavaScript")
@@ -234,7 +234,10 @@ def main() -> None:
             "default_model": primary["id"],
             "default_speakers": {
                 "shila": primary["speakers"][0]["id"],
-                "narrator": primary["speakers"][1]["id"],
+                "realsifo": primary["speakers"][1]["id"],
+                "silvia": primary["speakers"][2]["id"],
+                "handoko": primary["speakers"][3]["id"],
+                "narrator": primary["speakers"][4]["id"],
             },
             "models": models,
             "runtime": {
@@ -258,7 +261,7 @@ def main() -> None:
             "- ONNX Runtime Web 1.31.1, MIT; license text under source-notices/onnxruntime-web/. Its JavaScript and WASM runtime are bundled locally.\n"
             "- Model cards, README and license materials from the existing voice archive are preserved under source-notices/piper-voices/. Follow the model-card and dataset attribution conditions.\n"
             "- Browser phonemization and VITS inference run locally. The only server required is the included loopback-only static server at 127.0.0.1; no internet or remote service is used. file:// is not supported for WASM/model loading.\n"
-            "- The local server sets COOP/COEP headers so the ONNX Runtime SIMD-threaded WASM artifact can run with WebAssembly SIMD and one inference thread.\n"
+            "- The local server sets COOP/COEP headers so the ONNX Runtime SIMD-threaded and JSEP WASM artifacts can run with WebAssembly SIMD and one inference thread. The complete JSEP worker and WASM pair is bundled because ONNX Runtime dynamically imports it during session initialization.\n"
             "- Generated speech PCM exists only transiently in browser memory for playback and mouth animation. It is never exported, saved, cached as a voice file, or committed.\n",
             encoding="utf-8",
         )
