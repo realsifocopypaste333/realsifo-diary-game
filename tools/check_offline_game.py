@@ -41,6 +41,22 @@ require('vrmManagers' in runtime and 'manager.update' in runtime,
         "VRM manager and spring-bone update are required")
 require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
         "Babylon.js must be the only canvas 3D engine")
+require('getChildMeshes(false).filter(mesh => mesh.getTotalVertices() > 0)' in runtime and
+        'VRM " + characterId + " loaded without any renderable geometry.' in runtime,
+        "each VRM must contain real renderable 3D geometry, not only a GLB container/manager")
+require('function frameCameraToCast(activeIds)' in runtime and
+        'camera.radius = Math.min(9.8, radius);' in runtime,
+        "the camera must automatically frame the loaded VRM cast at a visible size")
+require('function verifyVisibleCast(activeIds)' in runtime and
+        'mesh.setEnabled(true)' in runtime and
+        'window.__IDOL_VRM_DIAGNOSTICS__' in runtime,
+        "active VRM actors must pass visible-mesh checks and expose runtime diagnostics")
+require('id="avatar-stage-status"' in html and
+        '5 REAL VRM MODELS' in html,
+        "the live stage must display VRM actor loading/visibility status")
+require('.avatar-stage-status' in css and
+        'backdrop-filter:none' in css,
+        "the title overlay must not obscure the real 3D avatar preview")
 require('TtsSession.create' in runtime and 'session.predict(text)' in runtime,
         "direct browser Piper neural inference is not wired")
 startup = runtime[runtime.index("async function main()"):]
@@ -128,7 +144,7 @@ require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.
         "Three.js vendor files must be deleted")
 print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
-print("PASS: five real CC0 VRM models are installed and SHA-256 locked.")
+print("PASS: five real CC0 VRM models are installed, geometry-checked, SHA-256 locked and staged for visibility.")
 print("PASS: direct browser Piper ONNX, local model/config/card, all ONNX ESM/WASM files and absolute local asset URLs.")
 print("PASS: local Piper model generates a real audio blob before the Start button is enabled.")
 print("PASS: Piper Play/Pause/Stop/Replay UI and 151 local CC0 OGG sound effects.")

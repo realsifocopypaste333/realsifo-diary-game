@@ -228,29 +228,137 @@ async function loadVrm(characterId, filename) {
   const manager = managers[managers.length - 1];
   const root = manager.rootMesh;
   if (!root || typeof root.setEnabled !== "function") throw new Error("Loaded VRM has no valid root mesh: " + characterId);
-  root.setEnabled(false);
   root.rotationQuaternion = null;
-  const bounds = root.getHierarchyBoundingVectors(true);
-  const height = Math.max(0.01, bounds.max.y - bounds.min.y);
-  const scale = 1.7 / height;
-  root.scaling.scaleInPlace(scale);
-  root.position.y = -bounds.min.y * scale;
   root.rotation.y = Math.PI;
-  vrmActors.set(characterId, { root, manager, baseY: root.position.y, phase: vrmActors.size * 0.8 });
+
+  // A VRM is not considered ready merely because the GLB parsed. Require real
+  // skinned/renderable geometry and a sane non-zero world-space bounding box.
+  const renderMeshes = root.getChildMeshes(false).filter(mesh => mesh.getTotalVertices() > 0);
+  if (!renderMeshes.length) {
+    throw new Error("VRM " + characterId + " loaded without any renderable geometry.");
+  }
+  const bounds = root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+  const height = bounds.max.y - bounds.min.y;
+  if (!Number.isFinite(height) || height < 0.1 || height > 20) {
+    throw new Error("VRM " + characterId + " has invalid world bounds (height " + height + ").");
+  }
+  const rootOriginY = root.position.y;
+  const scale = 1.72 / height;
+  root.scaling.scaleInPlace(scale);
+  root.position.y += -(bounds.min.y - rootOriginY) * scale;
+  root.computeWorldMatrix(true);
+  const fittedBounds = root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+  const fittedHeight = fittedBounds.max.y - fittedBounds.min.y;
+  if (!Number.isFinite(fittedHeight) || fittedHeight < 1.4 || fittedHeight > 2.0) {
+    throw new Error("VRM " + characterId + " could not be normalized to a visible avatar height.");
+  }
+
+  vrmActors.set(characterId, {
+    root, manager, meshes: renderMeshes,
+    meshCount: renderMeshes.length,
+    vertexCount: renderMeshes.reduce((total, mesh) => total + mesh.getTotalVertices(), 0),
+    baseY: root.position.y,
+    phase: vrmActors.size * 0.8
+  });
+  root.setEnabled(false);
   vrmManagers.push(manager);
 }
+function frameCameraToCast(activeIds) {
+  if (!camera || !engine || !activeIds.length) return;
+  const bounds = activeIds
+    .map(id => vrmActors.get(id))
+    .filter(Boolean)
+    .map(item => item.root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0));
+  if (!bounds.length) return;
+
+  const minX = Math.min(...bounds.map(box => box.min.x));
+  const maxX = Math.max(...bounds.map(box => box.max.x));
+  const minY = Math.min(...bounds.map(box => box.min.y));
+  const maxY = Math.max(...bounds.map(box => box.max.y));
+  const minZ = Math.min(...bounds.map(box => box.min.z));
+  const maxZ = Math.max(...bounds.map(box => box.max.z));
+  const width = Math.max(0.1, maxX - minX);
+  const height = Math.max(0.1, maxY - minY);
+  const aspect = Math.max(0.65, engine.getAspectRatio(camera));
+  const verticalHalfFov = camera.fov / 2;
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);
+  const fitHeight = height * 1.22 / (2 * Math.tan(verticalHalfFov));
+  const fitWidth = width * 1.18 / (2 * Math.tan(horizontalHalfFov));
+  const radius = Math.max(5.25, fitHeight, fitWidth);
+
+  camera.setTarget(new BABYLON.Vector3(
+    (minX + maxX) / 2,
+    minY + height * 0.53,
+    (minZ + maxZ) / 2
+  ));
+  camera.radius = Math.min(9.8, radius);
+}
+
+function verifyVisibleCast(activeIds) {
+  const details = activeIds.map(id => {
+    const actor = vrmActors.get(id);
+    if (!actor) throw new Error("Active VRM actor is missing: " + id);
+    actor.root.setEnabled(true);
+    for (const mesh of actor.meshes) mesh.setEnabled(true);
+    actor.root.computeWorldMatrix(true);
+
+    const visibleMeshes = actor.meshes.filter(mesh =>
+      mesh.getTotalVertices() > 0 &&
+      mesh.isEnabled() &&
+      mesh.isVisible &&
+      (mesh.visibility ?? 1) > 0
+    );
+    if (!visibleMeshes.length) {
+      throw new Error("VRM " + id + " is loaded but has no enabled visible geometry.");
+    }
+
+    const bounds = actor.root.getHierarchyBoundingVectors(true, mesh => mesh.getTotalVertices() > 0);
+    const height = bounds.max.y - bounds.min.y;
+    if (!Number.isFinite(height) || height < 1.2) {
+      throw new Error("VRM " + id + " has no visible full-body bounds after placement.");
+    }
+    return {
+      id,
+      meshCount: visibleMeshes.length,
+      vertexCount: visibleMeshes.reduce((total, mesh) => total + mesh.getTotalVertices(), 0),
+      height: Number(height.toFixed(3))
+    };
+  });
+
+  window.__IDOL_VRM_DIAGNOSTICS__ = {
+    loadedActors: vrmActors.size,
+    activeActors: details,
+    babylonMeshes: scene.meshes.length,
+    timestamp: new Date().toISOString()
+  };
+  const status = $("avatar-stage-status");
+  if (status) {
+    status.textContent = details.length + " VRM CHARACTERS VISIBLE · " +
+      details.map(item => item.id.toUpperCase()).join(" / ");
+  }
+}
+
 function arrangeCast(characterIds) {
   const active = characterIds || [];
-  const spacing = active.length >= 5 ? 1.42 : active.length === 4 ? 1.62 : 2.0;
+  const aspect = engine ? engine.getAspectRatio(camera) : 2;
+  const spacing = aspect < 1.25 ? 0.9 : aspect < 1.8 ? 1.2 :
+    active.length >= 5 ? 1.42 : active.length === 4 ? 1.62 : 2.0;
+
   for (const [id, item] of vrmActors) {
     const index = active.indexOf(id);
     const visible = index >= 0;
-    item.root.setEnabled(visible);
-    if (visible) {
-      item.root.position.x = (index - (active.length - 1) / 2) * spacing;
-      item.root.position.z = index % 2 ? 0.18 : 0;
+    if (!visible) {
+      item.root.setEnabled(false);
+      continue;
     }
+    item.root.setEnabled(true);
+    item.root.position.x = (index - (active.length - 1) / 2) * spacing;
+    item.root.position.z = index % 2 ? 0.18 : 0;
+    for (const mesh of item.meshes) mesh.setEnabled(true);
+    item.root.computeWorldMatrix(true);
   }
+  frameCameraToCast(active);
+  verifyVisibleCast(active);
 }
 function setSceneForLine(index) {
   let chosen = 0;
@@ -275,10 +383,11 @@ function initBabylon() {
   scene.clearColor = new BABYLON.Color4(0.76, 0.85, 0.82, 1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.008;
-  camera = new BABYLON.ArcRotateCamera("story-camera", -Math.PI / 2, 1.18, 9.7,
-    new BABYLON.Vector3(0, 1.05, 0), scene);
-  camera.lowerRadiusLimit = 7;
-  camera.upperRadiusLimit = 13;
+  camera = new BABYLON.ArcRotateCamera("story-camera", -Math.PI / 2, 1.18, 5.8,
+    new BABYLON.Vector3(0, 0.92, 0), scene);
+  camera.fov = 0.74;
+  camera.lowerRadiusLimit = 4.6;
+  camera.upperRadiusLimit = 10.5;
   camera.wheelPrecision = 70;
   camera.panningSensibility = 0;
   camera.attachControl(canvas, true);
@@ -680,6 +789,7 @@ async function main() {
   } catch (error) {
     console.error("IDOL PINGUIN initialization failed:", error);
     $("load-error").classList.remove("hidden");
+    if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "VRM DISPLAY VALIDATION FAILED";
     $("load-error").textContent = "The game is locked until all five real VRM models load and local Piper neural speech passes its preflight. " + error.message +
       " Run asset provisioning and build. No primitive-character fallback is available.";
     $("start-btn").disabled = true;
