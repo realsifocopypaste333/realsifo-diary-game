@@ -67,17 +67,22 @@ try{
   const inventory=await page.evaluate(()=>({
     tts:!!window.IDOL_PIPER,
     models:window.IDOL_PIPER_CATALOG?.models?.map(m=>({id:m.id,speakers:m.speaker_count}))||[],
+    defaults:window.IDOL_PIPER_CATALOG?.default_speakers||{},
     sfx:window.IDOL_ASSET_INDEX?.audioFiles?.length||0
   }));
   assert.equal(inventory.tts,true,'The local Piper WASM TTS runtime must be loaded.');
   assert.ok(inventory.models.length>=1,'At least one real English Piper ONNX voice model must be bundled.');
-  assert.ok(inventory.models.some(model=>model.speakers>=2),'A multi-speaker model is needed for the preview cast.');
+  assert.ok(inventory.models.some(model=>model.speakers>=5),'A five-speaker model is required for the full Chapter 01 cast.');
+  assert.equal(Object.keys(inventory.defaults).length,5);
+  assert.equal(new Set(Object.values(inventory.defaults)).size,5,'Every named speaker must have a distinct local Piper speaker ID.');
   assert.equal(inventory.sfx,151,'All source-audited CC0 SFX must be bundled.');
   for(const file of [
     'assets/tts/piper-runtime.js',
     'assets/tts/vendor/ort/ort.wasm.min.js',
     'assets/tts/vendor/ort/ort-wasm-simd-threaded.wasm',
     'assets/tts/vendor/ort/ort-wasm-simd-threaded.mjs',
+    'assets/tts/vendor/ort/ort-wasm-simd-threaded.jsep.wasm',
+    'assets/tts/vendor/ort/ort-wasm-simd-threaded.jsep.mjs',
     'assets/tts/vendor/phonemize/piper_phonemize.js',
     'assets/tts/vendor/phonemize/piper_phonemize.wasm',
     'assets/tts/vendor/phonemize/piper_phonemize.data'
@@ -86,24 +91,16 @@ try{
     'Pre-recorded dialogue voice assets must not exist in the game.');
   const openingShot=path.join(screenshots,'preview-02-home-studio-live-piper.png');
   const evidenceShot=path.join(screenshots,'preview-02-live-piper-evidence.png');
+  const waitForVoice=async expected=>{
+    await page.waitForFunction(count=>{
+      const state=window.IDOL_GAME_AUDIO_STATE?.();
+      return state?.synthesisCount>=count&&state.hasPlayedEvent&&state.duration>0;
+    },expected,{timeout:120000});
+  };
+  const advanceAndWait=async expected=>{await page.locator('#next-btn').click();await waitForVoice(expected);};
 
   await page.locator('#scene-preview-btn').click();
-  try {
-    await page.waitForFunction(()=>{
-      const state=window.IDOL_GAME_AUDIO_STATE?.();
-      return state?.synthesisCount>=1&&state.hasPlayedEvent&&state.duration>0&&state.mouthFrames>0;
-    },null,{timeout:120000});
-  } catch (error) {
-    const diagnostic=await page.evaluate(()=>({
-      audio:window.IDOL_GAME_AUDIO_STATE?.(),
-      piper:window.IDOL_PIPER_DEBUG||null,
-      engineStatus:document.getElementById("tts-engine-status")?.textContent||"",
-      voiceStatus:document.getElementById("voice-status")?.textContent||""
-    }));
-    console.log("LIVE_PIPER_FIRST_LINE_DIAGNOSTIC",JSON.stringify(diagnostic));
-    console.log("LIVE_PIPER_BROWSER_ERRORS",JSON.stringify(errors));
-    throw new Error("Live Piper first-line synthesis failed: "+JSON.stringify(diagnostic)+"; "+error.message);
-  }
+  await waitForVoice(1);
   let audioState=await page.evaluate(()=>window.IDOL_GAME_AUDIO_STATE?.());
   assert.equal(audioState.lineId,'zt_ch01_sc01_l001');
   assert.equal(audioState.generatedPcmInMemory,true);
@@ -112,43 +109,50 @@ try{
   assert.ok(audioState.status.includes('LIVE PIPER'));
   await page.locator('#stage').screenshot({path:openingShot,animations:'disabled',timeout:30000});
 
-  // Synthesize every canonical story line from its text; no clip file is used.
-  let expectedCount=1;
-  for(let line=1;line<=5;line++){
-    await page.locator('#next-btn').click();
-    expectedCount++;
-    await page.waitForFunction(count=>{
-      const state=window.IDOL_GAME_AUDIO_STATE?.();
-      return state?.synthesisCount>=count&&state.hasPlayedEvent&&state.duration>0;
-    },expectedCount,{timeout:90000});
-  }
+  // Complete all 17 shared lines, including the timestamp evidence gate.
+  for(let expected=2;expected<=6;expected++)await advanceAndWait(expected);
   assert.match(await page.locator('#dialogue-text').textContent(),/post details show 00:20/i);
   assert.equal(await page.locator('#next-btn').isDisabled(),true,'Timestamp evidence must gate story progression.');
   assert.equal(await page.locator('#preview-evidence-panel').isVisible(),true);
   await page.locator('#stage').screenshot({path:evidenceShot,animations:'disabled',timeout:30000});
   await page.locator('#preview-record-times-btn').click();
   assert.equal(await page.locator('#next-btn').isDisabled(),false);
+  for(let expected=7;expected<=17;expected++)await advanceAndWait(expected);
+  assert.equal(await page.locator('#line-count').textContent(),'17 / 24');
 
-  for(let line=6;line<9;line++){
-    await page.locator('#next-btn').click();
-    expectedCount++;
-    await page.waitForFunction(count=>{
-      const state=window.IDOL_GAME_AUDIO_STATE?.();
-      return state?.synthesisCount>=count&&state.hasPlayedEvent&&state.duration>0;
-    },expectedCount,{timeout:90000});
-  }
+  // First branch: record observations, then synthesize every line to the chapter ending.
+  await page.locator('#next-btn').click();
+  assert.equal(await page.locator('#choice-list').isVisible(),true,'The first-response choice must appear after the group chat.');
+  assert.equal(await page.locator('#next-btn').isVisible(),false);
+  await page.locator('#choice-list button').nth(0).click();
+  await waitForVoice(18);
+  for(let expected=19;expected<=24;expected++)await advanceAndWait(expected);
+  await page.locator('#next-btn').click();
+  assert.match(await page.locator('#chapter-label').textContent(),/CHAPTER 01 · COMPLETE/);
+  assert.equal(await page.locator('#line-count').textContent(),'24 / 24');
+  assert.equal(await page.locator('#next-btn').textContent(),'REPLAY CHAPTER ↻');
+
+  // Replay the shared route and verify the alternate six-line supervisor ending.
+  await page.locator('#next-btn').click();
+  await waitForVoice(25);
+  for(let expected=26;expected<=30;expected++)await advanceAndWait(expected);
+  await page.locator('#preview-record-times-btn').click();
+  for(let expected=31;expected<=41;expected++)await advanceAndWait(expected);
+  await page.locator('#next-btn').click();
+  assert.equal(await page.locator('#choice-list').isVisible(),true);
+  await page.locator('#choice-list button').nth(1).click();
+  await waitForVoice(42);
+  for(let expected=43;expected<=47;expected++)await advanceAndWait(expected);
+  await page.locator('#next-btn').click();
+  assert.match(await page.locator('#chapter-label').textContent(),/CHAPTER 01 · COMPLETE/);
+  assert.equal(await page.locator('#line-count').textContent(),'23 / 23');
+
   audioState=await page.evaluate(()=>window.IDOL_GAME_AUDIO_STATE?.());
-  assert.equal(audioState.synthesisCount,9,'Every one of the nine scene lines must use live neural synthesis.');
+  assert.equal(audioState.synthesisCount,47,'Both complete story paths must synthesize every dialogue line from local text.');
   assert.equal(remote.length,0,'No external HTTP/HTTPS request is allowed.');
   assert.deepEqual(errors,[],'The offline game and actual Piper inference must produce no browser errors.');
   assert.ok((await fs.stat(openingShot)).size>5000);
   assert.ok((await fs.stat(evidenceShot)).size>5000);
-
-  await page.locator('#next-btn').click();
-  assert.match(await page.locator('#chapter-label').textContent(),/PREVIEW 02 · COMPLETE/);
-  await page.locator('#next-btn').click();
-  expectedCount++;
-  await page.waitForFunction(count=>window.IDOL_GAME_AUDIO_STATE?.().synthesisCount>=count,expectedCount,{timeout:90000});
   await page.locator('#preview-exit-btn').click();
   assert.equal(await page.locator('#start-screen').isVisible(),true);
 
@@ -159,7 +163,7 @@ try{
   await fs.mkdir(packageRoot,{recursive:true});
   await fs.writeFile(path.join(gameRoot,'PREVIEW-02-README.md'),await fs.readFile(path.join(repoRoot,'docs/GAME_PREVIEW_02_README.md'),'utf8'));
   await fs.writeFile(path.join(gameRoot,'START-HERE.txt'),
-    'OFFLINE LIVE PIPER TTS PREVIEW\nRun ./run-game.sh. This starts a loopback-only server and opens your default browser. No internet is used.\nDo not open index.html with file:// because WASM and ONNX loading requires the included local server.\n');
+    'OFFLINE LIVE PIPER TTS — COMPLETE CHAPTER 01\nRun ./run-game.sh. This starts a loopback-only server and opens your default browser. No internet is used.\nThe chapter contains all scenes, the evidence gate, both choices and both endings.\nDo not open index.html with file:// because browser WASM and ONNX model loading requires the included local server.\n');
   await fs.writeFile(path.join(gameRoot,'THIRD_PARTY_NOTICES.md'),
     '# Third-Party Notices — IDOL PINGUIN Preview 02\n\n' +
     'Three.js: MIT, see assets/vendor/THREE-LICENSE.txt.\n' +
@@ -176,10 +180,12 @@ try{
   assert.ok((await fs.stat(packageZip)).size>100000000,'Preview ZIP must contain authentic ONNX voices and the local WASM TTS engine.');
   const packed=await fs.readFile(packageZip);
   assert.ok(packed.includes(Buffer.from('piper_phonemize.data')));
+  assert.ok(packed.includes(Buffer.from('ort-wasm-simd-threaded.jsep.wasm')));
   assert.ok(packed.includes(Buffer.from('TTS-SOURCE-NOTICES.md')));
   assert.ok((await fs.stat(packageZip+'.sha256')).size>60);
   console.log('LIVE_PIPER_MAIN_GAME_PREVIEW_PASS',JSON.stringify({
-    sceneId:'zt_ch01_sc01_studio',synthesizedLines:9,models:inventory.models,sfx:inventory.sfx,
+    chapterId:'zt_ch01_impossible_upload',sharedLines:17,firstEndingLines:7,secondEndingLines:6,
+    synthesizedLines:47,models:inventory.models,speakers:inventory.defaults,sfx:inventory.sfx,
     loopbackServer:true,remoteRequests:remote.length,errors,screenshots:[openingShot,evidenceShot],archive:packageZip
   }));
 }finally{
