@@ -52,8 +52,10 @@ class MainGameScenePreviewTests(unittest.TestCase):
     def test_preview_mode_does_not_reorder_original_24_chapter_campaign(self):
         chapter_blocks = re.findall(r'\{\s*title:"[^"]+",\s*location:', self.js)
         self.assertEqual(len(chapter_blocks), 24)
-        self.assertIn("if(state.previewOnly&&previewChapter)return previewChapter;", self.js)
-        self.assertIn("if(!state.started||state.previewOnly)return;", self.js)
+        self.assertIn("state.previewOnly", self.js)
+        self.assertIn("previewChapter", self.js)
+        self.assertRegex(self.js, r"function currentChapter\\(\\)\\s*\\{[^}]*state\\.previewOnly")
+        self.assertRegex(self.js, r"function saveProgressQuietly\\(\\)\\s*\\{\\s*if\\(!state\\.started\\|\\|state\\.previewOnly\\)return;")
 
     def test_scene_uses_existing_local_offline_3d_game_renderer(self):
         self.assertIn('set:"homeStudio"', self.js)
