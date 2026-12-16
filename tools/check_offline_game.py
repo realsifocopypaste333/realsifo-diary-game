@@ -43,7 +43,7 @@ require("cdn.jsdelivr" not in html and "unpkg.com" not in html, "CDN references 
 require("@import" not in css and "fonts.googleapis.com" not in css, "stylesheet must not load remote fonts or styles")
 
 scene_count = len(re.findall(r'\{\s*title:"[^"]+",\s*location:', js))
-require(scene_count == 24, f"expected exactly 24 playable story chapters; found {scene_count}")
+require(scene_count == 1, f"demo must contain exactly one playable chapter; found {scene_count}")
 for character in ("shila", "realsifo", "silvia", "handoko", "penguin"):
     require(re.search(rf'\b{character}\s*:', js) is not None, f"canonical cast model missing: {character}")
 for image in ("debian", "terminal", "libreoffice", "krita", "gimp", "inkscape"):
@@ -54,7 +54,9 @@ for command in ("pwd", "ls -lah", "uname -srmo", "cat /etc/os-release", "df -h",
 require("SIMULATED OUTPUT" in js and "NO COMMAND IS RUN ON YOUR COMPUTER" in js, "terminal must clearly declare that output is simulated")
 require("fictional teaching data" in js and "illustrative" in js, "sample terminal output must be marked as illustrative")
 require("fetch(" not in js and "XMLHttpRequest" not in js and "WebSocket(" not in js, "runtime must not perform network requests")
-require("localStorage" in js and "saveProgressQuietly" in js, "local save support missing")
+require("localStorage" in js and "saveProgressQuietly" in js and "idol-penguin-demo-chapter-save-v1" in js, "versioned single-chapter local save support missing")
+require("trusted-support" in js and "sharing-plan" in js, "the two chapter choices are missing")
+require("THE OPEN CHECKLIST" in js and "THE QUIET WORKSHOP" in js, "both chapter endings are missing")
 require("AudioContext" in js and "startMusic" in js, "offline procedural music support missing")
 require("MeshToonMaterial" in js and "WebGLRenderer" in js, "3D renderer support missing")
 require("The English story" not in js, "unexpected untranslated build note in runtime")
@@ -64,7 +66,7 @@ require(page_markers == [str(i) for i in range(1, 25)], "English source must pre
 
 print("PASS: browser entry point references local runtime files only.")
 print("PASS: no remote CDN, font, image, style, audio, or fetch dependency in runtime.")
-print("PASS: all 24 English story chapters and five stable 3D cast identities are present.")
+print("PASS: exactly one playable English chapter and five stable 3D cast identities are present.")
 print("PASS: six authentic GNU/Linux screenshot mappings are present.")
 print("PASS: all 11 real command examples are present and the terminal is simulated/read-only.")
-print("PASS: local save, procedural offline music, and WebGL 3D renderer are wired.")
+print("PASS: versioned local save, two choices, two endings, procedural offline music, and WebGL 3D renderer are wired.")
