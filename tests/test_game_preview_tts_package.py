@@ -58,12 +58,13 @@ class LivePiperPreviewTests(unittest.TestCase):
         self.assertIn('mjs: ORT_BASE + "ort-wasm-simd-threaded.mjs"', self.runtime_js)
         self.assertNotIn("ort-wasm-simd-threaded.jsep", self.runtime_js)
 
-    def test_piper_phonemizer_receives_jsonl_via_stdin_and_returns_phoneme_ids(self):
-        self.assertIn("stdin: () =>", self.runtime_js)
-        self.assertIn('"--json_input"', self.runtime_js)
-        self.assertIn('JSON.stringify({ text })', self.runtime_js)
+    def test_piper_phonemizer_uses_supported_json_input_cli_and_returns_phoneme_ids(self):
+        self.assertIn('"--language", language', self.runtime_js)
+        self.assertIn('"--input", JSON.stringify([{ text: String(text).trim() }])', self.runtime_js)
+        self.assertIn('"--espeak_data", "/espeak-ng-data"', self.runtime_js)
         self.assertIn("record.phoneme_ids", self.runtime_js)
-        self.assertNotIn('"--input"', self.runtime_js)
+        self.assertNotIn("stdin: () =>", self.runtime_js)
+        self.assertNotIn('"--json_input"', self.runtime_js)
 
     def test_runtime_synthesizes_text_and_does_not_bundle_prerecorded_dialogue(self):
         self.assertTrue(self.catalog["runtime_synthesis"])
