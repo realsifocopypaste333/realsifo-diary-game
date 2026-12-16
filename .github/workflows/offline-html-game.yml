@@ -1,8 +1,8 @@
-name: Build and Release Offline IDOL PINGUIN HTML Game
+name: Build One-Chapter Offline IDOL PINGUIN Demo
 
 on:
   push:
-    branches: [master]
+    branches: [master, demo-sifo-diary-game]
     paths:
       - "game/**"
       - "tools/build_offline_game.py"
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   build-test-package:
-    name: Build, test, and package the offline browser game
+    name: Build, test, and package Chapter 01 only
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -74,7 +74,7 @@ jobs:
       - name: Upload tested ZIP as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: idol-penguin-offline-html-${{ github.sha }}
+          name: idol-penguin-chapter-01-${{ github.sha }}
           path: |
             dist/IDOL-PINGUIN-OFFLINE.zip
             dist/IDOL-PINGUIN-OFFLINE.zip.sha256
