@@ -8,22 +8,26 @@ The primary in-game script is [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_S
 
  > **Demo scope:** exactly **one playable chapter**. It contains four cinematic scene transitions, five consistent character identities, two meaningful player choices, two alternate endings, dialogue history, local save/continue, settings, procedural offline music, 151 local Kenney CC0 sound effects, and six credited GNU/Linux reference images. It is a focused demo, not a 24-chapter game. It is **not yet a finished or production-ready commercial game**. Full imported character rigs, English voice playback/lip-sync, extensive human QA, and device performance reviews remain future production gates.
 
-## Build the one-chapter offline demo
+## Clone and test this branch locally
 
-Pushes to `demo-sifo-diary-game` run the offline build and validation workflow. The ZIP is published as a GitHub Actions artifact for 30 days; preview builds do not create GitHub Releases.
+This demo lives entirely in the `demo-sifo-diary-game` branch. There are **no GitHub Releases, ZIP uploads, or Actions Artifacts** for this branch. Clone the branch and run the files in place:
 
-Open the [Actions page](https://github.com/realsifocopypaste333/realsifo-diary-game/actions/workflows/offline-html-game.yml) and download the latest successful `idol-penguin-chapter-01` artifact.
+```bash
+git clone --single-branch --branch demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
+cd realsifo-diary-game
 
-After downloading:
+# Run the static checks
+python3 tools/check_project_content.py
+python3 tools/check_offline_game.py
+node --check game/game.js
 
-1. Extract the ZIP into a folder.
-2. Open **index.html** directly in Firefox.
-3. Keep the extracted folder intact. The CSS, JavaScript, Three.js library, sound effects, and screenshots are local support files.
-4. Press Enter or Right Arrow to advance. Use AUTO for timed reading. The top controls provide history, local save, settings, and credits.
+# Start a loopback-only local server
+python3 -m http.server 8000 --bind 127.0.0.1 --directory game
+```
 
-No installer, build system, local server, external API, or online font is needed to play the packaged edition. WebGL must be available in the browser for the 3D stage. If browser storage is unavailable for local files, the story remains playable but progress may last only for the current session.
+Open http://127.0.0.1:8000 in Firefox or Chromium. Press Ctrl+C in the terminal to stop the server.
 
-The output is one ZIP with a click-to-open HTML entry point and its complete offline support folder. It is intentionally not a single enormous HTML file with hundreds of megabytes of base64 data.
+Three.js r160 and its MIT license are committed under `game/assets/vendor/`; the local audio index is also committed. The chapter's music and interface tones use the built-in Web Audio implementation. The branch contains the playable source and supporting files directly, so no release download, build archive, external CDN, or network service is needed at runtime.
 
 ## What the browser game includes
 
@@ -132,17 +136,15 @@ CC BY 4.0 permits commercial reuse and adaptation with attribution, a license li
 
 Full acceptance criteria are in [docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md](docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md).
 
-## Build and test
+## Local development checks
 
-The offline package is produced by GitHub Actions using:
+The game is maintained and tested directly in this branch. Run the checks from the repository root:
 
-- `tools/build_linux_reference_images.py` — retrieves the original GNU/Linux screenshots and writes exact image-license records.
-- `tools/build_cc0_audio_pack.py` — retrieves the pinned Kenney CC0 sound library, checks all 151 OGG files, and writes per-file hashes.
-- `tools/build_offline_game.py` — vendors Three.js r160, assembles local images/audio, generates license notices and hashes, checks JavaScript syntax, and creates `dist/IDOL-PINGUIN-OFFLINE.zip`.
-- `tools/check_offline_game.py` — regression checks for offline references, chapters, 3D runtime, terminal safety, and story continuity.
-- `.github/workflows/offline-html-game.yml` — builds and validates the one-chapter ZIP, then uploads it as a 30-day Actions artifact; it does not publish a Release.
+- `python3 tools/check_project_content.py` — validates the preserved Indonesian and English source stories, license records, production notes, and source builders.
+- `python3 tools/check_offline_game.py` — checks that there is exactly one playable chapter, all five character identities exist, the two choices and both endings are present, the training terminal is simulated, and the game has no runtime network requests.
+- `node --check game/game.js` — checks the browser runtime's JavaScript syntax.
 
-No third-party JavaScript, images, CSS, fonts, or sound are loaded at play time.
+The Three.js r160 runtime is vendored locally in `game/assets/vendor/three.min.js`, with its MIT license beside it. No GitHub Release, ZIP packaging workflow, Actions artifact, CDN, or external game service is part of this demo branch.
 
 ## Repository map
 
