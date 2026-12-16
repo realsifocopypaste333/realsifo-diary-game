@@ -79,7 +79,9 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertIn("if(!state.started||state.previewOnly)return;", self.js)
 
     def test_scene_uses_existing_local_offline_3d_game_renderer(self):
-        self.assertIn('set:"homeStudio"', self.js)
+        self.assertEqual(self.payload["set"], "homeStudio")
+        self.assertIn('homeStudio:0x4a3d3c', self.js)
+        self.assertIn('homeStudio:0x273b55', self.js)
         self.assertIn('name==="homeStudio"', self.js)
         self.assertIn('src="./assets/vendor/three.min.js"', self.html)
         self.assertNotRegex(self.html, r'<script[^>]+src="https?://')
