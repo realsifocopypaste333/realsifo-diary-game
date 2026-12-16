@@ -31,6 +31,8 @@ on:
       - "tests/test_game_scene_preview.py"
       - "tests/test_game_preview_tts_package.py"
       - "tests/test_tts_license_fallback.py"
+      - "tests/test_ci_pulse_startup.py"
+      - "tools/start_ci_pulse.sh"
       - "tests/test_real_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
@@ -160,19 +162,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dri libegl1 libglx-mesa0 mesa-utils xvfb xauth pulseaudio
       - name: Start a local virtual audio output for offline Firefox playback tests
-        run: |
-          set -euo pipefail
-          export XDG_RUNTIME_DIR="${RUNNER_TEMP}/xdg-runtime"
-          export PULSE_SERVER="unix:${XDG_RUNTIME_DIR}/pulse/native"
-          mkdir -p "$XDG_RUNTIME_DIR"
-          chmod 700 "$XDG_RUNTIME_DIR"
-          pulseaudio --start --exit-idle-time=-1
-          pactl info
-          pactl load-module module-null-sink sink_name=preview_sink
-          pactl set-default-sink preview_sink
-          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
-          echo "PULSE_SERVER=$PULSE_SERVER" >> "$GITHUB_ENV"
-          pactl info
+        run: bash tools/start_ci_pulse.sh
+
       - name: Install Firefox for local-server offline validation
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
