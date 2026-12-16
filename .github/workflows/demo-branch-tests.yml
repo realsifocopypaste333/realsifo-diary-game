@@ -1,0 +1,41 @@
+name: Demo Branch Source Tests
+
+on:
+  push:
+    branches: [demo-sifo-diary-game]
+  pull_request:
+    branches: [demo-sifo-diary-game]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-demo-source:
+    name: Validate the one-chapter demo source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the demo branch
+        uses: actions/checkout@v4
+        with:
+          ref: demo-sifo-diary-game
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate preserved source and license records
+        run: python tools/check_project_content.py
+      - name: Validate exactly one playable chapter
+        run: python tools/check_offline_game.py
+      - name: Check game JavaScript syntax
+        run: node --check game/game.js
+      - name: Confirm the local Three.js runtime is present
+        run: |
+          test -s game/assets/vendor/three.min.js
+          test -s game/assets/vendor/THREE-LICENSE.txt
+          test -s game/assets/audio/asset-index.js
