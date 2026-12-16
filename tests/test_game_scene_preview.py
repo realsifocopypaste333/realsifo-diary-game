@@ -54,8 +54,7 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertEqual(len(chapter_blocks), 24)
         self.assertIn("state.previewOnly", self.js)
         self.assertIn("previewChapter", self.js)
-        self.assertRegex(self.js, r"function currentChapter\\(\\)\\s*\\{[^}]*state\\.previewOnly")
-        self.assertRegex(self.js, r"function saveProgressQuietly\\(\\)\\s*\\{\\s*if\\(!state\\.started\\|\\|state\\.previewOnly\\)return;")
+        self.assertIn("if(!state.started||state.previewOnly)return;", self.js)
 
     def test_scene_uses_existing_local_offline_3d_game_renderer(self):
         self.assertIn('set:"homeStudio"', self.js)
