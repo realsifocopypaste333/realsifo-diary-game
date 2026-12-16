@@ -1,16 +1,18 @@
-# IDOL PINGUIN — Offline 3D Anime Visual Novel
+# IDOL PINGUIN — Chapter 01 Offline 3D Anime Visual Novel Demo
 
-**A story-driven 3D anime visual novel about friendship, digital privacy, GNU/Linux, Free Software, and creative freedom.**
+**A complete one-chapter 3D anime visual novel about friendship, digital privacy, and choosing how to protect one another.**
 
-IDOL PINGUIN follows Shila and her friends at Komputek School. A suspicious sign-in notification and an unexpected photo leak make Shila question how much of her digital life is exposed. With Realsifo, Silvia, and Handoko beside her, she learns how to secure accounts, understand devices and networks, explore GNU/Linux and free software, and turn a difficult experience into a community campaign led by the Idol Penguin mascot.
+Chapter 01, **The Message at 08:13**, follows Shila through one unsettling morning at Komputek School. A blocked sign-in alert and a strange message make her question how much of her digital life is exposed. With Realsifo, Silvia, and Handoko beside her, she preserves evidence, checks official account settings, removes public location clues, and chooses how to share practical safety advice. The chapter reaches a complete emotional ending; the wider 24-page source story is preserved, but its other pages are not playable chapters in this demo.
 
 The primary in-game script is [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md); the preserved Indonesian source is [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md). The browser edition is designed to be opened directly from a local folder in Firefox or another modern desktop browser. It does not need a web server, a CDN, an account, or an internet connection after the ZIP has been built and extracted.
 
-> **Project status:** the 24-chapter English story and a playable browser-based 3D visual-novel runtime are now in the repository. The runtime uses locally bundled Three.js and original, consistent procedural 3D character meshes and scene geometry. The offline ZIP build and release workflow are being validated. This is a substantial playable vertical slice, **not yet a finished or production-ready commercial game**: full imported character rigs, custom high-detail model art, facial performance capture, English voice playback/lip-sync, extensive human QA, and final device performance reviews remain future production gates.
+ > **Demo scope:** exactly **one playable chapter**. It contains four cinematic scene transitions, five consistent character identities, two meaningful player choices, two alternate endings, dialogue history, local save/continue, settings, procedural offline music, 151 local Kenney CC0 sound effects, and six credited GNU/Linux reference images. It is a focused demo, not a 24-chapter game or a production-ready commercial release. Full imported character rigs, English voice playback/lip-sync, extensive human QA, and device performance reviews remain future production gates.
 
-## Play the offline browser edition
+## Build the one-chapter offline demo
 
-**Stable preview release:** [IDOL PINGUIN Offline ZIP](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/download/idol-penguin-offline-preview-v1/IDOL-PINGUIN-OFFLINE.zip)
+Pushes to `demo-sifo-diary-game` run the offline build and validation workflow. The ZIP is published as a GitHub Actions artifact for 30 days; preview builds do not create GitHub Releases.
+
+Open the [Actions page](https://github.com/realsifocopypaste333/realsifo-diary-game/actions/workflows/offline-html-game.yml) and download the latest successful `idol-penguin-chapter-01` artifact.
 
 After downloading:
 
@@ -25,12 +27,12 @@ The output is one ZIP with a click-to-open HTML entry point and its complete off
 
 ## What the browser game includes
 
-- 24 English story chapters adapted from the repository's complete 24-page story.
+- Exactly one playable English chapter, **The Message at 08:13**, with four scene transitions, two meaningful choices, and two alternate endings. The original 24-page source script remains preserved in `story/` but is not a playable multi-chapter campaign in this demo.
 - A real WebGL 3D stage rendered with a pinned local Three.js r160 build (MIT); the game does not load Three.js from a CDN.
 - Five consistent, project-created character identities: Shila, Realsifo, Silvia, Handoko, and a distinct penguin mascot.
 - Reusable 3D locations: school courtyard, classroom, computer lab, home, creative workshop, recording studio, auditorium, community booth, and rooftop.
 - Cinematic camera framing, stylized toon materials, lighting, simple idle/blink/pose animation, and scene transitions.
-- Player choices, dialogue backlog, chapter progress, local save/continue, auto-read, skip, settings, and an in-game credits screen.
+- Two consequential choices, branch-specific endings, dialogue backlog, single-chapter progress, versioned local save/continue, auto-read, skip, settings, and an in-game credits screen.
 - Offline procedural background music made with Web Audio API, plus a curated local set of 151 Kenney CC0 UI/interface sound effects.
 - Six authentic archival GNU/Linux and Free Software screenshots downloaded from their original Wikimedia Commons sources, with a per-image creator/license/credit/hash manifest.
 - A safe, read-only GNU/Linux training terminal. It displays clearly labelled illustrative sample output and never executes commands on the player's computer.
@@ -117,7 +119,7 @@ CC BY 4.0 permits commercial reuse and adaptation with attribution, a license li
 
 ## Ten-stage production plan
 
-1. **Story and English localization:** preserve all 24 pages, polish natural dialogue, terminology, player choices, and accessibility.
+1. **One-chapter demo story:** complete and polish Chapter 01 while preserving the 24-page source script separately; do not expose additional playable chapters in this demo.
 2. **Canonical character identity:** approve model sheets, stable face/hair/uniform/palette/rig, voice identity, and immutable hashes.
 3. **Licensed asset acquisition:** curate only relevant images, 3D assets, audio, fonts, UI, and SFX with source and license evidence.
 4. **3D locations:** assemble the school gate, courtyard, classroom, computer lab, home, workshop, studio, auditorium, FOSS booth, and rooftop.
@@ -138,7 +140,7 @@ The offline package is produced by GitHub Actions using:
 - `tools/build_cc0_audio_pack.py` — retrieves the pinned Kenney CC0 sound library, checks all 151 OGG files, and writes per-file hashes.
 - `tools/build_offline_game.py` — vendors Three.js r160, assembles local images/audio, generates license notices and hashes, checks JavaScript syntax, and creates `dist/IDOL-PINGUIN-OFFLINE.zip`.
 - `tools/check_offline_game.py` — regression checks for offline references, chapters, 3D runtime, terminal safety, and story continuity.
-- `.github/workflows/offline-html-game.yml` — builds, tests, and publishes the offline preview ZIP.
+- `.github/workflows/offline-html-game.yml` — builds and validates the one-chapter ZIP, then uploads it as a 30-day Actions artifact; it does not publish a Release.
 
 No third-party JavaScript, images, CSS, fonts, or sound are loaded at play time.
 
