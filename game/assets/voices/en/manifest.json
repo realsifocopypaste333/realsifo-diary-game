@@ -1,0 +1,25 @@
+{
+  "model_id": "en_US-libritts_r-medium",
+  "engine": "Piper neural TTS",
+  "runtime": "@realtimex/piper-tts-web 1.1.1 + onnxruntime-web 1.22.0",
+  "language": "English (United States)",
+  "speakers": 904,
+  "files": {
+    "en_US-libritts_r-medium.onnx": {
+      "sha256": "10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195",
+      "bytes": 78580914,
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx"
+    },
+    "en_US-libritts_r-medium.onnx.json": {
+      "sha256": "b471dc60d2d8335e819c393d196d6fbf792817f40051257b269878505bc9afb3",
+      "bytes": 20123,
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx.json"
+    },
+    "en_US-libritts_r-medium.MODEL_CARD": {
+      "sha256": "0ccde6927e5bb4d743f4ea39618a9387ba18cca3351220a8a9cfdbc68b30fcb9",
+      "bytes": 279,
+      "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/libritts_r/medium/MODEL_CARD"
+    }
+  },
+  "license": "MIT, subject to included LibriTTS-R model card and dataset attribution terms"
+}
