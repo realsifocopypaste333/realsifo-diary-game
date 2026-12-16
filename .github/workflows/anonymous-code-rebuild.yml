@@ -24,6 +24,7 @@ on:
       - "tools/build_vtuber_preview.py"
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
+      - "tests/test_game_scene_preview.py"
       - "tests/test_real_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
@@ -49,6 +50,7 @@ on:
       - "tools/acquire_vtuber_candidates.py"
       - "tools/build_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
+      - "tests/test_game_scene_preview.py"
       - "tests/test_rebuild_release_workflow_safety.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   workflow_dispatch:
