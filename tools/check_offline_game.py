@@ -55,7 +55,7 @@ require('TransformNode' in mesh_guard_test and
         'getHierarchyBoundingVectors(true' in mesh_guard_test and
         'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
         "Babylon TransformNode regression test is missing")
-require('getChildMeshes(false).filter(mesh => mesh.getTotalVertices() > 0)' in runtime and
+require('getChildMeshes(false).filter(isRenderableVrmMesh)' in runtime and
         'VRM " + characterId + " loaded without any renderable geometry.' in runtime,
         "each VRM must contain real renderable 3D geometry, not only a GLB container/manager")
 require('function frameCameraToCast(activeIds)' in runtime and
