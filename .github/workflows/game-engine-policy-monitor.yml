@@ -1,0 +1,76 @@
+name: Canonical Game Engine Policy Monitor
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "game/**"
+      - "assets/CHARACTER_MODEL_LOCKS.json"
+      - "assets/VOICE_ASSIGNMENTS.json"
+      - "assets/voices/**"
+      - "package.json"
+      - "package-lock.json"
+      - "server/**"
+      - "tools/build_babylon_game.mjs"
+      - "tools/check_engine_policy.py"
+      - "docs/ENGINE_AVATAR_TTS_RULES.md"
+      - ".github/workflows/game-engine-policy-monitor.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "game/**"
+      - "assets/CHARACTER_MODEL_LOCKS.json"
+      - "assets/VOICE_ASSIGNMENTS.json"
+      - "assets/voices/**"
+      - "package.json"
+      - "package-lock.json"
+      - "server/**"
+      - "tools/build_babylon_game.mjs"
+      - "tools/check_engine_policy.py"
+      - "docs/ENGINE_AVATAR_TTS_RULES.md"
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canonical-game-engine-policy
+  cancel-in-progress: false
+
+jobs:
+  enforce-babylon-vrm-piper:
+    name: Enforce Babylon.js, real VRM models, and offline Piper speech
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out canonical master branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enforce engine, avatar, and TTS policy
+        run: python tools/check_engine_policy.py
+      - name: Check JavaScript syntax
+        if: success()
+        run: node --check game/game.js
+      - name: Summarize monitor scope
+        if: always()
+        run: |
+          {
+            echo "## Canonical game policy"
+            echo "- Branch: master"
+            echo "- Required renderer: Babylon.js only"
+            echo "- Character source: reviewed local VRM files"
+            echo "- Dialogue voice: local Piper neural TTS"
+            echo "- Three.js and procedural placeholder characters: forbidden"
+            echo "- Output: source checks only; no release or artifact upload"
+          } >> "$GITHUB_STEP_SUMMARY"
