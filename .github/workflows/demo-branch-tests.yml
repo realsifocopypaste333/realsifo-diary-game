@@ -47,8 +47,10 @@ jobs:
         run: |
           node --check game/game.js
           node --check game/runtime/main.js
+          node --check game/runtime/vrm-mesh-guard.js
+          node --check tools/test_vrm_mesh_guard.mjs
           node --check tools/build_web_runtime.mjs
-      - name: Regression-test Babylon VRM bounds with TransformNode skeletons
+      - name: Regression-test Babylon VRM bounds and empty GLB root sentinels
         run: node tools/test_vrm_mesh_guard.mjs
       - name: Save provisioned runtime and assets directly in demo source branch
         run: |

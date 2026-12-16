@@ -1,43 +1,65 @@
 import assert from "node:assert/strict";
-import { MeshBuilder, NullEngine, Scene, TransformNode } from "@babylonjs/core";
-import { isRenderableVrmMesh } from "../game/runtime/vrm-mesh-guard.js";
+import {
+  BoundingInfo, Mesh, MeshBuilder, NullEngine, Scene, TransformNode, Vector3
+} from "@babylonjs/core";
+import {
+  isRenderableVrmMesh,
+  measureRenderableVrmBounds
+} from "../game/runtime/vrm-mesh-guard.js";
 
 const engine = new NullEngine({ renderWidth: 64, renderHeight: 64, textureSize: 64 });
 const scene = new Scene(engine);
 
 try {
-  const root = new TransformNode("vrm-root", scene);
+  // Reproduce the empty glTF "__root__" sentinel bounds behind the 6.479e38
+  // height report. The root is a Mesh instance but has no vertex geometry.
+  const root = new Mesh("__root__", scene);
+  root.setBoundingInfo(new BoundingInfo(
+    new Vector3(-3.2398628e38, -3.2398628e38, -3.2398628e38),
+    new Vector3( 3.2398628e38,  3.2398628e38,  3.2398628e38)
+  ));
+
   const skeletonNode = new TransformNode("vrm-skeleton-bone", scene);
   skeletonNode.parent = root;
 
-  // A simple geometry probe, not a character. The regression is about Babylon's
-  // hierarchy traversal calling its predicate on TransformNode descendants.
-  const geometry = MeshBuilder.CreateBox("vrm-geometry-probe", { size: 1 }, scene);
+  const geometry = MeshBuilder.CreateBox("vrm-real-geometry-probe", { size: 1 }, scene);
   geometry.parent = skeletonNode;
   geometry.position.y = 1;
 
-  const visited = [];
-  const bounds = root.getHierarchyBoundingVectors(true, candidate => {
-    visited.push(candidate);
-    return isRenderableVrmMesh(candidate);
-  });
+  root.computeWorldMatrix(true);
+  const measured = measureRenderableVrmBounds(root);
+  const height = measured.bounds.max.y - measured.bounds.min.y;
 
-  assert.ok(visited.includes(skeletonNode), "test must visit a TransformNode descendant");
+  assert.equal(root.getTotalVertices(), 0, "GLB container must remain an empty root");
+  assert.ok(root.getBoundingInfo().boundingBox.maximumWorld.x > 1e38,
+    "test fixture must contain the reported huge root sentinel");
   assert.equal(isRenderableVrmMesh(skeletonNode), false,
-    "TransformNode must be rejected before any Mesh-only method call");
+    "TransformNode skeleton must be rejected before Mesh-only APIs");
   assert.equal(isRenderableVrmMesh(geometry), true,
-    "renderable Babylon Mesh must pass the guard");
-  assert.ok(Number.isFinite(bounds.min.y) && Number.isFinite(bounds.max.y));
-  assert.ok(bounds.max.y > bounds.min.y,
-    "guarded hierarchy bounds must still include the real mesh geometry");
+    "real Babylon Mesh geometry must pass the structural guard");
+  assert.equal(measured.meshCount, 1,
+    "only real child geometry should contribute to VRM bounds");
+  assert.equal(measured.vertexCount, geometry.getTotalVertices());
+  assert.ok(Number.isFinite(height) && height > 0.9 && height < 1.1,
+    "height must be measured from real geometry, not the GLB root sentinel");
+  assert.ok(height < 10,
+    "measured height must not inherit the +/-3.2e38 root container box");
 
   const malformed = { getBoundingInfo() { return {}; } };
   assert.equal(isRenderableVrmMesh(malformed), false,
     "partial mesh-like objects must be rejected safely");
 
-  console.log("PASS: TransformNode skeleton descendants are safely rejected by the VRM mesh guard.");
-  console.log("PASS: real Babylon Mesh geometry still contributes to hierarchy bounds.");
-  console.log("PASS: malformed mesh-like objects do not throw.");
+  const emptyRoot = new Mesh("empty-vrm-root", scene);
+  assert.throws(
+    () => measureRenderableVrmBounds(emptyRoot),
+    /no usable finite world bounds from renderable geometry meshes/i,
+    "empty VRM roots must fail clearly instead of returning enormous bounds"
+  );
+
+  console.log("PASS: TransformNode skeleton descendants are safely rejected.");
+  console.log("PASS: +/-3.239e38 empty GLB root sentinel is excluded from avatar bounds.");
+  console.log("PASS: real Babylon Mesh geometry produces a finite 1-unit bounds height.");
+  console.log("PASS: empty/malformed VRM geometry fails safely without a primitive fallback.");
 } finally {
   scene.dispose();
   engine.dispose();

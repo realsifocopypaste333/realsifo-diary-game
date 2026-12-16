@@ -232,32 +232,32 @@ async function loadVrm(characterId, filename) {
   root.rotationQuaternion = null;
   root.rotation.y = Math.PI;
 
-  // A VRM is not considered ready merely because the GLB parsed. Require real
-  // skinned/renderable geometry and a sane non-zero world-space bounding box.
-  const renderMeshes = root.getChildMeshes(false).filter(isRenderableVrmMesh);
-  if (!renderMeshes.length) {
-    throw new Error("VRM " + characterId + " loaded without any renderable geometry.");
-  }
-  const bounds = root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
+  // Measure actual geometry meshes individually; ignore empty GLB root bounds.
+  const measured = measureRenderableVrmBounds(root);
+  const bounds = measured.bounds;
   const height = bounds.max.y - bounds.min.y;
   if (!Number.isFinite(height) || height < 0.1 || height > 20) {
-    throw new Error("VRM " + characterId + " has invalid world bounds (height " + height + ").");
+    throw new Error("VRM " + characterId + " has invalid geometry bounds (height " + height +
+      "; render meshes " + measured.meshCount + "; ignored invalid bounds " + measured.ignoredBoundsCount + ").");
   }
+
   const rootOriginY = root.position.y;
   const scale = 1.72 / height;
   root.scaling.scaleInPlace(scale);
-  root.position.y += -(bounds.min.y - rootOriginY) * scale;
+  root.position.y = -(bounds.min.y - rootOriginY) * scale;
   root.computeWorldMatrix(true);
-  const fittedBounds = root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
-  const fittedHeight = fittedBounds.max.y - fittedBounds.min.y;
+
+  const fitted = measureRenderableVrmBounds(root);
+  const fittedHeight = fitted.bounds.max.y - fitted.bounds.min.y;
   if (!Number.isFinite(fittedHeight) || fittedHeight < 1.4 || fittedHeight > 2.0) {
-    throw new Error("VRM " + characterId + " could not be normalized to a visible avatar height.");
+    throw new Error("VRM " + characterId + " could not be normalized using actual geometry meshes (height " +
+      fittedHeight + "; render meshes " + fitted.meshCount + ").");
   }
 
   vrmActors.set(characterId, {
-    root, manager, meshes: renderMeshes,
-    meshCount: renderMeshes.length,
-    vertexCount: renderMeshes.reduce((total, mesh) => total + mesh.getTotalVertices(), 0),
+    root, manager, meshes: fitted.meshes,
+    meshCount: fitted.meshCount,
+    vertexCount: fitted.vertexCount,
     baseY: root.position.y,
     phase: vrmActors.size * 0.8
   });
@@ -269,7 +269,10 @@ function frameCameraToCast(activeIds) {
   const bounds = activeIds
     .map(id => vrmActors.get(id))
     .filter(Boolean)
-    .map(item => item.root.getHierarchyBoundingVectors(true, isRenderableVrmMesh));
+    .map(item => {
+      item.root.computeWorldMatrix(true);
+      return measureRenderableVrmBounds(item.root).bounds;
+    });
   if (!bounds.length) return;
 
   const minX = Math.min(...bounds.map(box => box.min.x));
@@ -313,16 +316,17 @@ function verifyVisibleCast(activeIds) {
       throw new Error("VRM " + id + " is loaded but has no enabled visible geometry.");
     }
 
-    const bounds = actor.root.getHierarchyBoundingVectors(true, isRenderableVrmMesh);
-    const height = bounds.max.y - bounds.min.y;
-    if (!Number.isFinite(height) || height < 1.2) {
-      throw new Error("VRM " + id + " has no visible full-body bounds after placement.");
+    const measured = measureRenderableVrmBounds(actor.root);
+    const height = measured.bounds.max.y - measured.bounds.min.y;
+    if (!Number.isFinite(height) || height < 1.2 || height > 2.1) {
+      throw new Error("VRM " + id + " has invalid visible geometry bounds after placement (height " + height + ").");
     }
     return {
       id,
       meshCount: visibleMeshes.length,
       vertexCount: visibleMeshes.reduce((total, mesh) => total + mesh.getTotalVertices(), 0),
-      height: Number(height.toFixed(3))
+      height: Number(height.toFixed(3)),
+      ignoredInvalidBounds: measured.ignoredBoundsCount
     };
   });
 

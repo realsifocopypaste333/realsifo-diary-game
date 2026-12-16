@@ -87,9 +87,37 @@ def validate_vrm(data: bytes, name: str) -> dict:
     required = doc.get("extensionsRequired", [])
     if "VRM" not in used and "VRM" not in required and "VRM" not in doc.get("extensions", {}):
         raise RuntimeError(name + " has no VRM extension")
+
+    # Verify referenced vertex geometry at provisioning time, not just a GLB
+    # header or VRM extension. Empty containers must never masquerade as avatars.
+    accessors = doc.get("accessors", [])
+    meshes = doc.get("meshes", [])
+    used_mesh_indices = {
+        node.get("mesh") for node in doc.get("nodes", [])
+        if isinstance(node.get("mesh"), int)
+    }
+    primitive_count = 0
+    vertex_count = 0
+    for mesh_index in used_mesh_indices:
+        if mesh_index < 0 or mesh_index >= len(meshes):
+            raise RuntimeError(name + " references an out-of-range glTF mesh index")
+        for primitive in meshes[mesh_index].get("primitives", []):
+            position_index = (primitive.get("attributes") or {}).get("POSITION")
+            if not isinstance(position_index, int) or position_index < 0 or position_index >= len(accessors):
+                continue
+            accessor = accessors[position_index]
+            count = accessor.get("count", 0)
+            if accessor.get("type") != "VEC3" or not isinstance(count, int) or count <= 0:
+                continue
+            primitive_count += 1
+            vertex_count += count
+    if primitive_count <= 0 or vertex_count <= 0:
+        raise RuntimeError(name + " contains no referenced renderable POSITION geometry")
     if len(data) >= 100_000_000:
         raise RuntimeError(name + " exceeds GitHub's 100 MB single-file limit")
-    return {"glb_version": version, "extensions_used": used, "bytes": len(data)}
+    return {"glb_version": version, "extensions_used": used, "bytes": len(data),
+            "primitive_count": primitive_count, "vertex_count": vertex_count,
+            "referenced_mesh_count": len(used_mesh_indices)}
 
 def provision_vrms():
     AVATAR_DIR.mkdir(parents=True, exist_ok=True)

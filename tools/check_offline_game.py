@@ -46,11 +46,14 @@ require('vrmManagers' in runtime and 'manager.update' in runtime,
 require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
         "Babylon.js must be the only canvas 3D engine")
 require('import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";' in runtime and
-        'typeof candidate.getTotalVertices !== "function"' in mesh_guard and
-        'typeof candidate.getBoundingInfo !== "function"' in mesh_guard and
-        'root.getHierarchyBoundingVectors(true, isRenderableVrmMesh)' in runtime and
-        'mesh => mesh.getTotalVertices() > 0' not in runtime,
-        "VRM bounds filters must guard TransformNode descendants before calling Mesh-only APIs")
+        'export function measureRenderableVrmBounds(root)' in mesh_guard and
+        'mesh.getBoundingInfo()' in mesh_guard and
+        'root.getHierarchyBoundingVectors' not in runtime and
+        'getHierarchyBoundingVectors' not in mesh_guard,
+        "VRM world bounds must be calculated from real mesh AABBs, never from the GLB root/container")
+require('MAX_ABS_WORLD_COORDINATE = 1_000_000' in mesh_guard and
+        'Empty GLB container bounds are intentionally excluded.' in mesh_guard,
+        "VRM measurement must reject sentinel/non-finite world bounds explicitly")
 require('TransformNode' in mesh_guard_test and
         'getHierarchyBoundingVectors(true' in mesh_guard_test and
         'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
@@ -130,6 +133,10 @@ for record in models:
     require(digest == record["sha256"], "VRM SHA-256 mismatch: " + record["file"])
     require(path.read_bytes()[:4] == b"glTF", "not a real VRM GLB: " + record["file"])
     require(record["license"] == "CC0", "unverified VRM license: " + record["file"])
+    validation = record.get("validation", {})
+    require(validation.get("primitive_count", 0) > 0 and
+            validation.get("vertex_count", 0) > 0,
+            "VRM has no verified referenced renderable geometry: " + record["file"])
 
 voice_model = VOICES / "en_US-libritts_r-medium.onnx"
 voice_config = VOICES / "en_US-libritts_r-medium.onnx.json"
