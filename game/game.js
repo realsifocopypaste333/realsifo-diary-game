@@ -543,51 +543,76 @@
     $("history-panel").classList.remove("hidden");
   }
   function showChoice(choice) {
-    state.choicePending=true;state.auto=false; $("auto-btn").setAttribute("aria-pressed","false");
-    $("choice-list").innerHTML="";$("choice-list").classList.remove("hidden");
+    state.choicePending=true;
+    state.auto=false;state.skip=false;
+    $("auto-btn").setAttribute("aria-pressed","false");
+    $("skip-btn").classList.remove("active");
+    $("choice-list").innerHTML="";
+    $("choice-list").classList.remove("hidden");
     $("dialogue-hint").textContent=choice.prompt;
     $("next-btn").classList.add("hidden");
     choice.options.forEach(opt=>{
       const b=document.createElement("button");b.className="choice-btn";
       const t=document.createElement("span");t.textContent=opt.label;
       const sm=document.createElement("small");sm.textContent=opt.detail;
-      b.append(t,sm);b.addEventListener("click",()=>{
-        state.flags[opt.flag]=true;state.choicePending=false;
-        $("choice-list").classList.add("hidden");$("next-btn").classList.remove("hidden");
-        const line=[ "Shila", opt.flag==="support"?"I'm glad I asked someone I trust to stay with me.":opt.flag==="email-first"?"I'll secure my email first, because it helps me recover other accounts.":opt.flag==="sessions-first"?"I'll review active sessions and remove devices I do not recognize.": "I'll explain what happened and share only the details needed to get help.", "relieved" ];
-        appendBacklog(line);$("speaker-label").textContent=line[0].toUpperCase();$("dialogue-text").textContent=line[1];
-        playSfx("success");showToast("Choice recorded in your local story journal.");
+      b.append(t,sm);
+      b.addEventListener("click",()=>{
+        state.flags[choice.id]=opt.flag;
+        state.flags["choice:"+choice.id]=true;
+        state.choicePending=false;
+        $("choice-list").classList.add("hidden");
+        $("next-btn").classList.remove("hidden");
+        const line=["Shila",opt.reply||"I'll take that step with my friends.","relieved"];
+        appendBacklog(line);
+        $("speaker-label").textContent=line[0].toUpperCase();
+        $("dialogue-text").textContent=line[1];
+        $("screen-reader-live").textContent=line[0]+": "+line[1];
+        $("dialogue-hint").textContent="CHOICE SAVED · CONTINUE THE CHAPTER";
+        Object.values(characterGroups).forEach(m=>{m.root.userData.targetScale=m.id==="shila"?1.055:1;});
+        applyExpression(characterGroups.shila,"relieved");
+        playSfx("success");showToast("Choice saved to this chapter's local journal.");
         saveProgressQuietly();
-      });$("choice-list").append(b);
+      });
+      $("choice-list").append(b);
     });
   }
-  function nextLine(force=false) {
-    if(state.choicePending)return;
-    if(state.chapter>=chapters.length){showEnding();return;}
+  function nextLine() {
+    if(state.choicePending || state.ended)return;
     const c=currentChapter();
-    const choice=c.choice;
-    if(choice && state.line===choice.at && !state.flags["choice-"+state.chapter]){
-      state.flags["choice-"+state.chapter]=true;showChoice(choice);return;
-    }
+    const pending=(c.choices||[]).find(choice=>choice.at===state.line&&!state.flags["choice:"+choice.id]);
+    if(pending){showChoice(pending);return;}
     if(state.line<c.lines.length-1){
-      appendBacklog(c.lines[state.line]);state.line++;updateUI();playSfx("click");
-      if(state.line===c.lines.length-1)$("dialogue-hint").textContent="END OF CHAPTER · CONTINUE";
+      appendBacklog(c.lines[state.line]);
+      state.line++;
+      const scene=currentScene();
+      if((c.scenes||[]).some(item=>item.at===state.line)){
+        buildStage(scene.set);
+        arrangeCharacters(scene.cast,null);
+        playSfx("success");
+      }else playSfx("click");
+      updateUI();
       return;
     }
-    appendBacklog(c.lines[state.line]);state.chapter++;state.line=0;
-    if(state.chapter>=chapters.length){showEnding();return;}
-    const n=currentChapter();buildStage(n.set);arrangeCharacters(n.cast, null);
-    $("scene-tag").textContent=n.title+" · "+(n.location||"");
-    updateUI();playSfx("success");
+    appendBacklog(c.lines[state.line]);
+    showEnding();
   }
   function showEnding() {
-    $("chapter-label").textContent="24 / 24 · THE END";
-    $("speaker-label").textContent="IDOL PINGUIN";
-    $("dialogue-text").textContent="Thank you for sharing this journey. Keep learning, keep creating, and look after one another.";
-    $("line-count").textContent="24 / 24";$("story-progress").style.width="100%";
-    $("dialogue-hint").textContent="THE STORY IS COMPLETE";
-    state.ended=true;$("next-btn").textContent="PLAY AGAIN ↻";
-    state.auto=false;state.skip=false;stopMusic();playSfx("success");
+    const c=currentChapter();
+    const ending=c.endings[state.flags["sharing-plan"]]||"ENDING · A SAFER TOMORROW — Shila and her friends leave the stage with a practical plan and a promise to look after one another.";
+    $("chapter-label").textContent="CHAPTER 01 · COMPLETE";
+    $("speaker-label").textContent="IDOL PENGUIN";
+    $("dialogue-text").textContent=ending+"  Thank you for playing this one-chapter story.";
+    $("screen-reader-live").textContent=ending;
+    $("line-count").textContent=String(c.lines.length).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0")+" · COMPLETE";
+    $("story-progress").style.width="100%";
+    $("dialogue-hint").textContent="ONE CHAPTER COMPLETE · YOUR CHOICES ARE SAVED LOCALLY";
+    $("choice-list").classList.add("hidden");
+    $("next-btn").classList.remove("hidden");
+    $("next-btn").textContent="PLAY CHAPTER AGAIN ↻";
+    state.ended=true;
+    state.auto=false;state.skip=false;
+    $("auto-btn").setAttribute("aria-pressed","false");
+    stopMusic();playSfx("success");
     saveProgressQuietly();
   }
   function goToStart() {
