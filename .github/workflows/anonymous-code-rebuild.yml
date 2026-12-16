@@ -10,6 +10,7 @@ on:
       - "docs/REBUILD_VOICE_AND_LIPSYNC.md"
       - "docs/REAL_3D_VTUBER_PREVIEW.md"
       - "docs/ZERO_TRACE_VTUBER_PREVIEW_README.md"
+      - "docs/GAME_PREVIEW_02_README.md"
       - "docs/ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md"
       - "README.md"
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
@@ -139,6 +140,15 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
           MOZ_WEBGL_ALLOW_SOFTWARE: "1"
+      - name: Upload the playable main-game Preview 02 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: idol-penguin-main-game-preview-02
+          path: |
+            dist/main-game-preview/IDOL-PINGUIN-GAME-PREVIEW-02.zip
+            dist/main-game-preview/IDOL-PINGUIN-GAME-PREVIEW-02.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload Firefox render screenshots for visual QA
         if: always()
         uses: actions/upload-artifact@v4
@@ -174,6 +184,25 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "IDOL PINGUIN — Offline Real 3D VTuber Preview ($SHORT_SHA)" \
             --notes-file docs/ZERO_TRACE_VTUBER_PREVIEW_README.md \
+            --prerelease
+      - name: Publish immutable main-game Preview 02 release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/anonymous-code-inspired-rebuild'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA:0:12}"
+          GAME_TAG="idol-penguin-game-preview-02-${SHORT_SHA}"
+          if gh release view "$GAME_TAG" >/dev/null 2>&1; then
+            echo "Release $GAME_TAG already exists; refusing to overwrite its tag or assets."
+            exit 0
+          fi
+          gh release create "$GAME_TAG" \
+            dist/main-game-preview/IDOL-PINGUIN-GAME-PREVIEW-02.zip \
+            dist/main-game-preview/IDOL-PINGUIN-GAME-PREVIEW-02.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "IDOL PINGUIN — Main Game Preview 02: The Impossible Upload ($SHORT_SHA)" \
+            --notes-file docs/GAME_PREVIEW_02_README.md \
             --prerelease
       - name: Confirm no unreviewed model or voice was promoted
         run: |

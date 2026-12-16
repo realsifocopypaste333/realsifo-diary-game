@@ -42,6 +42,7 @@ class MainGameScenePreviewTests(unittest.TestCase):
     def test_timestamp_evidence_must_be_recorded_before_progression(self):
         self.assertIn('id="preview-evidence-panel"', self.html)
         self.assertIn('id="preview-record-times-btn"', self.html)
+        self.assertIn('id="preview-exit-btn"', self.html)
         self.assertIn("state.previewOnly&&state.line===5&&!state.previewEvidenceInspected", self.js)
         self.assertIn('$("next-btn").disabled=evidenceBlocked', self.js)
         self.assertIn('$("next-mini").disabled=evidenceBlocked', self.js)

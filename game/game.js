@@ -619,6 +619,7 @@
     const evidenceBlocked=preview&&state.line===5&&!state.previewEvidenceInspected;
     $("dialogue-hint").textContent=evidenceBlocked?"RECORD THE TWO TIMES BEFORE CONTINUING":state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":preview?"SCENE PREVIEW · ENTER OR NEXT TO CONTINUE":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
     $("preview-evidence-panel").classList.toggle("hidden",!(preview&&state.line===5));
+    $("preview-exit-btn").classList.toggle("hidden",!preview);
     $("preview-evidence-status").textContent=state.previewEvidenceInspected?"RECORDED · SERVICE DISPLAY 00:20 / DEVICE CLOCK 00:13 · ORIGIN NOT ESTABLISHED":"UNVERIFIED · COMPARE THE TWO DISPLAYED TIMES";
     $("preview-record-times-btn").disabled=!preview||state.previewEvidenceInspected;
     $("next-btn").disabled=evidenceBlocked;$("next-mini").disabled=evidenceBlocked;
@@ -823,6 +824,10 @@
     $("start-btn").addEventListener("click",()=>startGame(false));
     $("continue-btn").addEventListener("click",()=>startGame(true));
     $("scene-preview-btn").addEventListener("click",startScenePreview);
+    $("preview-exit-btn").addEventListener("click",()=>{
+      state.auto=false;state.skip=false;clearTimeout(state.textTimer);stopMusic();
+      goToStart();playSfx("success");
+    });
     $("preview-record-times-btn").addEventListener("click",()=>{
       if(!state.previewOnly||state.line!==5)return;
       state.previewEvidenceInspected=true;updateUI();playSfx("success");
