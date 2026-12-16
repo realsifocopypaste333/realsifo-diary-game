@@ -6,7 +6,7 @@ Chapter 01, **The Message at 08:13**, follows Shila through one unsettling morni
 
 The primary in-game script is [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md); the preserved Indonesian source is [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md). The browser edition is designed to be opened directly from a local folder in Firefox or another modern desktop browser. It does not need a web server, a CDN, an account, or an internet connection after the ZIP has been built and extracted.
 
- > **Demo scope:** exactly **one playable chapter**. It contains four cinematic scene transitions, five consistent character identities, two meaningful player choices, two alternate endings, dialogue history, local save/continue, settings, procedural offline music, 151 local Kenney CC0 sound effects, and six credited GNU/Linux reference images. It is a focused demo, not a 24-chapter game or a production-ready commercial release. Full imported character rigs, English voice playback/lip-sync, extensive human QA, and device performance reviews remain future production gates.
+ > **Demo scope:** exactly **one playable chapter**. It contains four cinematic scene transitions, five consistent character identities, two meaningful player choices, two alternate endings, dialogue history, local save/continue, settings, procedural offline music, 151 local Kenney CC0 sound effects, and six credited GNU/Linux reference images. It is a focused demo, not a 24-chapter game. It is **not yet a finished or production-ready commercial game**. Full imported character rigs, English voice playback/lip-sync, extensive human QA, and device performance reviews remain future production gates.
 
 ## Build the one-chapter offline demo
 
