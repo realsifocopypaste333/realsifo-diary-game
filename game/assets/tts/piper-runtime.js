@@ -15,9 +15,14 @@
   if (!window.ort) throw new Error("Local ONNX Runtime Web did not load.");
   // This is the standard WASM-only build. Pin both runtime assets explicitly:
   // JSEP variants are for WebGPU/WebNN and are not used by this CPU inference path.
+  // ONNX Runtime requires absolute URLs for its dynamically imported WASM module
+  // and binary. Relative strings resolve against the ORT loader module, not the
+  // page root, which made Firefox request a duplicated /assets/tts path.
+  const ORT_WASM_URL = new URL(ORT_BASE + "ort-wasm-simd-threaded.wasm", document.baseURI).href;
+  const ORT_MJS_URL = new URL(ORT_BASE + "ort-wasm-simd-threaded.mjs", document.baseURI).href;
   ort.env.wasm.wasmPaths = {
-    wasm: ORT_BASE + "ort-wasm-simd-threaded.wasm",
-    mjs: ORT_BASE + "ort-wasm-simd-threaded.mjs"
+    wasm: ORT_WASM_URL,
+    mjs: ORT_MJS_URL
   };
   ort.env.wasm.numThreads = 1;
 
