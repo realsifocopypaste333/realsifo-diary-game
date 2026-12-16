@@ -47,6 +47,10 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertEqual(common, 17)
         self.assertEqual([len(scene["lines"]) for scene in self.story["scenes"][2:]], [7, 6])
         self.assertEqual(self.payload["cast"], ["shila", "realsifo", "silvia", "handoko"])
+        self.assertEqual(len(self.payload["scenes"][0]["lines"]) + len(self.payload["scenes"][1]["lines"]), 17)
+        self.assertEqual(len(self.payload["scenes"][2]["lines"]), 7)
+        self.assertEqual(len(self.payload["scenes"][3]["lines"]), 6)
+        self.assertEqual(len(self.payload["choice"]["options"]), 2)
 
     def test_timestamp_evidence_must_be_recorded_before_progression(self):
         self.assertIn('id="preview-evidence-panel"', self.html)
