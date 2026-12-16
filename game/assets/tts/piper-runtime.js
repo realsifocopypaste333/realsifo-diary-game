@@ -9,6 +9,8 @@
   const ORT_BASE = BASE + "vendor/ort/";
   const PHONEME = { bos: "^", eos: "$" };
   let phonemizerPromise = null;
+  const diagnostics = { phase: "idle", lastError: null, phonemizeCalls: 0, inferenceCalls: 0, lastInput: "", lastPhonemeCount: 0, lastOutputSamples: 0 };
+  window.IDOL_PIPER_DEBUG = diagnostics;
 
   if (!window.ort) throw new Error("Local ONNX Runtime Web did not load.");
   ort.env.wasm.wasmPaths = ORT_BASE;
@@ -21,6 +23,7 @@
     }
     const output = [];
     const stdinState = { bytes: new Uint8Array(0), offset: 0 };
+    diagnostics.phase = "initializing-phonemizer-wasm";
     phonemizerPromise = window.createPiperPhonemize({
       stdin: () => stdinState.offset < stdinState.bytes.length
         ? stdinState.bytes[stdinState.offset++] : null,
@@ -31,10 +34,14 @@
       printErr: message => console.warn("[Piper phonemizer]", message),
       locateFile: file => PHONEMIZER_BASE + file
     }).then(module => {
+      diagnostics.phase = "phonemizer-wasm-ready";
       module.__setOutput = output;
       module.__phonemize = (text, language) => {
+        diagnostics.phase = "phonemizing-text";
+        diagnostics.phonemizeCalls++;
+        diagnostics.lastInput = String(text).slice(0, 160);
         output.length = 0;
-        stdinState.bytes = new TextEncoder().encode(JSON.stringify({ text }) + "\\n");
+        stdinState.bytes = new TextEncoder().encode(JSON.stringify({ text }) + "\n");
         stdinState.offset = 0;
         const code = module.callMain([
           "--espeak_data", "/espeak-ng-data",
@@ -45,6 +52,8 @@
           throw new Error("Piper eSpeak phonemizer failed with exit code " + code);
         }
         const record = output[output.length - 1];
+        diagnostics.lastPhonemeCount = record.phoneme_ids?.length || 0;
+        diagnostics.phase = "phonemized";
         if (!Array.isArray(record.phoneme_ids) || !record.phoneme_ids.length) {
           throw new Error("Piper eSpeak phonemizer returned no phoneme_ids.");
         }
@@ -103,16 +112,21 @@
   }
 
   async function createEngine(model, onProgress) {
+    diagnostics.phase = "loading-voice-config";
     const config = await fetchJson(BASE + model.config);
     if (!config.phoneme_id_map || !config.audio || !config.espeak) {
       throw new Error("The selected Piper voice configuration is incomplete.");
     }
+    diagnostics.phase = "loading-onnx-model";
     const modelBuffer = await fetchModel(BASE + model.model, onProgress);
+    diagnostics.phase = "creating-onnx-session";
     const session = await ort.InferenceSession.create(modelBuffer, {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all"
     });
+    diagnostics.phase = "initializing-phonemizer";
     const phonemizer = await getPhonemizer();
+    diagnostics.phase = "piper-engine-ready";
     const sampleRate = Number(config.audio.sample_rate || model.sample_rate || 22050);
     const defaults = config.inference || {};
     const eosValues = config.phoneme_id_map[PHONEME.eos] || [2];
@@ -133,11 +147,16 @@
         const speakerId = Number(options.speakerId ?? 0);
         feeds.sid = new ort.Tensor("int64", BigInt64Array.from([BigInt(speakerId)]), [1]);
       }
+      diagnostics.phase = "onnx-inference";
+      diagnostics.inferenceCalls++;
       const result = await session.run(feeds);
       if (!result.output || !result.output.data) {
         throw new Error("Piper ONNX model returned no waveform output.");
       }
-      return Float32Array.from(result.output.data);
+      const waveform = Float32Array.from(result.output.data);
+      diagnostics.lastOutputSamples = waveform.length;
+      diagnostics.phase = "waveform-created";
+      return waveform;
     }
 
     return {
@@ -147,6 +166,7 @@
       async synthesize(text, options = {}) {
         const clean = String(text || "").trim();
         if (!clean) throw new Error("Cannot synthesize an empty dialogue line.");
+        diagnostics.phase = "synthesizing-text";
         const result = phonemizer.__phonemize(clean, config.espeak.voice || "en-us");
         const ids = result;
         const sentences = splitSentences(ids, eosId);
@@ -167,6 +187,7 @@
         const output = new Float32Array(total);
         let offset = 0;
         for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
+        diagnostics.phase = "speech-ready";
         return { samples: output, sampleRate };
       },
       dispose() { session.release(); }

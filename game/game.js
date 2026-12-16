@@ -697,6 +697,7 @@
       setVoiceStatus("LIVE PIPER · PLAYING · "+speaker.toUpperCase());
     }catch(error){
       if(token!==voiceGeneration)return;
+      if(window.IDOL_PIPER_DEBUG)window.IDOL_PIPER_DEBUG.lastError=String(error?.stack||error);
       console.error("Local Piper TTS error:",error);
       setVoiceStatus("LOCAL PIPER ERROR · "+String(error?.message||error).slice(0,84));
       showToast("Offline Piper TTS failed: "+String(error?.message||error).slice(0,110));
@@ -1000,7 +1001,8 @@
       synthesisCount:ttsSynthesisCount,
       engineCount:piperEngines.size,
       generatedPcmInMemory:!!activeVoiceEntry,
-      mouthFrames:activeVoiceEntry?.mouth?.length||0
+      mouthFrames:activeVoiceEntry?.mouth?.length||0,
+      ttsDiagnostics:window.IDOL_PIPER_DEBUG||null
     });
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
     $("chapter-label").textContent="PROLOGUE";

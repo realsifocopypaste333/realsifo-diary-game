@@ -88,10 +88,22 @@ try{
   const evidenceShot=path.join(screenshots,'preview-02-live-piper-evidence.png');
 
   await page.locator('#scene-preview-btn').click();
-  await page.waitForFunction(()=>{
-    const state=window.IDOL_GAME_AUDIO_STATE?.();
-    return state?.synthesisCount>=1&&state.hasPlayedEvent&&state.duration>0&&state.mouthFrames>0;
-  },null,{timeout:120000});
+  try {
+    await page.waitForFunction(()=>{
+      const state=window.IDOL_GAME_AUDIO_STATE?.();
+      return state?.synthesisCount>=1&&state.hasPlayedEvent&&state.duration>0&&state.mouthFrames>0;
+    },null,{timeout:120000});
+  } catch (error) {
+    const diagnostic=await page.evaluate(()=>({
+      audio:window.IDOL_GAME_AUDIO_STATE?.(),
+      piper:window.IDOL_PIPER_DEBUG||null,
+      engineStatus:document.getElementById("tts-engine-status")?.textContent||"",
+      voiceStatus:document.getElementById("voice-status")?.textContent||""
+    }));
+    console.log("LIVE_PIPER_FIRST_LINE_DIAGNOSTIC",JSON.stringify(diagnostic));
+    console.log("LIVE_PIPER_BROWSER_ERRORS",JSON.stringify(errors));
+    throw new Error("Live Piper first-line synthesis failed: "+JSON.stringify(diagnostic)+"; "+error.message);
+  }
   let audioState=await page.evaluate(()=>window.IDOL_GAME_AUDIO_STATE?.());
   assert.equal(audioState.lineId,'zt_ch01_sc01_l001');
   assert.equal(audioState.generatedPcmInMemory,true);
