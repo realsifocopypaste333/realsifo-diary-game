@@ -58,6 +58,15 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertEqual(len(self.payload["scenes"][3]["lines"]), 6)
         self.assertEqual(len(self.payload["choice"]["options"]), 2)
 
+    def test_preview_progress_reserves_the_longest_branch_until_choice(self):
+        self.assertIn("const maxLines=commonLines.length+Math.max(...branches.map(branch=>branch.lines.length));", self.js)
+        self.assertIn("maxLines,totalLines:maxLines", self.js)
+        self.assertIn("const displayedTotal=preview?(c.totalLines||c.lines.length):c.lines.length;", self.js)
+        self.assertIn('String(displayedTotal).padStart(2,"0")', self.js)
+        self.assertIn("((state.line+1)/displayedTotal*100)", self.js)
+        self.assertIn("previewChapter.totalLines=previewChapter.maxLines;", self.js)
+        self.assertIn("previewChapter.totalLines=previewChapter.lines.length", self.js)
+
     def test_scene_specific_music_and_sound_effect_cues_are_used_offline(self):
         cues = {scene["music_cue"] for scene in self.payload["scenes"]}
         self.assertEqual(cues, {
