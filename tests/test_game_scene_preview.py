@@ -93,6 +93,14 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertIn("previewChapter", self.js)
         self.assertIn("if(!state.started||state.previewOnly)return;", self.js)
 
+    def test_offline_launcher_uses_an_available_loopback_port(self):
+        launcher = (ROOT / "game" / "run-game.sh").read_text(encoding="utf-8")
+        server = (ROOT / "game" / "serve_local.py").read_text(encoding="utf-8")
+        self.assertIn('--port 0', launcher)
+        self.assertIn('parser.add_argument("--host", default="127.0.0.1")', server)
+        self.assertIn('LOCAL_SERVER_URL=', server)
+        self.assertIn('server.server_address[1]', server)
+
     def test_scene_uses_existing_local_offline_3d_game_renderer(self):
         self.assertEqual(self.payload["set"], "homeStudio")
         self.assertIn('homeStudio:0x4a3d3c', self.js)
