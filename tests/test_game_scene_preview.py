@@ -25,19 +25,28 @@ class MainGameScenePreviewTests(unittest.TestCase):
 
     def test_scene_is_launched_from_the_real_game_start_screen(self):
         self.assertIn('id="scene-preview-btn"', self.html)
-        self.assertIn("PREVIEW 02 · PLAY SCENE 01", self.html)
+        self.assertIn("PREVIEW 02 · PLAY FULL CHAPTER 01", self.html)
         self.assertIn('src="./scene-01-data.js"', self.html)
         self.assertLess(self.html.index("./scene-01-data.js"), self.html.index("./game.js"))
         self.assertIn("startScenePreview", self.js)
+        self.assertIn("CHAPTER 01 · COMPLETE", self.js)
+        self.assertIn("previewChapter.commonLines", self.js)
+        self.assertIn("previewChapter.branches.find", self.js)
         self.assertIn("function finishScenePreview()", self.js)
 
-    def test_scene_payload_matches_canonical_chapter_script(self):
-        opening = self.story["scenes"][0]
-        self.assertEqual(self.payload["scene_id"], opening["scene_id"])
+    def test_scene_payload_matches_the_complete_canonical_chapter_script(self):
         self.assertEqual(self.payload["chapter_id"], self.story["chapter_id"])
-        self.assertEqual(self.payload["lines"], opening["lines"])
-        self.assertEqual(len(self.payload["lines"]), 9)
-        self.assertEqual(self.payload["time"], "00:13")
+        self.assertEqual(self.payload["chapter_title"], self.story["title"])
+        self.assertEqual(len(self.payload["scenes"]), len(self.story["scenes"]))
+        for actual, expected in zip(self.payload["scenes"], self.story["scenes"]):
+            self.assertEqual(actual["scene_id"], expected["scene_id"])
+            self.assertEqual(actual["lines"], expected["lines"])
+        self.assertEqual(self.payload["scenes"][0]["time"], "00:13")
+        self.assertEqual(self.payload["choice"], self.story["scenes"][1]["choice"])
+        common = sum(len(scene["lines"]) for scene in self.story["scenes"][:2])
+        self.assertEqual(common, 17)
+        self.assertEqual([len(scene["lines"]) for scene in self.story["scenes"][2:]], [7, 6])
+        self.assertEqual(self.payload["cast"], ["shila", "realsifo", "silvia", "handoko"])
 
     def test_timestamp_evidence_must_be_recorded_before_progression(self):
         self.assertIn('id="preview-evidence-panel"', self.html)
@@ -53,6 +62,8 @@ class MainGameScenePreviewTests(unittest.TestCase):
     def test_preview_mode_does_not_reorder_original_24_chapter_campaign(self):
         chapter_blocks = re.findall(r'\{\s*title:"[^"]+",\s*location:', self.js)
         self.assertEqual(len(chapter_blocks), 24)
+        self.assertIn("realsifo-voice-model", self.html)
+        self.assertIn("realsifo-voice-speaker", self.html)
         self.assertIn("state.previewOnly", self.js)
         self.assertIn("previewChapter", self.js)
         self.assertIn("if(!state.started||state.previewOnly)return;", self.js)
