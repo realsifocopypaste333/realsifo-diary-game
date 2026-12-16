@@ -87,6 +87,13 @@ class LivePiperPreviewTests(unittest.TestCase):
         self.assertIn("for(const character of [\"shila\",\"realsifo\",\"silvia\",\"handoko\",\"narrator\"])", self.game_js)
         self.assertIn("makeMouthEnvelope(samples,sampleRate)", self.game_js)
 
+    def test_ui_refresh_does_not_resynthesize_the_same_dialogue_line(self):
+        self.assertIn("let lastVoiceRequestKey = null;", self.game_js)
+        self.assertIn("async function playDialogueVoice(line,force=false)", self.game_js)
+        self.assertIn("if(!force&&lastVoiceRequestKey===requestKey)return;", self.game_js)
+        self.assertIn('playDialogueVoice(currentDialogueLine(),true)', self.game_js)
+        self.assertIn('playDialogueVoice(line);', self.game_js)
+
     def test_lipsync_tracks_the_active_speaker_for_every_character(self):
         self.assertIn("activeVoiceEntry&&activeVoiceEntry.speaker===id&&voiceSource&&audioContext", self.game_js)
         self.assertNotIn('id==="shila"&&activeVoiceEntry', self.game_js)
