@@ -1009,7 +1009,7 @@
     $("sfx-toggle").addEventListener("change",e=>{settings.sfx=e.target.checked;saveSettings();});
     $("voice-toggle").addEventListener("change",e=>{
       settings.voice=e.target.checked;saveSettings();
-      if(settings.voice&&state.previewOnly)playDialogueVoice(currentDialogueLine());
+      if(settings.voice&&state.previewOnly)playDialogueVoice(currentDialogueLine(),true);
       else stopVoice("VOICE OFF");
     });
     $("voice-volume").addEventListener("input",e=>{
