@@ -27,11 +27,8 @@
       throw new Error("Local Piper phonemizer WASM did not load.");
     }
     const output = [];
-    const stdinState = { bytes: new Uint8Array(0), offset: 0 };
     diagnostics.phase = "initializing-phonemizer-wasm";
     phonemizerPromise = window.createPiperPhonemize({
-      stdin: () => stdinState.offset < stdinState.bytes.length
-        ? stdinState.bytes[stdinState.offset++] : null,
       print: line => {
         try { output.push(JSON.parse(line)); }
         catch (error) { console.warn("[Piper phonemizer output]", line, error); }
@@ -40,18 +37,17 @@
       locateFile: file => PHONEMIZER_BASE + file
     }).then(module => {
       diagnostics.phase = "phonemizer-wasm-ready";
-      module.__setOutput = output;
       module.__phonemize = (text, language) => {
         diagnostics.phase = "phonemizing-text";
         diagnostics.phonemizeCalls++;
         diagnostics.lastInput = String(text).slice(0, 160);
         output.length = 0;
-        stdinState.bytes = new TextEncoder().encode(JSON.stringify({ text }) + "\n");
-        stdinState.offset = 0;
+        // piper_phonemize's WASM CLI accepts JSON through --input, not stdin.
+        // Each item is an object with a text field; output is emitted through print().
         const code = module.callMain([
           "--espeak_data", "/espeak-ng-data",
           "--language", language,
-          "--json_input"
+          "--input", JSON.stringify([{ text: String(text).trim() }])
         ]);
         if (code !== 0 || !output.length) {
           throw new Error("Piper eSpeak phonemizer failed with exit code " + code);
