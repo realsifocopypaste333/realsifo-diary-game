@@ -12,7 +12,8 @@
   let settings = { ...defaultSettings };
   let state = {
     chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false, started: false,
-    auto: false, skip: false, textTimer: null, audioStarted: false
+    auto: false, skip: false, textTimer: null, audioStarted: false,
+    previewOnly: false, previewEvidenceInspected: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
@@ -191,6 +192,16 @@
     ]}
   ];
 
+  const previewEmotionMap = {tired:"neutral",neutral:"neutral",curious:"curious",tense:"worried",confused:"curious",afraid:"worried",focused:"focused"};
+  const previewSpeakerNames = {shila:"Shila",narrator:"Narrator"};
+  const previewChapter = window.IDOL_SCENE_PREVIEW ? {
+    title:"THE IMPOSSIBLE UPLOAD",location:"SHILA'S HOME STUDIO",time:"00:13 · LATE NIGHT",
+    set:"homeStudio",cast:["shila"],
+    lines:window.IDOL_SCENE_PREVIEW.lines.map(line=>[
+      previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral"
+    ])
+  } : null;
+
   const linuxLessons = [
     ["pwd","Prints the current working directory.","Bash builtin (also commonly provided by GNU Coreutils).","https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html"],
     ["ls -lah","Lists files, including hidden entries, in long and human-readable form.","GNU Coreutils.","https://www.gnu.org/software/coreutils/manual/html_node/ls-invocation.html"],
@@ -222,6 +233,7 @@
 
   function initThree() {
     const canvas = $("world");
+    window.IDOL_GAME_RENDERER_READY = false;
     if (!window.THREE) { fallbackMode = true; canvas.style.display = "none"; $("stage").style.background = "linear-gradient(135deg,#263c59,#e5bdaf 65%,#e4d8bd)"; return; }
     try {
       world = new THREE.Scene();
@@ -230,6 +242,7 @@
       camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
       camera.position.set(0, 2.8, 10.8); camera.lookAt(0, 1.35, 0);
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      window.IDOL_GAME_RENDERER_READY = true;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
       renderer.setSize(canvas.clientWidth || 960, canvas.clientHeight || 540, false);
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -389,8 +402,8 @@
   function buildStage(name) {
     if(!sceneGroup)return;
     clearGroup(sceneGroup);
-    const groundColors={courtyard:0x9db59c,classroom:0xb7aa98,lab:0x9fa9b0,home:0x987e70,studio:0x33394c,workshop:0xb8a99a,auditorium:0x625c78,booth:0x8eaaa3,rooftop:0x626c83};
-    const skyColors={courtyard:0xb9d8e8,classroom:0xc3c4c9,lab:0x8495a9,home:0x43506b,studio:0x303b54,workshop:0x9caab4,auditorium:0x39435e,booth:0xa8c9c0,rooftop:0xf0a783};
+    const groundColors={courtyard:0x9db59c,classroom:0xb7aa98,lab:0x9fa9b0,home:0x987e70,homeStudio:0x4a3d3c,studio:0x33394c,workshop:0xb8a99a,auditorium:0x625c78,booth:0x8eaaa3,rooftop:0x626c83};
+    const skyColors={courtyard:0xb9d8e8,classroom:0xc3c4c9,lab:0x8495a9,home:0x43506b,homeStudio:0x273b55,studio:0x303b54,workshop:0x9caab4,auditorium:0x39435e,booth:0xa8c9c0,rooftop:0xf0a783};
     const ground=mesh(sceneGroup,new THREE.PlaneGeometry(42,32),toon(groundColors[name]||0x9db59c),0,0,0,false);ground.rotation.x=-Math.PI/2;
     const horizon=mesh(sceneGroup,new THREE.PlaneGeometry(42,16),toon(skyColors[name]||0xb9d8e8),0,7.5,-10,false);
     const wall=(x,y,z,sx,sy,sz,color)=>addBox(sceneGroup,color,x,y,z,sx,sy,sz);
@@ -431,6 +444,26 @@
       cylinder(sceneGroup,toon(0xf2c780),.08,.06,.45,[3.7,1.55,-1.5],12);
       sphere(sceneGroup,toon(0xf2c780),[3.7,1.82,-1.5],[.15,.15,.15]);
       wall(-1,1.1,-2.2,2.3,1.4,.12,0x31445b);
+    } else if(name==="homeStudio"){
+      wall(0,3,-5,18,6,.48,0x26364d);
+      wall(-4.1,2.65,-4.72,3.25,2.35,.08,0x4b7895);
+      wall(-4.1,3.83,-4.66,3.32,.07,.12,0xc4d0d6);wall(-4.1,1.48,-4.66,3.32,.07,.12,0xc4d0d6);
+      wall(-5.72,2.65,-4.66,.07,2.35,.12,0xc4d0d6);wall(-2.48,2.65,-4.66,.07,2.35,.12,0xc4d0d6);
+      wall(-4.1,2.65,-4.62,.05,2.25,.08,0xb5c4d0);wall(-4.1,2.65,-4.62,3.15,.05,.08,0xb5c4d0);
+      for(const [x,y,w] of [[-5.1,3.1,.12],[-4.4,2.2,.18],[-3.5,3.45,.12],[-3.05,2.65,.10]])wall(x,y,-4.56,w,.035,.025,0x7ed1e4);
+      wall(-2.45,.86,-.75,3.15,.14,1.05,0x735442);
+      wall(-3.82,.43,-.74,.12,.82,.16,0x513d36);wall(-1.08,.43,-.74,.12,.82,.16,0x513d36);
+      wall(-2.72,1.65,-1.18,1.22,.82,.10,0x172438);wall(-2.72,1.65,-1.115,1.08,.68,.025,0x174563);
+      for(let i=0;i<5;i++)wall(-3.08+(i%2)*.12,1.88-i*.105,-1.095,.52+(i%2)*.13,.025,.015,i===0?0xf0c88b:0x65c9df);
+      wall(-2.72,1.19,-1.18,.25,.17,.12,0x60748b);
+      wall(-1.38,1.0,-.28,.22,.035,.36,0x101725);wall(-1.38,1.022,-.28,.17,.008,.29,0x60c4d8);wall(-1.38,1.03,-.16,.05,.008,.018,0xf0c88b);
+      cylinder(sceneGroup,toon(0x9b8062),.16,.18,.06,[-3.85,.98,-.48],20);
+      cylinder(sceneGroup,toon(0x8d775e),.025,.035,.5,[-3.85,1.25,-.48],12);
+      const lamp=mesh(sceneGroup,new THREE.CylinderGeometry(.11,.25,.22,20,1,true),toon(0xf4c58b),-3.9,1.62,-.48);lamp.rotation.z=-.18;
+      const warmLight=new THREE.PointLight(0xffc58f,1.7,5.2);warmLight.position.set(-3.7,1.72,.15);sceneGroup.add(warmLight);
+      const screenLight=new THREE.PointLight(0x65bde1,1.35,5.4);screenLight.position.set(-2.6,1.8,-.1);sceneGroup.add(screenLight);
+      wall(4.5,2.25,-4.65,2.2,3.9,.28,0x32435a);
+      wall(4.5,3.35,-4.45,1.9,.08,.35,0x8b6c58);wall(4.5,2.35,-4.45,1.9,.08,.35,0x8b6c58);wall(4.5,1.35,-4.45,1.9,.08,.35,0x8b6c58);
     } else if(name==="studio"||name==="workshop"){
       wall(0,3,-5,16,6,.5,name==="studio"?0x29384f:0xb9b5ac);
       wall(0,2,-4.68,5.2,2.7,.12,0x344a62);
@@ -555,7 +588,10 @@
     else if(audioContext){tone(kind==="success"?660:kind==="back"?260:420,.08,"triangle",.03);}
   }
 
-  function currentChapter(){return chapters[Math.min(state.chapter,chapters.length-1)];}
+  function currentChapter(){
+    if(state.previewOnly && previewChapter) return previewChapter;
+    return chapters[Math.min(state.chapter,chapters.length-1)];
+  }
   function applyExpression(model, mood="neutral") {
     if(!model || model.id==="penguin")return;
     const poses={
@@ -571,26 +607,32 @@
   }
   function updateUI() {
     const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
-    $("chapter-label").textContent=String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
+    const preview=!!state.previewOnly;
+    $("chapter-label").textContent=preview?"PREVIEW 02 · SCENE 01 · "+c.title:String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
     $("scene-location").textContent=c.location;$("scene-time").textContent=c.time;
     $("speaker-label").textContent=line[0].toUpperCase();
-    $("line-count").textContent=String(state.chapter+1).padStart(2,"0")+" / 24";
-    $("dialogue-text").textContent=line[1];
-    $("screen-reader-live").textContent=line[0]+": "+line[1];
-    $("story-progress").style.width=((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
-    $("linux-lab-btn").classList.toggle("hidden", !(state.chapter>=9 && state.chapter<=14));
-    $("dialogue-hint").textContent=state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
+    $("line-count").textContent=preview?String(state.line+1).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0"):String(state.chapter+1).padStart(2,"0")+" / 24";
+    $("dialogue-text").textContent=line[1];$("screen-reader-live").textContent=line[0]+": "+line[1];
+    $("story-progress").style.width=preview?((state.line+1)/c.lines.length*100)+"%":((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
+    $("linux-lab-btn").classList.toggle("hidden",preview||!(state.chapter>=9&&state.chapter<=14));
+    $("auto-btn").classList.toggle("hidden",preview);$("skip-btn").classList.toggle("hidden",preview);$("backlog-btn").classList.toggle("hidden",preview);
+    const evidenceBlocked=preview&&state.line===5&&!state.previewEvidenceInspected;
+    $("dialogue-hint").textContent=evidenceBlocked?"RECORD THE TWO TIMES BEFORE CONTINUING":state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":preview?"SCENE PREVIEW · ENTER OR NEXT TO CONTINUE":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
+    $("preview-evidence-panel").classList.toggle("hidden",!(preview&&state.line===5));
+    $("preview-evidence-status").textContent=state.previewEvidenceInspected?"RECORDED · SERVICE DISPLAY 00:20 / DEVICE CLOCK 00:13 · ORIGIN NOT ESTABLISHED":"UNVERIFIED · COMPARE THE TWO DISPLAYED TIMES";
+    $("preview-record-times-btn").disabled=!preview||state.previewEvidenceInspected;
+    $("next-btn").disabled=evidenceBlocked;$("next-mini").disabled=evidenceBlocked;
+    $("save-btn").classList.toggle("hidden",preview);
     const name=line[0].toLowerCase();
     const speakerId=name.includes("shila")?"shila":name.includes("realsifo")?"realsifo":name.includes("silvia")?"silvia":name.includes("handoko")?"handoko":name.includes("penguin")?"penguin":null;
     Object.entries(characterGroups).forEach(([id,m])=>{
-      const speaking=id===speakerId;
-      m.root.userData.targetScale=speaking?1.055:1;
+      const speaking=id===speakerId;m.root.userData.targetScale=speaking?1.055:1;
       applyExpression(m,speaking?(line[2]||"neutral"):"neutral");
       if(speaking)targetCameraX=m.root.position.x*.22;
     });
-    cameraTargetY=line[2]==="worried"?1.55:1.35;
-    if(c.image && state.line===0) showLinuxImage(c.image);
-    if(!c.image || state.line===c.lines.length-1) { if(!c.image)$("linux-card").classList.add("hidden"); }
+    cameraTargetY=line[2]==="worried"?1.55:line[2]==="curious"?1.48:1.35;
+    if(c.image&&state.line===0)showLinuxImage(c.image);
+    if(!c.image||state.line===c.lines.length-1){if(!c.image)$("linux-card").classList.add("hidden");}
     saveProgressQuietly();
   }
   function showLinuxImage(key) {
@@ -634,22 +676,41 @@
   }
   function nextLine(force=false) {
     if(state.choicePending)return;
-    if(state.chapter>=chapters.length){showEnding();return;}
+    if(state.chapter>=chapters.length&&!state.previewOnly){showEnding();return;}
     const c=currentChapter();
+    if(state.previewOnly&&state.line===5&&!state.previewEvidenceInspected){showToast("Compare the 00:20 service timestamp with the 00:13 device clock first.");return;}
     const choice=c.choice;
-    if(choice && state.line===choice.at && !state.flags["choice-"+state.chapter]){
-      state.flags["choice-"+state.chapter]=true;showChoice(choice);return;
-    }
+    if(choice&&state.line===choice.at&&!state.flags["choice-"+state.chapter]){state.flags["choice-"+state.chapter]=true;showChoice(choice);return;}
     if(state.line<c.lines.length-1){
       appendBacklog(c.lines[state.line]);state.line++;updateUI();playSfx("click");
-      if(state.line===c.lines.length-1)$("dialogue-hint").textContent="END OF CHAPTER · CONTINUE";
+      if(state.line===c.lines.length-1)$("dialogue-hint").textContent=state.previewOnly?"SCENE 01 · FINAL LINE":"END OF CHAPTER · CONTINUE";
       return;
     }
-    appendBacklog(c.lines[state.line]);state.chapter++;state.line=0;
+    appendBacklog(c.lines[state.line]);
+    if(state.previewOnly){finishScenePreview();return;}
+    state.chapter++;state.line=0;
     if(state.chapter>=chapters.length){showEnding();return;}
-    const n=currentChapter();buildStage(n.set);arrangeCharacters(n.cast, null);
-    $("scene-tag").textContent=n.title+" · "+(n.location||"");
-    updateUI();playSfx("success");
+    const n=currentChapter();buildStage(n.set);arrangeCharacters(n.cast,null);
+    $("scene-tag").textContent=n.title+" · "+(n.location||"");updateUI();playSfx("success");
+  }
+  function finishScenePreview(){
+    state.ended=true;state.auto=false;state.skip=false;state.choicePending=false;clearTimeout(state.textTimer);stopMusic();
+    $("chapter-label").textContent="PREVIEW 02 · COMPLETE";
+    $("line-count").textContent="09 / 09";$("story-progress").style.width="100%";
+    $("dialogue-hint").textContent="SCENE 01 COMPLETE · REPLAY TO EXPERIENCE IT AGAIN";
+    $("next-btn").disabled=false;$("next-mini").disabled=false;$("next-btn").textContent="REPLAY SCENE ↻";
+    $("preview-evidence-panel").classList.add("hidden");playSfx("success");
+  }
+  function startScenePreview(){
+    if(!previewChapter){showToast("The scene preview script is unavailable.");return;}
+    clearTimeout(state.textTimer);stopMusic();
+    state.previewOnly=true;state.previewEvidenceInspected=false;state.chapter=0;state.line=0;
+    state.backlog=[];state.flags={};state.choicePending=false;state.ended=false;state.started=true;state.auto=false;state.skip=false;
+    startAudio();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
+    $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
+    $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
+    buildStage(previewChapter.set);arrangeCharacters(previewChapter.cast,"shila");
+    $("scene-tag").textContent="SCENE 01 · THE IMPOSSIBLE UPLOAD";updateUI();playSfx("success");
   }
   function showEnding() {
     $("chapter-label").textContent="24 / 24 · THE END";
@@ -664,18 +725,26 @@
   function goToStart() {
     $("start-screen").classList.remove("hidden");
     state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;state.started=false;
+    state.previewOnly=false;state.previewEvidenceInspected=false;
+    $("preview-evidence-panel").classList.add("hidden");$("save-btn").classList.remove("hidden");
+    $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
+    $("next-btn").disabled=false;$("next-mini").disabled=false;
     $("next-btn").textContent="NEXT →";buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
   }
   function startGame(continueGame=false) {
+    state.previewOnly=false;state.previewEvidenceInspected=false;
+    $("preview-evidence-panel").classList.add("hidden");$("save-btn").classList.remove("hidden");
+    $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
     startAudio();$("start-screen").classList.add("hidden");
     state.started=true;
     if(continueGame)loadProgress();
     else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;}
     const c=currentChapter();buildStage(c.set);arrangeCharacters(c.cast,null);$("scene-tag").textContent=c.title;
+    $("next-btn").disabled=false;$("next-mini").disabled=false;
     $("next-btn").textContent="NEXT →";updateUI();if(state.ended)showEnding();playSfx("success");
   }
   function saveProgressQuietly() {
-    if(!state.started)return;
+    if(!state.started||state.previewOnly)return;
     try {
       const chapter=state.ended?chapters.length-1:state.chapter;
       const line=state.ended?chapters[chapter].lines.length-1:state.line;
@@ -718,7 +787,10 @@
     state.textTimer=setTimeout(()=>{nextLine();if(state.skip)skipLoop();},260);
   }
   function advance(){
-    if(state.ended){stopMusic();goToStart();playSfx("success");return;}
+    if(state.ended){
+      if(state.previewOnly){startScenePreview();return;}
+      stopMusic();goToStart();playSfx("success");return;
+    }
     if($("start-screen").classList.contains("hidden")===false){startGame(false);return;}
     if(state.auto){state.auto=false;$("auto-btn").setAttribute("aria-pressed","false");}
     if(state.skip){state.skip=false;}
@@ -750,6 +822,12 @@
   function setupEvents(){
     $("start-btn").addEventListener("click",()=>startGame(false));
     $("continue-btn").addEventListener("click",()=>startGame(true));
+    $("scene-preview-btn").addEventListener("click",startScenePreview);
+    $("preview-record-times-btn").addEventListener("click",()=>{
+      if(!state.previewOnly||state.line!==5)return;
+      state.previewEvidenceInspected=true;updateUI();playSfx("success");
+      showToast("The two displayed times are recorded. The clip's origin remains unknown.");
+    });
     $("next-btn").addEventListener("click",()=>advance());$("next-mini").addEventListener("click",()=>advance());
     $("dialogue-panel").addEventListener("click",(e)=>{if(e.target.closest("button")||e.target.closest(".choice-list"))return;advance();});
     $("auto-btn").addEventListener("click",toggleAuto);$("skip-btn").addEventListener("click",toggleSkip);
@@ -775,6 +853,7 @@
   function init(){
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
     $("chapter-label").textContent="PROLOGUE";
+    if(!previewChapter)$("scene-preview-btn").disabled=true;
     window.addEventListener("error",e=>{if(e.message)console.warn("IDOL PINGUIN runtime:",e.message);});
   }
   init();

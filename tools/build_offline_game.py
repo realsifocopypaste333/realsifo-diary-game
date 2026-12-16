@@ -101,6 +101,7 @@ def main() -> None:
     shutil.copy2(ROOT / "game/index.html", stage / "index.html")
     shutil.copy2(ROOT / "game/style.css", stage / "style.css")
     shutil.copy2(ROOT / "game/game.js", stage / "game.js")
+    shutil.copy2(ROOT / "game/scene-01-data.js", stage / "scene-01-data.js")
 
     vendor = stage / "assets/vendor"
     fetch(THREE_URL, vendor / "three.min.js", minimum=100_000)
@@ -205,6 +206,7 @@ The build verifies the screenshot archive and all 151 OGG entries, stores local 
 3. No server, installer, account, internet connection, or build tool is required.
 4. Press Enter or Right Arrow to advance dialogue. Use AUTO for timed reading.
 5. Use the top-right controls for history, local save, settings, and credits.
+6. Choose “PREVIEW 02 · PLAY SCENE 01” from the start screen to play the new home-studio scene.
 
 Keep the entire extracted folder together. The in-game terminal is a safe simulation.
 The Linux screenshots are archival references; their exact credits and licenses are in THIRD_PARTY_NOTICES.md.
@@ -249,7 +251,7 @@ The Linux screenshots are archival references; their exact credits and licenses 
         bad = archive.testzip()
         if bad:
             raise RuntimeError(f"output ZIP failed integrity validation: {bad}")
-        required_members = {"index.html", "style.css", "game.js", "START-HERE.txt", "THIRD_PARTY_NOTICES.md", "assets/vendor/three.min.js"}
+        required_members = {"index.html", "style.css", "game.js", "scene-01-data.js", "START-HERE.txt", "THIRD_PARTY_NOTICES.md", "assets/vendor/three.min.js"}
         missing = required_members - set(archive.namelist())
         if missing:
             raise RuntimeError(f"offline ZIP is missing required files: {sorted(missing)}")

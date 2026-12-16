@@ -16,3 +16,23 @@
 .terminal-command-list button.selected,.terminal-command-list button:hover{background:#83d7c420;border-color:#83d7c4;color:#aaf0dc}
 .terminal-meta{padding:0 17px 18px;color:#9eacc1;font-size:10px;line-height:1.5}
 @media(max-width:760px){.terminal-card{max-height:95vh}.terminal-body pre{font-size:10px}.terminal-command-list{gap:5px}.terminal-command-list button{font-size:9px;padding:7px}}
+
+
+/* Preview 02 is part of the main game, not the VTuber model studio. */
+.preview-btn{padding:12px 17px;border:1px solid rgba(127,223,220,.72);border-radius:10px;background:linear-gradient(120deg,rgba(45,126,143,.28),rgba(80,75,135,.28));color:#c8fbf2;font-size:9px;font-weight:850;letter-spacing:.12em;cursor:pointer;box-shadow:0 5px 22px rgba(63,183,192,.12)}
+.preview-btn:hover{border-color:#adf9ee;background:rgba(68,166,174,.32);transform:translateY(-1px)}
+.preview-btn:disabled{opacity:.4;cursor:not-allowed}
+.preview-evidence-panel{position:absolute;z-index:4;left:24px;top:76px;width:min(300px,calc(100% - 48px));padding:15px;border:1px solid rgba(120,209,225,.54);border-radius:12px;background:linear-gradient(145deg,rgba(15,32,52,.96),rgba(8,17,31,.96));color:#eff7ff;box-shadow:0 20px 55px rgba(0,0,0,.36);backdrop-filter:blur(13px)}
+.preview-evidence-panel.hidden{display:none!important}
+.preview-evidence-kicker{display:block;margin-bottom:7px;color:#81e0df;font-size:7px;font-weight:850;letter-spacing:.16em}
+.preview-evidence-panel>strong{display:block;margin-bottom:11px;color:#f3ddba;font-size:12px;letter-spacing:.12em}
+.preview-evidence-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preview-evidence-times>div{display:flex;flex-direction:column;gap:6px;padding:9px;border:1px solid #ffffff1c;border-radius:7px;background:#ffffff08}
+.preview-evidence-times small{font-size:7px;letter-spacing:.1em;color:#95abc5}
+.preview-evidence-times b{font-size:24px;font-variant-numeric:tabular-nums;color:#fbf7ef}
+#preview-record-times-btn{width:100%;margin-top:11px;padding:10px;border:1px solid #71dfe2;border-radius:6px;background:rgba(62,189,198,.15);color:#aaf3ec;font-size:8px;font-weight:900;letter-spacing:.12em;cursor:pointer}
+#preview-record-times-btn:disabled{opacity:.55;cursor:default}
+#preview-evidence-status{margin:9px 0 0;color:#f1c98c;font-size:8px;line-height:1.5;letter-spacing:.06em}
+.preview-evidence-note{display:block;margin-top:7px;color:#97abc1;font-size:8px;line-height:1.45}
+.next-btn:disabled,.next-mini:disabled{opacity:.35;cursor:not-allowed;transform:none}
+@media(max-width:760px){.start-actions{gap:8px}.preview-btn{width:100%;padding:12px 10px;font-size:8px}.preview-evidence-panel{left:10px;top:75px;width:min(270px,calc(100% - 20px));padding:11px}.preview-evidence-times b{font-size:21px}}

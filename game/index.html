@@ -34,6 +34,17 @@
           <div class="linux-card-caption" id="linux-caption"></div>
         </div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <aside id="preview-evidence-panel" class="preview-evidence-panel hidden" aria-label="Private timestamp comparison">
+          <span class="preview-evidence-kicker">PRIVATE ACTIVITY · NOT SHARED</span>
+          <strong>TIMESTAMP MISMATCH</strong>
+          <div class="preview-evidence-times">
+            <div><small>POST DETAILS</small><b>00:20</b></div>
+            <div><small>DEVICE CLOCK</small><b>00:13</b></div>
+          </div>
+          <button id="preview-record-times-btn" type="button">RECORD BOTH TIMES</button>
+          <p id="preview-evidence-status" aria-live="polite">UNVERIFIED · COMPARE THE TWO DISPLAYED TIMES</p>
+          <small class="preview-evidence-note">An observation only — not proof of when the clip was created.</small>
+        </aside>
         <div class="start-screen" id="start-screen">
           <div class="start-emblem">🐧</div>
           <p class="eyebrow">A KOMPUTEK SCHOOL STORY</p>
@@ -42,6 +53,7 @@
           <div class="start-actions">
             <button class="primary-btn" id="start-btn">BEGIN YOUR STORY <span>↗</span></button>
             <button class="soft-btn" id="continue-btn">CONTINUE</button>
+            <button class="preview-btn" id="scene-preview-btn">PREVIEW 02 · PLAY SCENE 01</button>
           </div>
           <p class="offline-note"><span>●</span> WORKS OFFLINE · NO ACCOUNT · NO TRACKING</p>
         </div>
@@ -114,6 +126,7 @@
   <div id="screen-reader-live" class="sr-only" aria-live="polite"></div>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/audio/asset-index.js"></script>
+  <script src="./scene-01-data.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

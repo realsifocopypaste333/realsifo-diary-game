@@ -15,6 +15,9 @@ on:
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "story/zero-trace/**"
       - "preview-vtuber/**"
+      - "game/**"
+      - "tools/build_offline_game.py"
+      - "tools/check_offline_game.py"
       - "tools/check_rebuild_manifests.py"
       - "tools/probe_public_3d_model_downloads.py"
       - "tools/acquire_vtuber_candidates.py"
@@ -40,6 +43,9 @@ on:
       - "story/ZERO_TRACE_STORY_BLUEPRINT_EN.md"
       - "story/zero-trace/**"
       - "preview-vtuber/**"
+      - "game/**"
+      - "tools/build_offline_game.py"
+      - "tools/check_offline_game.py"
       - "tools/acquire_vtuber_candidates.py"
       - "tools/build_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
@@ -102,8 +108,10 @@ jobs:
           python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py
           node --check preview-vtuber/src/main.js
           node --check preview-vtuber/tests/firefox-offline.mjs
-          node --check preview-vtuber/scene-preview.js
-          node --check preview-vtuber/tests/scene-preview-firefox.mjs
+          node --check game/game.js
+          node --check game/scene-01-data.js
+          node --check preview-vtuber/tests/game-scene-preview-firefox.mjs
+          python tools/check_offline_game.py
       - name: Build the offline 3D VRM model preview ZIP
         run: python tools/build_vtuber_preview.py
       - name: Run model hash, embedded licence, manifest and ZIP integrity tests
@@ -121,9 +129,9 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
           MOZ_WEBGL_ALLOW_SOFTWARE: "1"
-      - name: Play the first English story scene in Firefox with offline networking
+      - name: Play Preview 02 from the main game's start menu in Firefox file mode
         working-directory: preview-vtuber
-        run: xvfb-run -a node tests/scene-preview-firefox.mjs
+        run: xvfb-run -a node tests/game-scene-preview-firefox.mjs
         env:
           MOZ_WEBRENDER: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
