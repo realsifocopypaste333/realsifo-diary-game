@@ -751,9 +751,10 @@
     playDialogueVoice(line);
     $("story-progress").style.width=preview?((state.line+1)/c.lines.length*100)+"%":((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
     $("linux-lab-btn").classList.toggle("hidden",preview||!(state.chapter>=9&&state.chapter<=14));
-    $("auto-btn").classList.toggle("hidden",preview);$("skip-btn").classList.toggle("hidden",preview);$("backlog-btn").classList.toggle("hidden",preview);
+    $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
     const evidenceBlocked=preview&&state.line===5&&!state.previewEvidenceInspected;
-    $("dialogue-hint").textContent=evidenceBlocked?"RECORD THE TWO TIMES BEFORE CONTINUING":state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":preview?"SCENE PREVIEW · ENTER OR NEXT TO CONTINUE":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
+    if(evidenceBlocked){state.auto=false;state.skip=false;clearTimeout(state.textTimer);$("auto-btn").setAttribute("aria-pressed","false");$("skip-btn").classList.remove("active");}
+    $("dialogue-hint").textContent=evidenceBlocked?"RECORD THE TWO TIMES BEFORE CONTINUING":state.auto?"AUTO MODE · CLICK TO PAUSE":state.skip?"SKIPPING READ LINES · CLICK TO STOP":preview?"CHAPTER PREVIEW · ENTER OR NEXT TO CONTINUE":"CLICK THE STORY OR PRESS ENTER TO CONTINUE";
     $("preview-evidence-panel").classList.toggle("hidden",!(preview&&state.line===5));
     $("preview-exit-btn").classList.toggle("hidden",!preview);
     $("preview-evidence-status").textContent=state.previewEvidenceInspected?"RECORDED · SERVICE DISPLAY 00:20 / DEVICE CLOCK 00:13 · ORIGIN NOT ESTABLISHED":"UNVERIFIED · COMPARE THE TWO DISPLAYED TIMES";
@@ -859,6 +860,7 @@
     state.previewOnly=true;state.previewEvidenceInspected=false;state.chapter=0;state.line=0;
     state.backlog=[];state.flags={};state.choicePending=false;state.ended=false;state.started=true;state.auto=false;state.skip=false;
     startAudio();if(settings.music)startMusic();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
+    $("auto-btn").setAttribute("aria-pressed","false");$("skip-btn").classList.remove("active");
     $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
     $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
     previewChapter.lines=previewChapter.commonLines.slice();previewChapter.choice={at:previewChapter.commonLines.length-1,prompt:window.IDOL_SCENE_PREVIEW.choice.prompt,options:window.IDOL_SCENE_PREVIEW.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))};
