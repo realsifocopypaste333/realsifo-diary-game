@@ -102,6 +102,8 @@ jobs:
           python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py
           node --check preview-vtuber/src/main.js
           node --check preview-vtuber/tests/firefox-offline.mjs
+          node --check preview-vtuber/scene-preview.js
+          node --check preview-vtuber/tests/scene-preview-firefox.mjs
       - name: Build the offline 3D VRM model preview ZIP
         run: python tools/build_vtuber_preview.py
       - name: Run model hash, embedded licence, manifest and ZIP integrity tests
@@ -114,6 +116,13 @@ jobs:
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
         run: xvfb-run -a npm --prefix preview-vtuber run test:firefox
+        env:
+          MOZ_WEBRENDER: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
+          MOZ_WEBGL_ALLOW_SOFTWARE: "1"
+      - name: Play the first English story scene in Firefox with offline networking
+        run: xvfb-run -a node preview-vtuber/tests/scene-preview-firefox.mjs
         env:
           MOZ_WEBRENDER: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"

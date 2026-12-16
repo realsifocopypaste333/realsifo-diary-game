@@ -132,6 +132,24 @@ def main() -> None:
     shutil.copy2(SOURCE_ROOT / "SOURCE-LICENSE-NOTICE.md", OUTPUT / "licenses" / "source" / "SOURCE-LICENSE-NOTICE.md")
     shutil.copy2(ROOT / "preview-vtuber" / "index.html", OUTPUT / "index.html")
     shutil.copy2(ROOT / "preview-vtuber" / "style.css", OUTPUT / "style.css")
+    shutil.copy2(ROOT / "preview-vtuber" / "scene-preview.html", OUTPUT / "scene-preview.html")
+    shutil.copy2(ROOT / "preview-vtuber" / "scene-preview.js", OUTPUT / "scene-preview.js")
+    chapter_path = ROOT / "story" / "zero-trace" / "chapter-01-the-impossible-upload.en.json"
+    chapter_script = json.loads(chapter_path.read_text(encoding="utf-8"))
+    opening_scene = chapter_script["scenes"][0]
+    scene_payload = {
+        "chapter_id": chapter_script["chapter_id"],
+        "chapter_title": chapter_script["title"],
+        "scene_id": opening_scene["scene_id"],
+        "location_id": opening_scene["location_id"],
+        "time": opening_scene["time"],
+        "technical_boundary": chapter_script["continuity"]["technical_boundary"],
+        "lines": opening_scene["lines"],
+    }
+    (OUTPUT / "scene-data.js").write_text(
+        "window.ZERO_TRACE_SCENE = " + json.dumps(scene_payload, ensure_ascii=False, separators=(",", ":")) + ";\\n",
+        encoding="utf-8",
+    )
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_PREVIEW_README.md", OUTPUT / "README.md")
     shutil.copy2(ROOT / "docs" / "ZERO_TRACE_VTUBER_THIRD_PARTY_NOTICES.md", OUTPUT / "THIRD_PARTY_NOTICES.md")
     shutil.copy2(ROOT / "LICENSE-CODE.md", OUTPUT / "LICENSE-CODE.md")
@@ -156,7 +174,8 @@ def main() -> None:
             })
     manifest = {
         "project": "IDOL PINGUIN: ZERO TRACE",
-        "release_type": "offline real 3D VTuber model preview",
+        "release_type": "offline real 3D VTuber preview with one playable story scene",
+        "playable_scene_preview": {"scene_id": scene_payload["scene_id"], "dialogue_lines": len(scene_payload["lines"]), "interactive_timestamp_check": True, "canonical_cast_approval": "pending"},
         "entrypoint": "index.html",
         "requires_network_at_runtime": False,
         "requires_server": False,
