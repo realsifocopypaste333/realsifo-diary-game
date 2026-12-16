@@ -590,22 +590,65 @@
     gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
     osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration+.03);
   }
+  let activeMusicCue = "zt_mystery_pulse_intro";
+  const musicArrangements = {
+    zt_mystery_pulse_intro: {
+      bpm:86,
+      progressions:[[196,246.94,293.66],[174.61,220,261.63],[146.83,185,220],[164.81,207.65,246.94]],
+      motif:[392,440,493.88,587.33,493.88,440,392,329.63]
+    },
+    zt_mystery_pulse_low: {
+      bpm:72,
+      progressions:[[146.83,174.61,220],[130.81,155.56,196],[123.47,146.83,185],[130.81,164.81,196]],
+      motif:[293.66,329.63,349.23,329.63,293.66,261.63,246.94,261.63]
+    },
+    zt_mystery_resolve_note: {
+      bpm:82,
+      progressions:[[174.61,220,261.63],[196,246.94,293.66],[164.81,207.65,246.94],[196,246.94,329.63]],
+      motif:[392,493.88,587.33,659.25,587.33,493.88,440,392]
+    }
+  };
+  function setMusicCue(cue){
+    if(!cue||cue===activeMusicCue)return;
+    activeMusicCue=cue;
+    musicStep=0;
+    if(musicTimer){stopMusic();startMusic();}
+  }
   function startMusic() {
     if(!audioContext||musicTimer)return;
-    const progressions=[[196,246.94,293.66],[174.61,220,261.63],[146.83,185,220],[164.81,207.65,246.94]];
-    const bpm=86,beat=60/bpm;
+    const arrangement=musicArrangements[activeMusicCue]||musicArrangements.zt_mystery_pulse_intro;
+    const progressions=arrangement.progressions,bpm=arrangement.bpm,beat=60/bpm,motif=arrangement.motif;
     const tick=()=>{
       if(!settings.music||!audioContext)return;
       const chord=progressions[Math.floor(musicStep/8)%progressions.length];
-      const offset=(musicStep%8)*beat;
       chord.forEach((f,i)=>tone(f*(i===2?2:1),beat*3.5,"sine",.009,0));
-      const motif=[392,440,493.88,587.33,493.88,440,392,329.63];
       tone(motif[musicStep%motif.length],.55,"triangle",.012,0);
       musicStep++;
     };
     tick();musicTimer=setInterval(tick,beat*1000);
   }
   function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+  function playSceneCues(cues,sceneId){
+    if(!settings.sfx||!Array.isArray(cues)||!cues.length)return;
+    const files=window.IDOL_ASSET_INDEX&&window.IDOL_ASSET_INDEX.audioFiles||[];
+    const patterns={
+      phone_single_notification:/(notification|alert|message|ring|bell)/i,
+      phone_soft_haptic:/(vibration|buzz|haptic|soft.?tap|pop)/i,
+      secure_message_arrival:/(notification|message|inbox|receive|pop)/i,
+      notebook_page_soft:/(paper|page|book|flip|writing|pencil)/i
+    };
+    cues.forEach((cue,index)=>{
+      const pattern=patterns[cue]||/(click|select|tap|switch|button)/i;
+      const choice=files.find(file=>pattern.test(file));
+      if(choice){
+        const audio=new Audio("assets/audio/sfx/"+choice);
+        audio.volume=.27;audio.play().catch(()=>{});
+      }else if(audioContext){
+        const base=sceneId==="zt_ch01_sc01_studio"?560:sceneId==="zt_ch01_sc02_group_chat"?480:640;
+        tone(base-index*75,.12,"sine",.022);
+      }
+    });
+  }
   function playSfx(kind="click") {
     if(!settings.sfx)return;
     const now=Date.now();if(now-lastSound<70)return;lastSound=now;
@@ -745,6 +788,8 @@
       c.activeSceneId=segment.scene.scene_id;
       const sceneCast=segment.scene.scene_id==="zt_ch01_sc01_studio"?["shila"]:c.cast;
       arrangeCharacters(sceneCast,line[4]||"shila");
+      setMusicCue(segment.scene.music_cue);
+      playSceneCues(segment.scene.sfx_cues,segment.scene.scene_id);
     }
     $("chapter-label").textContent=preview?"PREVIEW 02 · CHAPTER 01 · "+c.title:String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
     $("scene-location").textContent=segment?(segment.scene.location_id||"SHILA'S HOME STUDIO").replaceAll("_"," ").toUpperCase():c.location;
