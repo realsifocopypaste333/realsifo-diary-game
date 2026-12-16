@@ -42,7 +42,8 @@ require('src="./game.js"' in html and 'href="./style.css"' in html, "runtime CSS
 require("cdn.jsdelivr" not in html and "unpkg.com" not in html, "CDN references are forbidden")
 require("@import" not in css and "fonts.googleapis.com" not in css, "stylesheet must not load remote fonts or styles")
 
-scene_count = len(re.findall(r'\{\s*title:"[^"]+",\s*location:', js))
+chapter_block = js.split("const chapters = [", 1)[1].split("const linuxLessons = [", 1)[0]
+scene_count = chapter_block.count('\n    {\n      title:')
 require(scene_count == 1, f"demo must contain exactly one playable chapter; found {scene_count}")
 for character in ("shila", "realsifo", "silvia", "handoko", "penguin"):
     require(re.search(rf'\b{character}\s*:', js) is not None, f"canonical cast model missing: {character}")
