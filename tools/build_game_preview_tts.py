@@ -54,6 +54,53 @@ def copy_required(source: Path, destination: Path, label: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
 
+def ensure_package_license(package_root: Path, target_root: Path) -> Path:
+    """Preserve upstream license files, or use a fail-closed MIT metadata fallback."""
+    target_root.mkdir(parents=True, exist_ok=True)
+    candidates = [
+        path for pattern in ("LICENSE*", "COPYING*")
+        for path in package_root.glob(pattern) if path.is_file()
+    ]
+    if candidates:
+        for notice in candidates:
+            copy_required(notice, target_root / notice.name, "upstream license notice")
+        return target_root / candidates[0].name
+
+    metadata_path = package_root / "package.json"
+    if not metadata_path.is_file():
+        raise RuntimeError(f"Upstream license text and package metadata are missing: {package_root}")
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    declared = metadata.get("license")
+    license_type = declared.get("type") if isinstance(declared, dict) else declared
+    if str(license_type).upper() != "MIT":
+        raise RuntimeError(f"No license file found and package metadata does not declare MIT: {license_type!r}")
+
+    notice = """MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+    destination = target_root / "LICENSE-MIT.txt"
+    destination.write_text(notice, encoding="utf-8")
+    return destination
+
 def locate_unique(root: Path, name: str) -> Path:
     matches = [path for path in root.rglob(name) if path.is_file()]
     if len(matches) != 1:
@@ -147,26 +194,13 @@ def main() -> None:
         copy_required(ort_worker_module, vendor / "ort" / "ort-wasm-simd-threaded.mjs", "ONNX Runtime SIMD-threaded module")
 
 
-        for package_root, target_root in [
-            (args.piper_wasm_package, args.output / "source-notices" / "piper-phonemize"),
-            (args.onnxruntime_dist.parent, args.output / "source-notices" / "onnxruntime-web"),
-        ]:
-            candidates = list(package_root.glob("LICENSE*")) + list(package_root.glob("COPYING*"))
-            for notice in candidates:
-                if notice.is_file():
-                    copy_required(notice, target_root / notice.name, "upstream license notice")
-        if not list((args.output / "source-notices" / "onnxruntime-web").glob("LICENSE*")):
-            raise RuntimeError("ONNX Runtime MIT license text was not present in the installed package.")
+        piper_license_dir = args.output / "source-notices" / "piper-phonemize"
+        onnx_license_dir = args.output / "source-notices" / "onnxruntime-web"
+        ensure_package_license(args.piper_wasm_package, piper_license_dir)
+        ensure_package_license(args.onnxruntime_dist.parent, onnx_license_dir)
 
         # The NPM package publishes MIT in package metadata; preserve that notice
         # even when its tarball omits a standalone LICENSE file.
-        piper_license_dir = args.output / "source-notices" / "piper-phonemize"
-        if not list(piper_license_dir.glob("LICENSE*")):
-            (piper_license_dir / "PACKAGE-LICENSE-NOTICE.txt").write_text(
-                "@diffusionstudio/piper-wasm 1.0.0 declares the MIT license in its upstream NPM package metadata.\n"
-                "Upstream: https://github.com/diffusion-studio/piper-wasm\n",
-                encoding="utf-8",
-            )
         espeak_license = Path("/usr/share/common-licenses/GPL-3")
         if espeak_license.is_file():
             copy_required(espeak_license, args.output / "source-notices" / "eSpeak-NG-GPL-3.txt", "eSpeak-NG GPL-3 license")
