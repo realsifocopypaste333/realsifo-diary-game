@@ -34,6 +34,10 @@ class MainGameScenePreviewTests(unittest.TestCase):
         self.assertIn("previewChapter.branches.find", self.js)
         self.assertIn('segment.scene.scene_id==="zt_ch01_sc01_studio"?["shila"]:c.cast', self.js)
         self.assertIn("previewChapter.activeSceneId=null", self.js)
+        self.assertIn('$("auto-btn").classList.remove("hidden")', self.js)
+        self.assertIn('$("skip-btn").classList.remove("hidden")', self.js)
+        self.assertIn('$("backlog-btn").classList.remove("hidden")', self.js)
+        self.assertIn('if(evidenceBlocked){state.auto=false;state.skip=false;', self.js)
         self.assertIn("function finishScenePreview()", self.js)
 
     def test_scene_payload_matches_the_complete_canonical_chapter_script(self):
