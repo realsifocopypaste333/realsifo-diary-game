@@ -617,38 +617,57 @@
   }
   function goToStart() {
     $("start-screen").classList.remove("hidden");
-    state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;state.started=false;
-    $("next-btn").textContent="NEXT →";buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
+    state.chapter=0;state.line=0;state.backlog=[];state.flags={};
+    state.choicePending=false;state.ended=false;state.started=false;state.auto=false;state.skip=false;
+    $("choice-list").classList.add("hidden");
+    $("next-btn").textContent="NEXT →";
+    const scene=currentScene();
+    buildStage(scene.set);arrangeCharacters(scene.cast,null);updateUI();
   }
   function startGame(continueGame=false) {
     startAudio();$("start-screen").classList.add("hidden");
     state.started=true;
     if(continueGame)loadProgress();
-    else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;}
-    const c=currentChapter();buildStage(c.set);arrangeCharacters(c.cast,null);$("scene-tag").textContent=c.title;
-    $("next-btn").textContent="NEXT →";updateUI();if(state.ended)showEnding();playSfx("success");
+    else {
+      state.chapter=0;state.line=0;state.backlog=[];state.flags={};
+      state.ended=false;state.choicePending=false;
+    }
+    const scene=currentScene();
+    buildStage(scene.set);arrangeCharacters(scene.cast,null);
+    $("scene-tag").textContent=scene.title;
+    $("next-btn").textContent="NEXT →";
+    updateUI();
+    if(state.ended)showEnding();
+    playSfx("success");
   }
   function saveProgressQuietly() {
     if(!state.started)return;
     try {
-      const chapter=state.ended?chapters.length-1:state.chapter;
-      const line=state.ended?chapters[chapter].lines.length-1:state.line;
-      localStorage.setItem("idol-penguin-save",JSON.stringify({chapter,line,backlog:state.backlog,flags:state.flags,ended:state.ended}));
+      const c=currentChapter();
+      const line=state.ended?c.lines.length-1:Math.min(state.line,c.lines.length-1);
+      localStorage.setItem("idol-penguin-demo-chapter-save-v1",JSON.stringify({
+        version:1,line,backlog:state.backlog,flags:state.flags,ended:state.ended
+      }));
       $("save-indicator").textContent="LOCAL SAVE READY";
     } catch (_) { $("save-indicator").textContent="SESSION ONLY"; }
   }
   function loadProgress() {
     try {
-      const data=JSON.parse(localStorage.getItem("idol-penguin-save")||"null");
-      if(data && Number.isInteger(data.chapter) && data.chapter>=0 && data.chapter<=chapters.length){
-        state.ended=!!data.ended || data.chapter>=chapters.length;
-        state.chapter=state.ended?chapters.length-1:Math.min(data.chapter,chapters.length-1);
-        state.line=state.ended?chapters[state.chapter].lines.length-1:Math.max(0,Math.min(data.line||0,chapters[state.chapter].lines.length-1));
-        state.backlog=Array.isArray(data.backlog)?data.backlog:[];state.flags=data.flags||{};
-        showToast("Your local story progress was restored.");return true;
+      const data=JSON.parse(localStorage.getItem("idol-penguin-demo-chapter-save-v1")||"null");
+      if(data && data.version===1 && Number.isInteger(data.line)){
+        const c=currentChapter();
+        state.ended=!!data.ended;
+        state.chapter=0;
+        state.line=state.ended?c.lines.length-1:Math.max(0,Math.min(data.line,c.lines.length-1));
+        state.backlog=Array.isArray(data.backlog)?data.backlog:[];
+        state.flags=data.flags&&typeof data.flags==="object"?data.flags:{};
+        state.choicePending=false;
+        showToast("Your Chapter 01 progress was restored.");
+        return true;
       }
     }catch(_){}
-    showToast("No saved journey was found on this browser.");return false;
+    showToast("No saved Chapter 01 progress was found in this browser.");
+    return false;
   }
   function openModal(id){$(id).classList.remove("hidden");}
   function closeModal(id){$(id).classList.add("hidden");}
@@ -723,12 +742,12 @@
       if(["Enter"," "].includes(e.key) && !e.target.matches("button,select,input,textarea")){e.preventDefault();advance();}
       if(e.key==="ArrowRight" && !state.choicePending)advance();
     });
-    try { $("continue-btn").hidden=!localStorage.getItem("idol-penguin-save"); } catch (_) { $("continue-btn").hidden=true; }
+    try { $("continue-btn").hidden=!localStorage.getItem("idol-penguin-demo-chapter-save-v1"); } catch (_) { $("continue-btn").hidden=true; }
   }
 
   function init(){
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
-    $("chapter-label").textContent="PROLOGUE";
+    $("chapter-label").textContent="CHAPTER 01 · THE SIGNAL";
     window.addEventListener("error",e=>{if(e.message)console.warn("IDOL PINGUIN runtime:",e.message);});
   }
   init();
