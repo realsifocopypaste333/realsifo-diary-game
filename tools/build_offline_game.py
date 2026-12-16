@@ -198,8 +198,13 @@ The 300 candidate CC0 VRM models, modular environment bank, 56 Poly Haven HDRIs,
 The build verifies the screenshot archive and all 151 OGG entries, stores local copies, writes SHA-256 manifests, and references only local runtime scripts/styles/images/audio. The browser opening index.html does not need an internet connection.
 """
     (stage / "THIRD_PARTY_NOTICES.md").write_text(notices, encoding="utf-8")
-    start = """IDOL PINGUIN — OFFLINE GAME
-=========================
+    start = """IDOL PINGUIN — CHAPTER 01 DEMO
+================================
+This package contains exactly ONE playable chapter: "The Message at 08:13".
+It is a complete short story with four cinematic scene transitions, two player choices,
+and two alternate endings. The preserved 24-page source script is not a playable
+multi-chapter campaign in this demo.
+
 1. Extract this ZIP to a folder.
 2. Open index.html directly in Firefox or another modern desktop browser.
 3. No server, installer, account, internet connection, or build tool is required.
@@ -216,7 +221,9 @@ The Linux screenshots are archival references; their exact credits and licenses 
         if path.is_file():
             asset_records.append({"path": path.relative_to(stage).as_posix(), "size_bytes": path.stat().st_size, "sha256": sha256(path)})
     manifest = {
-        "game": "IDOL PINGUIN",
+        "game": "IDOL PINGUIN — Chapter 01 Demo",
+        "playable_chapters": 1,
+        "chapter_title": "The Message at 08:13",
         "format": "Offline HTML5 / file://",
         "built_at_utc": datetime.now(timezone.utc).isoformat(),
         "three_js": {"version": THREE_VERSION, "license": "MIT", "sha256": sha256(vendor / "three.min.js")},
