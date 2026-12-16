@@ -73,9 +73,22 @@ class LivePiperPreviewTests(unittest.TestCase):
         self.assertNotIn("IDOL_VOICE_INDEX", self.game_js)
 
     def test_each_character_has_live_voice_model_and_speaker_controls(self):
-        for control in ["shila-voice-model", "shila-voice-speaker", "narrator-voice-model", "narrator-voice-speaker", "voice-speed", "voice-replay-btn", "voice-stop-btn"]:
+        characters = ["shila", "realsifo", "silvia", "handoko", "narrator"]
+        for character in characters:
+            self.assertIn(character + "-voice-model", self.html)
+            self.assertIn(character + "-voice-speaker", self.html)
+        for control in ["voice-speed", "voice-replay-btn", "voice-stop-btn"]:
             self.assertIn(control, self.html)
+        self.assertIn("for(const character of [\"shila\",\"realsifo\",\"silvia\",\"handoko\",\"narrator\"])", self.game_js)
         self.assertIn("makeMouthEnvelope(samples,sampleRate)", self.game_js)
+
+    def test_default_cast_voices_use_five_distinct_local_speakers(self):
+        speakers = self.catalog["default_speakers"]
+        self.assertEqual(set(speakers), {"shila", "realsifo", "silvia", "handoko", "narrator"})
+        self.assertEqual(len(set(speakers.values())), 5)
+        primary = next(model for model in self.catalog["models"] if model["id"] == self.catalog["default_model"])
+        available = {speaker["id"] for speaker in primary["speakers"]}
+        self.assertTrue(set(speakers.values()).issubset(available))
 
     def test_browser_assets_load_in_order_without_recorded_voice_index(self):
         tags = [
