@@ -47,12 +47,16 @@ class LivePiperPreviewTests(unittest.TestCase):
             TTS / "vendor/ort/ort.wasm.min.js",
             TTS / "vendor/ort/ort-wasm-simd-threaded.wasm",
             TTS / "vendor/ort/ort-wasm-simd-threaded.mjs",
-            TTS / "vendor/ort/ort-wasm-simd-threaded.jsep.wasm",
-            TTS / "vendor/ort/ort-wasm-simd-threaded.jsep.mjs",
         ]
         for path in required:
             self.assertTrue(path.is_file(), str(path))
             self.assertGreater(path.stat().st_size, 1000, str(path))
+
+    def test_onnx_runtime_uses_explicit_non_jsep_wasm_and_worker_paths(self):
+        self.assertIn("ort.env.wasm.wasmPaths = {", self.runtime_js)
+        self.assertIn('wasm: ORT_BASE + "ort-wasm-simd-threaded.wasm"', self.runtime_js)
+        self.assertIn('mjs: ORT_BASE + "ort-wasm-simd-threaded.mjs"', self.runtime_js)
+        self.assertNotIn("ort-wasm-simd-threaded.jsep", self.runtime_js)
 
     def test_piper_phonemizer_receives_jsonl_via_stdin_and_returns_phoneme_ids(self):
         self.assertIn("stdin: () =>", self.runtime_js)
