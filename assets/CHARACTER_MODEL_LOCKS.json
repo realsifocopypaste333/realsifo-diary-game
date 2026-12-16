@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "project": "IDOL PINGUIN",
-  "branch": "master",
+  "branch": "demo-sifo-diary-game",
   "status": "selection_pending",
-  "policy": "Template only: no model is selected or approved. Do not fill fields by guessing. Approve only after source/license verification, import, visual review and sign-off.",
+  "policy": "Strict project rule: real, reviewed VRM files only; no Three.js and no procedural placeholder characters. Do not assign a model by guessing. Approve only after source/license verification, Babylon VRM import, visual review, hash verification and sign-off.",
   "global_rules": {
     "lead_models_must_be_distinct": true,
     "lead_identity_must_not_change_between_scenes": true,
@@ -11,7 +11,10 @@
     "mascot_must_be_penguin_model": true,
     "generic_vrms_are_candidate_pools_only": true,
     "record_source_and_approved_sha256": true,
-    "exclude_unknown_nc_nd_assets": true
+    "exclude_unknown_nc_nd_assets": true,
+    "no_three_js": true,
+    "no_procedural_character_fallback": true,
+    "vrm_loader": "Babylon-compatible VRM loader"
   },
   "required_fields": {
     "character_id": "Stable ID",
@@ -97,5 +100,6 @@
       "selection_status": "pending"
     }
   ],
-  "approval_gate": "No character is production-approved until source, license, source and approved hashes, rig, appearance, animation, voice, validation and human review are complete."
+  "approval_gate": "No character is production-approved until source, license, source and approved hashes, rig, appearance, animation, voice, validation and human review are complete.",
+  "engine": "Babylon.js"
 }
