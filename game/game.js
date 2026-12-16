@@ -551,7 +551,7 @@
         const expr=m.expressionTarget||{tilt:0,mouth:1,brow:0,arms:0};
         m.head.rotation.z+=(expr.tilt-m.head.rotation.z)*.09;
         let speechOpen=0;
-        if(id==="shila"&&activeVoiceEntry&&activeVoiceEntry.speaker==="shila"&&voiceSource&&audioContext){
+        if(activeVoiceEntry&&activeVoiceEntry.speaker===id&&voiceSource&&audioContext){
           const elapsed=Math.max(0,(audioContext.currentTime-voiceStartedAt)*1000);
           const frame=Math.floor(elapsed/(activeVoiceEntry.frame_ms||50));
           speechOpen=activeVoiceEntry.mouth?.[Math.min(frame,(activeVoiceEntry.mouth?.length||1)-1)]||0;
