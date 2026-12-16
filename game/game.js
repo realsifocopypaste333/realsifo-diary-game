@@ -736,6 +736,11 @@
     const c=currentChapter(),line=c.lines[Math.min(state.line,c.lines.length-1)];
     const preview=!!state.previewOnly;
     const segment=preview?(c.segments||[]).find(item=>state.line>=item.start&&state.line<=item.end):null;
+    if(preview&&segment&&c.activeSceneId!==segment.scene.scene_id){
+      c.activeSceneId=segment.scene.scene_id;
+      const sceneCast=segment.scene.scene_id==="zt_ch01_sc01_studio"?["shila"]:c.cast;
+      arrangeCharacters(sceneCast,line[4]||"shila");
+    }
     $("chapter-label").textContent=preview?"PREVIEW 02 · CHAPTER 01 · "+c.title:String(state.chapter+1).padStart(2,"0")+" / 24 · "+c.title;
     $("scene-location").textContent=segment?(segment.scene.location_id||"SHILA'S HOME STUDIO").replaceAll("_"," ").toUpperCase():c.location;
     $("scene-time").textContent=segment?segment.scene.time+" · LATE NIGHT":c.time;
@@ -805,7 +810,7 @@
           previewChapter.choice=null;
           const start=previewChapter.commonLines.length;
           previewChapter.segments=[...previewChapter.commonSegments,{start,end:previewChapter.lines.length-1,scene:branch}];
-          previewChapter.totalLines=previewChapter.lines.length;
+          previewChapter.totalLines=previewChapter.lines.length;previewChapter.activeSceneId=null;
           state.line=start;state.choicePending=false;
           $("choice-list").classList.add("hidden");$("next-btn").classList.remove("hidden");
           $("scene-tag").textContent=branch.scene_id.replace("zt_ch01_","").replaceAll("_"," ").toUpperCase();
@@ -857,7 +862,7 @@
     $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
     $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
     previewChapter.lines=previewChapter.commonLines.slice();previewChapter.choice={at:previewChapter.commonLines.length-1,prompt:window.IDOL_SCENE_PREVIEW.choice.prompt,options:window.IDOL_SCENE_PREVIEW.choice.options.map(option=>({label:option.text,detail:option.option_id,flag:option.option_id,target:option.target,flags:option.flags}))};
-    previewChapter.segments=previewChapter.commonSegments.slice();previewChapter.totalLines=previewChapter.lines.length;
+    previewChapter.segments=previewChapter.commonSegments.slice();previewChapter.totalLines=previewChapter.lines.length;previewChapter.activeSceneId=null;
     buildStage(previewChapter.set);arrangeCharacters(previewChapter.cast,"shila");
     $("scene-tag").textContent="SCENE 01 · THE IMPOSSIBLE UPLOAD";updateUI();playSfx("success");
   }
