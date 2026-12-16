@@ -16,7 +16,7 @@
     previewOnly: false, previewEvidenceInspected: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
-  let voiceAudio = null, activeVoiceLineId = null, activeVoiceEntry = null;
+  let voiceAudio = null, activeVoiceLineId = null, activeVoiceEntry = null, voicePlayedEvent = false;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
   let activeCharacters = [], pointerX = 0, targetCameraX = 0, cameraTargetZ = 10.8, cameraTargetY = 1.35, lastFrame = 0;
   let clock = null, fallbackMode = false;
@@ -599,7 +599,7 @@
 
   function stopVoice(status) {
     if(voiceAudio){voiceAudio.pause();try{voiceAudio.currentTime=0;}catch(_){};}
-    voiceAudio=null;activeVoiceLineId=null;activeVoiceEntry=null;
+    voiceAudio=null;activeVoiceLineId=null;activeVoiceEntry=null;voicePlayedEvent=false;
     const label=$("voice-status");
     if(label)label.textContent=status||(state.previewOnly&&settings.voice?"VOICE READY":"VOICE OFF");
   }
@@ -615,7 +615,7 @@
     voiceAudio=new Audio("./"+entry.file);voiceAudio.preload="auto";
     voiceAudio.volume=Math.max(0,Math.min(1,Number(settings.voiceVolume??0.85)));
     const currentId=line[3];
-    voiceAudio.addEventListener("playing",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE PLAYING · "+String(entry.speaker).toUpperCase();});
+    voiceAudio.addEventListener("playing",()=>{if(activeVoiceLineId===currentId){voicePlayedEvent=true;$("voice-status").textContent="VOICE PLAYING · "+String(entry.speaker).toUpperCase();}});
     voiceAudio.addEventListener("ended",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE READY";});
     voiceAudio.addEventListener("error",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE ERROR · LOCAL CLIP UNAVAILABLE";});
     const started=voiceAudio.play();
@@ -905,6 +905,7 @@
   function init(){
     window.IDOL_GAME_AUDIO_STATE=()=>({
       lineId:activeVoiceLineId,
+      hasPlayedEvent:voicePlayedEvent,
       playing:!!(voiceAudio&&!voiceAudio.paused),
       currentTime:voiceAudio?.currentTime||0,
       status:$("voice-status")?.textContent||"",

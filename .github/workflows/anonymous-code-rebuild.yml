@@ -141,7 +141,17 @@ jobs:
       - name: Install Mesa llvmpipe for headless Firefox WebGL
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dri libegl1 libglx-mesa0 mesa-utils xvfb xauth
+          sudo apt-get install -y libgl1-mesa-dri libegl1 libglx-mesa0 mesa-utils xvfb xauth pulseaudio
+      - name: Start a local virtual audio output for offline Firefox playback tests
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="${RUNNER_TEMP}/xdg-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=preview_sink
+          pactl set-default-sink preview_sink
+          pactl info
       - name: Install Firefox for headless file:// validation
         run: preview-vtuber/node_modules/.bin/playwright install --with-deps firefox
       - name: Test all four VRM models, facial expressions and offline file loading in Firefox
