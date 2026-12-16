@@ -74,7 +74,8 @@ permissions:
 
 concurrency:
   group: idol-penguin-rebuild-${{ github.ref }}
-  cancel-in-progress: false
+  # New commits supersede stale browser runs; keep the latest TTS validation unblocked.
+  cancel-in-progress: true
 
 jobs:
   fail-closed-foundation:
