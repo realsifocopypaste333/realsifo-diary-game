@@ -117,7 +117,7 @@ class LivePiperPreviewTests(unittest.TestCase):
         self.assertIn("127.0.0.1", server)
         self.assertFalse(self.catalog["browser_file_scheme_supported"])
         self.assertTrue(self.catalog["local_server_required"])
-        self.assertIn('mimetypes.add_type("text/javascript", ".mjs")', server)
+        self.assertIn('mimetypes.add_type("text/javascript", ".mjs")', self.server)
 
 if __name__ == "__main__":
     unittest.main()
