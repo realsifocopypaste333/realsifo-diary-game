@@ -55,9 +55,10 @@ require('MAX_ABS_WORLD_COORDINATE = 1_000_000' in mesh_guard and
         'Empty GLB container bounds are intentionally excluded.' in mesh_guard,
         "VRM measurement must reject sentinel/non-finite world bounds explicitly")
 require('TransformNode' in mesh_guard_test and
-        'getHierarchyBoundingVectors(true' in mesh_guard_test and
+        '3.2398628e38' in mesh_guard_test and
+        'measureRenderableVrmBounds(root)' in mesh_guard_test and
         'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
-        "Babylon TransformNode regression test is missing")
+        "Babylon TransformNode and empty GLB sentinel regression test is missing")
 require('getChildMeshes(false).filter(isRenderableVrmMesh)' in runtime and
         'VRM " + characterId + " loaded without any renderable geometry.' in runtime,
         "each VRM must contain real renderable 3D geometry, not only a GLB container/manager")
