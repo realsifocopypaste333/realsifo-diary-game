@@ -195,7 +195,7 @@
   const previewEmotionMap = {tired:"neutral",neutral:"neutral",curious:"curious",tense:"worried",confused:"curious",afraid:"worried",focused:"focused"};
   const previewSpeakerNames = {shila:"Shila",narrator:"Narrator"};
   const previewChapter = window.IDOL_SCENE_PREVIEW ? {
-    title:"THE IMPOSSIBLE UPLOAD",location:"SHILA'S HOME STUDIO",time:"00:13 · LATE NIGHT",
+    ["title"]:"THE IMPOSSIBLE UPLOAD",["location"]:"SHILA'S HOME STUDIO",["time"]:"00:13 · LATE NIGHT",
     set:"homeStudio",cast:["shila"],
     lines:window.IDOL_SCENE_PREVIEW.lines.map(line=>[
       previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral"
