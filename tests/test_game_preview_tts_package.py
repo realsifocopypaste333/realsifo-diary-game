@@ -52,10 +52,14 @@ class LivePiperPreviewTests(unittest.TestCase):
             self.assertTrue(path.is_file(), str(path))
             self.assertGreater(path.stat().st_size, 1000, str(path))
 
-    def test_onnx_runtime_uses_explicit_non_jsep_wasm_and_worker_paths(self):
+    def test_onnx_runtime_uses_absolute_non_jsep_wasm_and_module_urls(self):
         self.assertIn("ort.env.wasm.wasmPaths = {", self.runtime_js)
-        self.assertIn('wasm: ORT_BASE + "ort-wasm-simd-threaded.wasm"', self.runtime_js)
-        self.assertIn('mjs: ORT_BASE + "ort-wasm-simd-threaded.mjs"', self.runtime_js)
+        self.assertIn('new URL(ORT_BASE + "ort-wasm-simd-threaded.wasm", document.baseURI).href', self.runtime_js)
+        self.assertIn('new URL(ORT_BASE + "ort-wasm-simd-threaded.mjs", document.baseURI).href', self.runtime_js)
+        self.assertIn("wasm: ORT_WASM_URL", self.runtime_js)
+        self.assertIn("mjs: ORT_MJS_URL", self.runtime_js)
+        self.assertNotIn('wasm: ORT_BASE +', self.runtime_js)
+        self.assertNotIn('mjs: ORT_BASE +', self.runtime_js)
         self.assertNotIn("ort-wasm-simd-threaded.jsep", self.runtime_js)
 
     def test_piper_phonemizer_uses_supported_json_input_cli_and_returns_phoneme_ids(self):
