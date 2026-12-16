@@ -192,7 +192,7 @@ def main() -> None:
                 raise RuntimeError(f"Unmapped Preview 02 speaker: {speaker}")
             speaker_id = SPEAKER_IDS[speaker]
             wav_path, ogg_path = temporary_root / (line_id + ".wav"), voice_output / (line_id + ".ogg")
-            with wav_path.open("wb") as target:
+            with wave.open(str(wav_path), "wb") as target:
                 voice.synthesize_wav(line["text"], target, syn_config=SynthesisConfig(speaker_id=speaker_id))
             duration_ms, envelope = speech_envelope(wav_path)
             subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(wav_path),
