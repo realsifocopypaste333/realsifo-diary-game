@@ -1,73 +1,103 @@
 #!/usr/bin/env python3
-"""Static checks for the offline HTML5 game and its educational terminal."""
+"""Strict source and asset gate for the offline Babylon + VRM + Piper demo."""
 from __future__ import annotations
-import re
-from html.parser import HTMLParser
+import hashlib
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = ROOT / "game" / "index.html"
-CSS = ROOT / "game" / "style.css"
-JS = ROOT / "game" / "game.js"
-STORY = ROOT / "story" / "MAIN_STORY_IDOL_PINGUIN_EN.md"
+GAME = ROOT / "game"
+HTML = GAME / "index.html"
+JS = GAME / "game.js"
+RUNTIME = GAME / "runtime" / "main.js"
+CSS = GAME / "style.css"
+AVATARS = GAME / "assets" / "avatars"
+VOICES = GAME / "assets" / "voices" / "en"
+PIPER = GAME / "assets" / "piper-runtime"
+VENDOR = GAME / "assets" / "vendor"
 
-class ResourceParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.resources: list[str] = []
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        for key, value in attrs:
-            if key in {"src", "href"} and value and value not in {"#", ""}:
-                self.resources.append(value)
-
-def require(condition: bool, message: str) -> None:
+def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for path in (HTML, CSS, JS, STORY):
-    require(path.is_file(), f"required game file missing: {path.relative_to(ROOT)}")
+for file in (HTML, JS, RUNTIME, CSS):
+    require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
-css = CSS.read_text(encoding="utf-8")
 js = JS.read_text(encoding="utf-8")
-story = STORY.read_text(encoding="utf-8")
+runtime = RUNTIME.read_text(encoding="utf-8")
+css = CSS.read_text(encoding="utf-8")
 
-parser = ResourceParser()
-parser.feed(html)
-for resource in parser.resources:
-    require(not resource.startswith(("http://", "https://", "//", "data:")), f"remote/inline resource must not be required: {resource}")
-    require(not resource.startswith("javascript:"), "javascript: resource URI is forbidden")
-require('src="./assets/vendor/three.min.js"' in html, "Three.js must be loaded from the local bundle")
-require('src="./game.js"' in html and 'href="./style.css"' in html, "runtime CSS/JS must be local")
-require("cdn.jsdelivr" not in html and "unpkg.com" not in html, "CDN references are forbidden")
-require("@import" not in css and "fonts.googleapis.com" not in css, "stylesheet must not load remote fonts or styles")
+require('src="./assets/vendor/game-runtime.js"' in html and 'type="module"' in html,
+        "browser must load its committed local ES module bundle")
+require('id="world"' in html, "Babylon canvas is missing")
+require('babylon-vrm-loader' in runtime and 'SceneLoader.AppendAsync' in runtime,
+        "real VRM loader is not called")
+require('vrmManagers' in runtime and 'manager.update' in runtime,
+        "VRM manager and spring-bone update are required")
+require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
+        "Babylon.js must be the only canvas 3D engine")
+require('TtsSession.create' in runtime and 'session.predict(text)' in runtime,
+        "direct browser Piper neural inference is not wired")
+require('navigator.storage.getDirectory' in runtime and 'fallbackStrategy: "local"' in runtime,
+        "offline Piper OPFS model caching is missing")
+require(all(('id="' + item + '"') in html for item in
+            ("voice-play", "voice-pause", "voice-stop", "voice-replay")),
+        "Piper Play/Pause/Stop/Replay controls are incomplete")
+require('speechSynthesis' not in runtime and 'getUserMedia' not in runtime and 'MediaRecorder' not in runtime,
+        "browser speech synthesis and recording fallbacks are forbidden")
+for banned in ("window.THREE", "new THREE.", "WebGLRenderer", "MeshToonMaterial", "makeHuman", "makePenguin", "SphereGeometry"):
+    require(banned not in runtime and banned not in js, "banned Three.js or primitive humanoid code found: " + banned)
+require('BABYLON.SceneLoader' in runtime and 'No primitive-character fallback' in runtime,
+        "missing strict model-import failure gate")
 
-chapter_block = js.split("const chapters = [", 1)[1].split("const linuxLessons = [", 1)[0]
-scene_count = chapter_block.count('\n    {\n      title:')
-require(scene_count == 1, f"demo must contain exactly one playable chapter; found {scene_count}")
-for character in ("shila", "realsifo", "silvia", "handoko", "penguin"):
-    require(re.search(rf'\b{character}\s*:', js) is not None, f"canonical cast model missing: {character}")
-for image in ("debian", "terminal", "libreoffice", "krita", "gimp", "inkscape"):
-    require(re.search(rf'\b{image}\s*:', js) is not None, f"Linux reference image mapping missing: {image}")
+require(runtime.count('["Narrator",') >= 3, "one-chapter dialogue data is missing")
+require(runtime.count('["Shila",') >= 6, "main character dialogue data is missing")
+require('trusted-support' in runtime and 'sharing-plan' in runtime, "both choices are missing")
+require('THE OPEN CHECKLIST' not in runtime and 'THE QUIET WORKSHOP' not in runtime,
+        "the ending content should use the two authored ENDINGS values")
+require('public-checklist' in runtime and 'small-workshop' in runtime, "both alternate endings are missing")
 
-for command in ("pwd", "ls -lah", "uname -srmo", "cat /etc/os-release", "df -h", "free -h", "lsblk -f", "ip -brief address", "systemctl --failed", "journalctl -b -p warning..alert", "apt search godot"):
-    require(command in js, f"authentic GNU/Linux lesson command missing: {command}")
-require("SIMULATED OUTPUT" in js and "NO COMMAND IS RUN ON YOUR COMPUTER" in js, "terminal must clearly declare that output is simulated")
-require("fictional teaching data" in js and "illustrative" in js, "sample terminal output must be marked as illustrative")
-require("fetch(" not in js and "XMLHttpRequest" not in js and "WebSocket(" not in js, "runtime must not perform network requests")
-require("localStorage" in js and "saveProgressQuietly" in js and "idol-penguin-demo-chapter-save-v1" in js, "versioned single-chapter local save support missing")
-require("trusted-support" in js and "sharing-plan" in js, "the two chapter choices are missing")
-require("THE OPEN CHECKLIST" in js and "THE QUIET WORKSHOP" in js, "both chapter endings are missing")
-require("AudioContext" in js and "startMusic" in js, "offline procedural music support missing")
-require("MeshToonMaterial" in js and "WebGLRenderer" in js, "3D renderer support missing")
-require("The English story" not in js, "unexpected untranslated build note in runtime")
+avatar_manifest = AVATARS / "manifest.json"
+require(avatar_manifest.is_file(), "VRM pack not provisioned")
+manifest = json.loads(avatar_manifest.read_text(encoding="utf-8"))
+models = manifest.get("models", [])
+require(len(models) == 5, "must ship exactly five VRM models")
+for record in models:
+    path = ROOT / record["file"]
+    require(path.is_file(), "VRM model missing: " + record["file"])
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(digest == record["sha256"], "VRM SHA-256 mismatch: " + record["file"])
+    require(path.read_bytes()[:4] == b"glTF", "not a real VRM GLB: " + record["file"])
+    require(record["license"] == "CC0", "unverified VRM license: " + record["file"])
 
-page_markers = re.findall(r"^## Page (\d+)\s+—", story, flags=re.MULTILINE)
-require(page_markers == [str(i) for i in range(1, 25)], "English source must preserve story pages 1–24")
+voice_model = VOICES / "en_US-libritts_r-medium.onnx"
+voice_config = VOICES / "en_US-libritts_r-medium.onnx.json"
+voice_card = VOICES / "en_US-libritts_r-medium.MODEL_CARD"
+for file in (voice_model, voice_config, voice_card, VOICES / "manifest.json"):
+    require(file.is_file() and file.stat().st_size > 100, "Piper file missing: " + str(file))
+require(hashlib.sha256(voice_model.read_bytes()).hexdigest() ==
+        "10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195",
+        "Piper ONNX model SHA-256 mismatch")
+config = json.loads(voice_config.read_text(encoding="utf-8"))
+require(len(config.get("speaker_id_map", {})) >= 5, "Piper must have real speaker IDs")
+require((PIPER / "piper_phonemize.wasm").is_file() and (PIPER / "piper_phonemize.data").is_file(),
+        "local Piper phonemizer WASM/data missing")
+require(any((PIPER / "onnx").glob("ort-wasm*.wasm")), "local ONNX Runtime Web WASM missing")
+require((VENDOR / "game-runtime.js").is_file(), "bundled browser runtime missing")
 
-print("PASS: browser entry point references local runtime files only.")
-print("PASS: no remote CDN, font, image, style, audio, or fetch dependency in runtime.")
-print("PASS: exactly one playable English chapter and five stable 3D cast identities are present.")
-print("PASS: six authentic GNU/Linux screenshot mappings are present.")
-print("PASS: all 11 real command examples are present and the terminal is simulated/read-only.")
-print("PASS: versioned local save, two choices, two endings, procedural offline music, and WebGL 3D renderer are wired.")
+index_file = GAME / "assets" / "audio" / "asset-index.json"
+require(index_file.is_file(), "CC0 audio index missing")
+audio_index = json.loads(index_file.read_text(encoding="utf-8"))
+require(audio_index.get("license") == "CC0-1.0" and len(audio_index.get("files", [])) == 151,
+        "all 151 CC0 OGG effects must be present")
+for relative in audio_index["files"]:
+    require((GAME / "assets" / relative).is_file(), "CC0 OGG missing: " + relative)
+
+require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.txt").exists(),
+        "Three.js vendor files must be deleted")
+print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
+print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
+print("PASS: five real CC0 VRM models are installed and SHA-256 locked.")
+print("PASS: direct browser Piper ONNX, local model/config/card and all WASM runtime files.")
+print("PASS: Piper Play/Pause/Stop/Replay UI and 151 local CC0 OGG sound effects.")

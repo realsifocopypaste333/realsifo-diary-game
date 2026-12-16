@@ -1,0 +1,645 @@
+import * as BABYLON from "@babylonjs/core";
+import "@babylonjs/loaders";
+import "babylon-vrm-loader";
+import { TtsSession } from "@realtimex/piper-tts-web";
+
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = "idol-pinguin-demo-babylon-vrm-v2";
+const VOICE_ID = "en_US-libritts_r-medium";
+const VOICE_PATH = "./assets/voices/en/en_US-libritts_r-medium";
+const MODEL_FILES = {
+  shila: "shila-jenny-281.vrm",
+  realsifo: "realsifo-kiba-213.vrm",
+  silvia: "silvia-juanita-252.vrm",
+  handoko: "handoko-bruno-233.vrm",
+  penguin: "idol-penguin-chillpenguin-160.vrm"
+};
+const SPEAKER_ROLE = {
+  Narrator: "narrator", Shila: "shila", Handoko: "handoko", Phone: "phone",
+  "Unknown account": "unknown", Realsifo: "realsifo", Silvia: "silvia", Everyone: "everyone"
+};
+const LINES = [
+  ["Narrator", "Monday morning at Komputek School. The auditorium is being prepared for the student showcase, and Shila is rehearsing one last time."],
+  ["Shila", "Mic check. Camera ready. And the penguin mascot is definitely stealing the show."],
+  ["Handoko", "I heard that. Idol Penguin has a very strict no-autographs-before-lunch policy."],
+  ["Narrator", "Shila's phone vibrates. A security notification appears above a message from an account she does not recognize."],
+  ["Phone", "A sign-in attempt to your account was blocked."],
+  ["Shila", "That wasn't me. And this account just sent me a photo I never sent to them."],
+  ["Unknown account", "Nice view outside your classroom. Still at Komputek?"],
+  ["Shila", "How do they know where I am? I feel like someone is watching me."],
+  ["Narrator", "The message includes a link and a cropped image from one of Shila's public posts. She does not open the link."],
+  ["Realsifo", "Good call. Don't reply, don't open that link, and don't forward the message to a group chat."],
+  ["Silvia", "Keep the message details privately. Note the time and preserve the original notification without exposing it to more people."],
+  ["Shila", "I'm scared they might share something personal. I don't know what to do first."],
+  ["Realsifo", "You don't have to decide alone. We can ask a trusted school staff member to help us handle this safely."],
+  ["Shila", "Thank you. I want someone I trust with me."],
+  ["Silvia", "We'll stick to what we know. A blocked sign-in is not proof that anyone got into the account."],
+  ["Handoko", "And we are not going to play detective or accuse somebody based on a weird message."],
+  ["Shila", "Okay. Let's check the account using its official settings, not the link in that message."],
+  ["Narrator", "In the computer lab, Realsifo types the service's known address directly. Silvia sits beside Shila while Handoko writes a checklist."],
+  ["Realsifo", "The activity page shows a blocked attempt and no unfamiliar successful session in the recent list."],
+  ["Silvia", "That is useful evidence, but it still doesn't tell us who sent the message or how they found the photo."],
+  ["Shila", "I did post a rehearsal picture yesterday. I added the school location sticker without thinking."],
+  ["Silvia", "That public detail may have revealed more than you intended. We should remove location tags and limit who can see future posts."],
+  ["Realsifo", "Let's secure the account: change any reused password to a long, unique one, enable two-step verification, review sessions, and revoke apps you no longer use."],
+  ["Handoko", "Penguin checklist: no reused passwords, no mystery links, and no location sticker on public posts."],
+  ["Shila", "And if the messages keep coming?"],
+  ["Silvia", "Save each message privately, block and report the account, and tell a trusted adult or the school's safeguarding contact. Get urgent local help if anyone is in immediate danger."],
+  ["Narrator", "By afternoon, the rehearsal lights glow over the auditorium. Shila has taken the first steps and decides to turn the lesson into something useful."],
+  ["Shila", "I want to explain what I learned without showing anyone the private messages, the photo, or my location."],
+  ["Realsifo", "A clear guide can help people pause before they click a suspicious link or share too much."],
+  ["Silvia", "Keep it practical. No names, no screenshots, and no claims about who was responsible."],
+  ["Handoko", "The headline is ready: PAUSE. CHECK. PROTECT. I made the penguin a tiny clipboard."],
+  ["Shila", "How should we share the advice with our school?"],
+  ["Shila", "I don't need to identify the sender to protect my accounts, ask for help, and choose what I share."],
+  ["Everyone", "PAUSE. CHECK. PROTECT!"],
+  ["Narrator", "Shila's privacy incident is not solved by a dramatic guess. She has preserved the evidence, used official security settings, asked for support, and kept other people's information private."]
+];
+const SCENES = [
+  { at: 0, title: "THE MORNING REHEARSAL", location: "KOMPUTEK SCHOOL COURTYARD", time: "MONDAY · 08:13 AM", kind: "courtyard", cast: ["shila", "handoko", "penguin"] },
+  { at: 8, title: "A QUIET PLACE TO TALK", location: "COURTYARD GARDEN", time: "MONDAY · 08:19 AM", kind: "garden", cast: ["shila", "realsifo", "silvia", "handoko"] },
+  { at: 17, title: "CHECK THE FACTS", location: "KOMPUTEK COMPUTER LAB", time: "MONDAY · 08:34 AM", kind: "lab", cast: ["shila", "realsifo", "silvia", "handoko"] },
+  { at: 26, title: "A PROMISE TO SHARE SAFELY", location: "SCHOOL AUDITORIUM", time: "MONDAY · 02:10 PM", kind: "auditorium", cast: ["shila", "realsifo", "silvia", "handoko", "penguin"] }
+];
+const CHOICES = [
+  {
+    id: "trusted-support", at: 12,
+    prompt: "What should Shila do before checking the account?",
+    options: [
+      { label: "Ask the school counselor to join", detail: "Bring in a trusted adult straight away.", flag: "adult-support", reply: "Let's ask Ms. Amina to sit with us. I don't want to handle a threatening message alone." },
+      { label: "Have her friends stay beside her", detail: "Keep trusted friends close while asking for help.", flag: "friend-support", reply: "Please stay with me while I tell Ms. Amina. I feel safer with people I trust beside me." }
+    ]
+  },
+  {
+    id: "sharing-plan", at: 31,
+    prompt: "How should the friends share what they learned?",
+    options: [
+      { label: "Publish an anonymous safety checklist", detail: "A short guide with no screenshots or personal details.", flag: "public-checklist", reply: "Let's publish a short checklist. No screenshots, names, account details, or location information." },
+      { label: "Host a small privacy workshop", detail: "A quieter session where classmates can ask questions.", flag: "small-workshop", reply: "Let's start with a small workshop where classmates can ask questions safely and privately." }
+    ]
+  }
+];
+const ENDINGS = {
+  "public-checklist": "ENDING · THE OPEN CHECKLIST — The anonymous PAUSE. CHECK. PROTECT. guide is placed on the school noticeboard. Students can use it without seeing Shila's private messages or knowing who contacted her.",
+  "small-workshop": "ENDING · THE QUIET WORKSHOP — The friends host a small session with a trusted staff member. Classmates learn how to check account activity and ask for help without exposing anyone's private information."
+};
+
+const state = {
+  line: 0, flags: {}, backlog: [], started: false, ended: false,
+  choicePending: false, pendingReply: "", auto: false, autoTimer: null,
+  settings: { voiceAuto: true, speed: "normal", reducedMotion: false }
+};
+let engine, scene, camera, stageRoot, environmentRoot;
+let vrmActors = new Map();
+let vrmManagers = [];
+let currentSceneIndex = -1;
+let currentLine = LINES[0];
+let audioPlayer = null, lastObjectUrl = null;
+let piperSession = null, piperReadyPromise = null, piperSpeakerIds = [];
+let voiceCache = new Map(), currentAudioKey = "";
+let audioIndex = null;
+
+function toast(message) {
+  const element = $("toast");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => element.classList.remove("show"), 2600);
+}
+function saveSettings() {
+  try { localStorage.setItem("idol-pinguin-settings-v2", JSON.stringify(state.settings)); } catch {}
+}
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("idol-pinguin-settings-v2") || "null");
+    if (saved) Object.assign(state.settings, saved);
+  } catch {}
+  $("voice-auto-toggle").checked = !!state.settings.voiceAuto;
+  $("text-speed").value = state.settings.speed || "normal";
+  $("motion-toggle").checked = !!state.settings.reducedMotion;
+}
+function makeMaterial(name, color) {
+  const material = new BABYLON.StandardMaterial(name, scene);
+  material.diffuseColor = BABYLON.Color3.FromHexString(color);
+  material.specularColor = new BABYLON.Color3(0.12, 0.12, 0.12);
+  material.roughness = 0.86;
+  return material;
+}
+function addStageProp(name, size, position, color) {
+  const mesh = BABYLON.MeshBuilder.CreateBox(name, { width: size[0], height: size[1], depth: size[2] }, scene);
+  mesh.position.set(position[0], position[1], position[2]);
+  mesh.parent = environmentRoot;
+  mesh.material = makeMaterial(name + "-material", color);
+  return mesh;
+}
+function buildSceneSet(kind) {
+  if (environmentRoot) {
+    for (const child of environmentRoot.getChildren()) child.dispose(false, true);
+    for (const mesh of environmentRoot.getChildMeshes()) mesh.dispose(false, true);
+  }
+  const palette = {
+    courtyard: ["#c2d8d2", "#e5e0d8", "#b7c7b0"],
+    garden: ["#c1d9d0", "#e5e0d8", "#9ebd9e"],
+    lab: ["#a9b6c7", "#d7dce4", "#35465b"],
+    auditorium: ["#b8a7b5", "#e6dfe0", "#57465b"]
+  }[kind] || ["#c2d8d2", "#e5e0d8", "#b7c7b0"];
+  scene.clearColor = BABYLON.Color4.FromHexString(palette[0] + "ff");
+  const backdrop = BABYLON.MeshBuilder.CreateBox("scene-backdrop", { width: 15, height: 5.5, depth: 0.2 }, scene);
+  backdrop.position.set(0, 2.7, -3.3);
+  backdrop.parent = environmentRoot;
+  backdrop.material = makeMaterial("scene-backdrop-material", palette[1]);
+  const ground = BABYLON.MeshBuilder.CreateGround("scene-floor", { width: 15, height: 12 }, scene);
+  ground.parent = environmentRoot;
+  ground.material = makeMaterial("scene-floor-material", palette[2]);
+  if (kind === "courtyard" || kind === "garden") {
+    for (let i = 0; i < 3; i++) {
+      addStageProp("courtyard-bench-" + i, [1.8, 0.16, 0.52], [-4 + i * 4, 0.55, -0.5], "#947b68");
+      addStageProp("courtyard-seat-" + i, [1.8, 0.15, 0.52], [-4 + i * 4, 0.93, -0.5], "#b99a79");
+    }
+    for (let i = 0; i < 4; i++) {
+      const column = BABYLON.MeshBuilder.CreateCylinder("campus-column-" + i, { height: 2.7, diameter: 0.32, tessellation: 16 }, scene);
+      column.position.set(-6 + i * 4, 1.35, -2.5);
+      column.parent = environmentRoot;
+      column.material = makeMaterial("column-material-" + i, "#f0e9df");
+    }
+  } else if (kind === "lab") {
+    for (let i = 0; i < 4; i++) {
+      addStageProp("computer-desk-" + i, [1.6, 0.14, 0.8], [-4.5 + i * 3, 0.9, -0.9], "#8d9cae");
+      addStageProp("monitor-screen-" + i, [0.85, 0.62, 0.1], [-4.5 + i * 3, 1.55, -1.15], "#233d59");
+      addStageProp("monitor-stand-" + i, [0.13, 0.25, 0.14], [-4.5 + i * 3, 1.16, -1.15], "#c4cbd2");
+    }
+    addStageProp("lab-whiteboard", [8.5, 1.7, 0.1], [0, 2.65, -3.0], "#f8f8f3");
+  } else {
+    addStageProp("auditorium-platform", [10.5, 0.35, 2.0], [0, 0.28, -1.5], "#856d80");
+    addStageProp("auditorium-screen", [7.5, 3.5, 0.12], [0, 2.75, -3.1], "#26334d");
+    addStageProp("auditorium-banner-left", [0.9, 2.5, 0.12], [-5.2, 2.0, -2.9], "#d8a7ad");
+    addStageProp("auditorium-banner-right", [0.9, 2.5, 0.12], [5.2, 2.0, -2.9], "#9cc8bd");
+  }
+}
+async function loadVrm(characterId, filename) {
+  const source = "./assets/avatars/" + filename;
+  const previousManagers = scene.metadata && scene.metadata.vrmManagers ? scene.metadata.vrmManagers.length : 0;
+  await BABYLON.SceneLoader.AppendAsync("", source, scene, undefined, ".vrm");
+  const managers = scene.metadata && scene.metadata.vrmManagers;
+  if (!managers || managers.length <= previousManagers) {
+    throw new Error("Babylon VRM loader did not register a VRM manager for " + characterId);
+  }
+  const manager = managers[managers.length - 1];
+  const root = manager.rootMesh;
+  if (!root || typeof root.setEnabled !== "function") throw new Error("Loaded VRM has no valid root mesh: " + characterId);
+  root.setEnabled(false);
+  root.rotationQuaternion = null;
+  const bounds = root.getHierarchyBoundingVectors(true);
+  const height = Math.max(0.01, bounds.max.y - bounds.min.y);
+  const scale = 1.7 / height;
+  root.scaling.scaleInPlace(scale);
+  root.position.y = -bounds.min.y * scale;
+  root.rotation.y = Math.PI;
+  vrmActors.set(characterId, { root, manager, baseY: root.position.y, phase: vrmActors.size * 0.8 });
+  vrmManagers.push(manager);
+}
+function arrangeCast(characterIds) {
+  const active = characterIds || [];
+  const spacing = active.length >= 5 ? 1.42 : active.length === 4 ? 1.62 : 2.0;
+  for (const [id, item] of vrmActors) {
+    const index = active.indexOf(id);
+    const visible = index >= 0;
+    item.root.setEnabled(visible);
+    if (visible) {
+      item.root.position.x = (index - (active.length - 1) / 2) * spacing;
+      item.root.position.z = index % 2 ? 0.18 : 0;
+    }
+  }
+}
+function setSceneForLine(index) {
+  let chosen = 0;
+  for (let i = 0; i < SCENES.length; i++) if (index >= SCENES[i].at) chosen = i;
+  if (chosen !== currentSceneIndex) {
+    currentSceneIndex = chosen;
+    const entry = SCENES[chosen];
+    $("scene-location").textContent = entry.location;
+    $("scene-time").textContent = entry.time;
+    $("scene-tag").textContent = entry.title;
+    buildSceneSet(entry.kind);
+    arrangeCast(entry.cast);
+  }
+}
+function initBabylon() {
+  const canvas = $("world");
+  engine = new BABYLON.Engine(canvas, true, {
+    antialias: true, stencil: true, preserveDrawingBuffer: false,
+    powerPreference: "high-performance", adaptToDeviceRatio: true
+  });
+  scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.76, 0.85, 0.82, 1);
+  scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+  scene.fogDensity = 0.008;
+  camera = new BABYLON.ArcRotateCamera("story-camera", -Math.PI / 2, 1.18, 9.7,
+    new BABYLON.Vector3(0, 1.05, 0), scene);
+  camera.lowerRadiusLimit = 7;
+  camera.upperRadiusLimit = 13;
+  camera.wheelPrecision = 70;
+  camera.panningSensibility = 0;
+  camera.attachControl(canvas, true);
+  camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+  const hemi = new BABYLON.HemisphericLight("soft-sky", new BABYLON.Vector3(0, 1, 0), scene);
+  hemi.intensity = 0.88;
+  hemi.groundColor = BABYLON.Color3.FromHexString("#7b8991");
+  const key = new BABYLON.DirectionalLight("warm-key", new BABYLON.Vector3(-0.5, -1, 0.45), scene);
+  key.position = new BABYLON.Vector3(-4, 8, 5);
+  key.intensity = 1.3;
+  const rim = new BABYLON.DirectionalLight("cool-rim", new BABYLON.Vector3(0.5, -0.4, -1), scene);
+  rim.position = new BABYLON.Vector3(5, 4, -5);
+  rim.intensity = 0.5;
+  environmentRoot = new BABYLON.TransformNode("scene-environment", scene);
+  buildSceneSet("courtyard");
+  engine.runRenderLoop(() => {
+    if (!scene || scene.isDisposed()) return;
+    const dt = engine.getDeltaTime();
+    for (const actor of vrmActors.values()) {
+      actor.manager.update(dt);
+      if (!state.settings.reducedMotion && actor.root.isEnabled()) {
+        actor.root.position.y = actor.baseY + Math.sin(performance.now() / 900 + actor.phase) * 0.018;
+      }
+    }
+    scene.render();
+  });
+  window.addEventListener("resize", () => engine.resize());
+}
+async function loadAllVrm() {
+  for (const [id, filename] of Object.entries(MODEL_FILES)) {
+    $("voice-status").textContent = "LOADING VRM · " + id.toUpperCase();
+    await loadVrm(id, filename);
+  }
+  setSceneForLine(0);
+  $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PIPER READY";
+}
+
+function currentSpeaker() { return currentLine && currentLine[0] ? currentLine[0] : "Narrator"; }
+function currentText() { return currentLine && currentLine[1] ? currentLine[1] : ""; }
+function addBacklog(speaker, text) {
+  state.backlog.push({ speaker, text });
+  if (state.backlog.length > 100) state.backlog.shift();
+}
+function renderBacklog() {
+  const list = $("history-list");
+  list.replaceChildren();
+  for (const item of state.backlog) {
+    const article = document.createElement("article");
+    article.className = "history-item";
+    const heading = document.createElement("b");
+    heading.textContent = item.speaker.toUpperCase();
+    const body = document.createElement("p");
+    body.textContent = item.text;
+    article.append(heading, body);
+    list.append(article);
+  }
+  $("history-panel").classList.remove("hidden");
+}
+function renderChoices(choice) {
+  const list = $("choice-list");
+  list.replaceChildren();
+  list.classList.remove("hidden");
+  state.choicePending = true;
+  $("dialogue-hint").textContent = "CHOOSE HOW THE STORY CONTINUES";
+  const prompt = document.createElement("p");
+  prompt.className = "choice-prompt";
+  prompt.textContent = choice.prompt;
+  list.append(prompt);
+  for (const option of choice.options) {
+    const button = document.createElement("button");
+    button.className = "choice-option";
+    const title = document.createElement("strong");
+    title.textContent = option.label;
+    const detail = document.createElement("small");
+    detail.textContent = option.detail;
+    button.append(title, detail);
+    button.addEventListener("click", () => {
+      state.flags[choice.id] = option.flag;
+      state.pendingReply = option.reply;
+      state.choicePending = false;
+      list.classList.add("hidden");
+      addBacklog("CHOICE", option.label);
+      currentLine = [currentSpeaker(), option.reply];
+      $("dialogue-text").textContent = option.reply;
+      $("dialogue-hint").textContent = "PRESS NEXT TO CONTINUE";
+      playCurrentVoice();
+      playSfx("choice");
+      saveProgress();
+    });
+    list.append(button);
+  }
+}
+function showEnding() {
+  state.ended = true;
+  state.started = false;
+  clearTimeout(state.autoTimer);
+  const ending = ENDINGS[state.flags["sharing-plan"]] || ENDINGS["public-checklist"];
+  currentLine = ["Narrator", ending];
+  $("speaker-label").textContent = "CHAPTER ENDING";
+  $("line-count").textContent = "COMPLETE";
+  $("dialogue-text").textContent = ending;
+  $("choice-list").classList.add("hidden");
+  $("dialogue-hint").textContent = "CHAPTER COMPLETE · SAVE OR REPLAY";
+  $("next-btn").innerHTML = "REPLAY <span>↻</span>";
+  $("story-progress").style.width = "100%";
+  addBacklog("CHAPTER ENDING", ending);
+  playCurrentVoice();
+  saveProgress();
+}
+function renderLine() {
+  if (state.line >= LINES.length) return showEnding();
+  currentLine = LINES[state.line];
+  setSceneForLine(state.line);
+  $("speaker-label").textContent = currentLine[0].toUpperCase();
+  $("line-count").textContent = "LINE " + String(state.line + 1).padStart(2, "0") + " / " + LINES.length;
+  $("dialogue-text").textContent = currentLine[1];
+  $("choice-list").classList.add("hidden");
+  $("dialogue-hint").textContent = "CLICK THE STORY OR PRESS ENTER TO CONTINUE";
+  $("next-btn").innerHTML = "NEXT <span>→</span>";
+  $("story-progress").style.width = ((state.line / LINES.length) * 100) + "%";
+  addBacklog(currentLine[0], currentLine[1]);
+  const choice = CHOICES.find(item => item.at === state.line && !state.flags[item.id]);
+  if (choice) renderChoices(choice);
+  stopVoice();
+  if (state.settings.voiceAuto) {
+    clearTimeout(state.autoTimer);
+    state.autoTimer = setTimeout(() => playCurrentVoice(), state.line === 0 ? 700 : 280);
+  }
+  if (state.auto) scheduleAuto();
+}
+function startGame(continueSaved) {
+  if (continueSaved) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+      if (saved && Number.isInteger(saved.line)) {
+        state.line = Math.min(Math.max(saved.line, 0), LINES.length);
+        state.flags = saved.flags || {};
+        state.backlog = Array.isArray(saved.backlog) ? saved.backlog : [];
+      }
+    } catch {}
+  } else {
+    state.line = 0;
+    state.flags = {};
+    state.backlog = [];
+    state.pendingReply = "";
+    state.ended = false;
+  }
+  state.started = true;
+  state.ended = false;
+  $("start-screen").classList.add("hidden");
+  renderLine();
+  saveProgress();
+}
+function advance() {
+  if (state.ended) { startGame(false); return; }
+  if (!state.started || state.choicePending) return;
+  if (state.pendingReply) state.pendingReply = "";
+  else state.line += 1;
+  if (state.line >= LINES.length) return showEnding();
+  renderLine();
+  saveProgress();
+}
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ line: state.line, flags: state.flags, backlog: state.backlog, version: 2 }));
+    $("save-indicator").textContent = "SAVED LOCALLY";
+  } catch { $("save-indicator").textContent = "SAVE UNAVAILABLE"; }
+}
+function toggleAuto() {
+  state.auto = !state.auto;
+  $("auto-btn").setAttribute("aria-pressed", String(state.auto));
+  $("auto-btn").classList.toggle("active", state.auto);
+  if (state.auto) scheduleAuto();
+  else clearTimeout(state.autoTimer);
+}
+function scheduleAuto() {
+  clearTimeout(state.autoTimer);
+  if (!state.auto || !state.started || state.choicePending || state.ended) return;
+  const delay = state.settings.speed === "fast" ? 3600 : state.settings.speed === "slow" ? 7200 : 5200;
+  state.autoTimer = setTimeout(advance, delay);
+}
+function toggleSkip() {
+  if (!state.started || state.ended || state.choicePending) return;
+  let count = 0;
+  while (count < 5 && state.line < LINES.length &&
+         !CHOICES.some(choice => choice.at === state.line && !state.flags[choice.id])) {
+    state.line += 1;
+    count += 1;
+  }
+  renderLine();
+  saveProgress();
+}
+function openModal(id) { $(id).classList.remove("hidden"); }
+function closeModal(id) { $(id).classList.add("hidden"); }
+async function opfsWrite(name, blob) {
+  if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+    throw new Error("This browser does not support the Origin Private File System needed for local Piper model caching.");
+  }
+  const root = await navigator.storage.getDirectory();
+  const folder = await root.getDirectoryHandle("piper", { create: true });
+  const file = await folder.getFileHandle(name, { create: true });
+  const writer = await file.createWritable();
+  await writer.write(blob);
+  await writer.close();
+}
+async function preparePiper() {
+  if (piperReadyPromise) return piperReadyPromise;
+  piperReadyPromise = (async () => {
+    $("voice-status").textContent = "PIPER · PREPARING LOCAL MODEL";
+    const files = [
+      ["en_US-libritts_r-medium.onnx", VOICE_PATH + ".onnx"],
+      ["en_US-libritts_r-medium.onnx.json", VOICE_PATH + ".onnx.json"]
+    ];
+    for (const [name, localPath] of files) {
+      const response = await fetch(localPath, { cache: "no-store" });
+      if (!response.ok) throw new Error("Missing local Piper model file: " + localPath);
+      await opfsWrite(name, await response.blob());
+    }
+    const configResponse = await fetch(VOICE_PATH + ".onnx.json", { cache: "no-store" });
+    if (!configResponse.ok) throw new Error("Local Piper voice configuration is missing.");
+    const config = await configResponse.json();
+    const speakerMap = config.speaker_id_map || {};
+    const speakerRows = Object.entries(speakerMap).sort((a, b) => Number(a[1]) - Number(b[1]));
+    if (speakerRows.length < 5) throw new Error("The included Piper model has fewer than five speaker IDs.");
+    piperSpeakerIds = speakerRows.map(row => ({ name: row[0], id: Number(row[1]) }));
+    const select = $("voice-select");
+    select.replaceChildren(new Option("Character voice", "auto"));
+    for (const item of piperSpeakerIds.slice(0, 16)) {
+      select.add(new Option("Piper speaker " + item.name, String(item.id)));
+    }
+    piperSession = await TtsSession.create({
+      voiceId: VOICE_ID,
+      allowLocalModels: true,
+      fallbackStrategy: "local",
+      wasmPaths: {
+        onnxWasm: "./assets/piper-runtime/onnx/",
+        piperData: "./assets/piper-runtime/piper_phonemize.data",
+        piperWasm: "./assets/piper-runtime/piper_phonemize.wasm"
+      },
+      progress: progress => {
+        const percent = progress.total ? Math.round(progress.loaded / progress.total * 100) : 0;
+        $("voice-status").textContent = "PIPER · LOCAL MODEL " + percent + "%";
+      },
+      logger: message => $("voice-status").textContent = String(message).slice(0, 90)
+    });
+    $("voice-status").textContent = "PIPER NEURAL TTS · " + piperSpeakerIds.length + " SPEAKER IDS";
+    return piperSession;
+  })().catch(error => {
+    piperReadyPromise = null;
+    $("voice-status").textContent = "PIPER ERROR · " + error.message;
+    throw error;
+  });
+  return piperReadyPromise;
+}
+function defaultSpeakerId(speaker) {
+  if (!piperSpeakerIds.length) return 0;
+  const role = SPEAKER_ROLE[speaker] || "narrator";
+  const index = {
+    narrator: 0, shila: 1, handoko: 2, phone: 3, unknown: 4,
+    realsifo: 5, silvia: 6, everyone: 1
+  }[role] ?? 0;
+  return piperSpeakerIds[Math.min(index, piperSpeakerIds.length - 1)].id;
+}
+function selectedSpeakerId(speaker) {
+  const selected = $("voice-select").value;
+  return selected === "auto" ? defaultSpeakerId(speaker) : Number(selected);
+}
+function stopVoice() {
+  if (audioPlayer) {
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+  }
+  if (lastObjectUrl) {
+    URL.revokeObjectURL(lastObjectUrl);
+    lastObjectUrl = null;
+  }
+  currentAudioKey = "";
+}
+async function playCurrentVoice() {
+  if (!currentText()) return;
+  const speaker = currentSpeaker();
+  const text = currentText();
+  const speakerId = selectedSpeakerId(speaker);
+  const key = speakerId + ":" + text;
+  $("voice-status").textContent = "PIPER · GENERATING NEURAL SPEECH";
+  try {
+    const session = await preparePiper();
+    session.speakerId = speakerId;
+    let blob = voiceCache.get(key);
+    if (!blob) {
+      blob = await session.predict(text);
+      voiceCache.set(key, blob);
+    }
+    if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
+    lastObjectUrl = URL.createObjectURL(blob);
+    currentAudioKey = key;
+    if (audioPlayer) audioPlayer.pause();
+    audioPlayer = new Audio(lastObjectUrl);
+    audioPlayer.preload = "auto";
+    audioPlayer.onended = () => { $("voice-status").textContent = "PIPER NEURAL TTS · READY"; };
+    await audioPlayer.play();
+    $("voice-status").textContent = "PIPER PLAYING · " + speaker.toUpperCase();
+  } catch (error) {
+    console.error("Piper browser TTS:", error);
+    $("voice-status").textContent = "PIPER ERROR · " + error.message;
+    toast("Piper could not generate speech. Check the local model and WASM files.");
+  }
+}
+function playSfx(kind) {
+  if (!audioIndex || !Array.isArray(audioIndex.files) || !audioIndex.files.length) return;
+  const matches = audioIndex.files.filter(file => {
+    const name = file.toLowerCase();
+    if (kind === "choice") return name.includes("confirm") || name.includes("success") || name.includes("select");
+    return name.includes("click") || name.includes("tap") || name.includes("button");
+  });
+  const file = matches[0] || audioIndex.files[0];
+  const audio = new Audio("./assets/" + file);
+  audio.volume = 0.28;
+  audio.play().catch(() => {});
+}
+function pauseVoice() {
+  if (audioPlayer) {
+    audioPlayer.pause();
+    $("voice-status").textContent = "PIPER SPEECH PAUSED";
+  }
+}
+function replayVoice() {
+  if (audioPlayer && currentAudioKey) {
+    audioPlayer.currentTime = 0;
+    audioPlayer.play().catch(() => playCurrentVoice());
+  } else playCurrentVoice();
+}
+async function loadAudioIndex() {
+  try {
+    const response = await fetch("./assets/audio/asset-index.json", { cache: "no-store" });
+    if (response.ok) audioIndex = await response.json();
+  } catch {}
+}
+function setupEvents() {
+  $("start-btn").addEventListener("click", () => startGame(false));
+  $("continue-btn").addEventListener("click", () => startGame(true));
+  $("next-btn").addEventListener("click", advance);
+  $("next-mini").addEventListener("click", advance);
+  $("dialogue-panel").addEventListener("click", event => {
+    if (event.target.closest("button,select,.choice-list")) return;
+    advance();
+  });
+  $("auto-btn").addEventListener("click", toggleAuto);
+  $("skip-btn").addEventListener("click", toggleSkip);
+  $("history-btn").addEventListener("click", renderBacklog);
+  $("backlog-btn").addEventListener("click", renderBacklog);
+  $("save-btn").addEventListener("click", () => { saveProgress(); toast("Progress saved locally in this browser."); });
+  $("settings-btn").addEventListener("click", () => openModal("settings-modal"));
+  $("credits-btn").addEventListener("click", () => openModal("credits-modal"));
+  $("voice-play").addEventListener("click", playCurrentVoice);
+  $("voice-pause").addEventListener("click", pauseVoice);
+  $("voice-stop").addEventListener("click", () => { stopVoice(); $("voice-status").textContent = "PIPER SPEECH STOPPED"; });
+  $("voice-replay").addEventListener("click", replayVoice);
+  $("voice-select").addEventListener("change", () => { if (state.started) playCurrentVoice(); });
+  $("voice-auto-toggle").addEventListener("change", event => {
+    state.settings.voiceAuto = event.target.checked;
+    saveSettings();
+  });
+  $("text-speed").addEventListener("change", event => { state.settings.speed = event.target.value; saveSettings(); });
+  $("motion-toggle").addEventListener("change", event => { state.settings.reducedMotion = event.target.checked; saveSettings(); });
+  document.querySelectorAll("[data-close]").forEach(button =>
+    button.addEventListener("click", () => closeModal(button.dataset.close)));
+  document.querySelectorAll(".modal").forEach(modal =>
+    modal.addEventListener("click", event => { if (event.target === modal) modal.classList.add("hidden"); }));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      document.querySelectorAll(".modal").forEach(modal => modal.classList.add("hidden"));
+      $("history-panel").classList.add("hidden");
+      return;
+    }
+    if (["Enter", " "].includes(event.key) && !event.target.matches("button,select,input,textarea")) {
+      event.preventDefault();
+      advance();
+    }
+    if (event.key === "ArrowRight" && !state.choicePending) advance();
+  });
+  $("continue-btn").hidden = !localStorage.getItem(SAVE_KEY);
+}
+async function main() {
+  loadSettings();
+  setupEvents();
+  loadAudioIndex();
+  try {
+    initBabylon();
+    await loadAllVrm();
+    $("start-btn").disabled = false;
+    $("continue-btn").disabled = false;
+    $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER LOCAL";
+  } catch (error) {
+    console.error("IDOL PINGUIN initialization failed:", error);
+    $("load-error").classList.remove("hidden");
+    $("load-error").textContent = "The game is locked until all five real VRM models load. " + error.message +
+      " Run asset provisioning and build. No primitive-character fallback is available.";
+    $("start-btn").disabled = true;
+    $("continue-btn").disabled = true;
+    $("voice-status").textContent = "VRM ASSET VALIDATION FAILED";
+  }
+}
+main();

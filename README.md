@@ -1,158 +1,80 @@
 # IDOL PINGUIN — Chapter 01 Offline 3D Anime Visual Novel Demo
 
-**A complete one-chapter 3D anime visual novel about friendship, digital privacy, and choosing how to protect one another.**
+**One complete 3D Anime Visual Novel chapter**, built with Babylon.js, real VRM VTuber models and direct browser Piper neural TTS.
 
-Chapter 01, **The Message at 08:13**, follows Shila through one unsettling morning at Komputek School. A blocked sign-in alert and a strange message make her question how much of her digital life is exposed. With Realsifo, Silvia, and Handoko beside her, she preserves evidence, checks official account settings, removes public location clues, and chooses how to share practical safety advice. The chapter reaches a complete emotional ending; the wider 24-page source story is preserved, but its other pages are not playable chapters in this demo.
+The playable chapter is **The Message at 08:13**. Shila receives an unsettling message at Komputek School and learns to preserve evidence, verify account activity through official settings, remove public location clues, and ask trusted people for help. Two player choices lead to two endings. The full Indonesian source and English adaptation remain preserved in story/MAIN_STORY_IDOL_PINGUIN_ID.md and story/MAIN_STORY_IDOL_PINGUIN_EN.md.
 
-The primary in-game script is [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md); the preserved Indonesian source is [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md). The browser edition is designed to be opened directly from a local folder in Firefox or another modern desktop browser. It does not need a web server, a CDN, an account, or an internet connection after the ZIP has been built and extracted.
+> **Scope:** exactly one playable chapter, 35 dialogue lines, four scene changes, five real VRM models, two player choices and two endings. This is a focused demo and is **not yet a finished or production-ready commercial game**. Generic CC0 VRM models are stable demo candidates, not approved custom likenesses; human visual review is still required.
 
- > **Demo scope:** exactly **one playable chapter**. It contains four cinematic scene transitions, five consistent character identities, two meaningful player choices, two alternate endings, dialogue history, local save/continue, settings, procedural offline music, 151 local Kenney CC0 sound effects, and six credited GNU/Linux reference images. It is a focused demo, not a 24-chapter game. It is **not yet a finished or production-ready commercial game**. Full imported character rigs, English voice playback/lip-sync, extensive human QA, and device performance reviews remain future production gates.
+## Strict engine, avatar and voice rules
 
-## Clone and test this branch locally
+- **Babylon.js is the only canvas 3D engine** (pinned 5.19.0).
+- Three.js is prohibited: no dependency, renderer, runtime, fallback or vendor file.
+- Humanoid characters may only be imported real .vrm models. Primitive-mesh humanoids, generated figures, silhouettes, emojis and placeholder avatars are prohibited.
+- Five original, unmodified public CC0 VRM files are provisioned and committed: Jenny, Kiba, Juanita, Bruno and the dedicated ChillPenguin model. Exact model paths and SHA-256 values live in game/assets/avatars/manifest.json.
+- **Piper neural TTS runs directly in the browser.** The pinned LibriTTS-R ONNX weights, matching JSON, MODEL_CARD, local Piper phonemizer WASM/data and ONNX Runtime Web WASM are shipped as local game assets.
+- Voice is generated from dialogue text by local ONNX inference. Play, Pause, Stop and Replay are available. Character speaker IDs are distinct and selectable.
+- No browser speechSynthesis, microphone, recording, oscillator/beep or network voice API is used.
+- The 151 Kenney UI/interface sound effects are real local OGG files under CC0 1.0.
+- Once provisioned, all story, 3D models, voice weights, browser runtime, WASM and sound effects are local. Runtime has no CDN or remote asset requirement.
 
-This demo lives entirely in the `demo-sifo-diary-game` branch. There are **no GitHub Releases, ZIP uploads, or Actions Artifacts** for this branch. Clone the branch and run the files in place:
+## Run on GNU/Linux
 
-```bash
+Requirements for first checkout and provisioning: Git, Python 3.11+, Node.js 22+, npm, and internet access to fetch the pinned open assets. The game itself runs locally after setup.
+
+~~~bash
 git clone --single-branch --branch demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
 cd realsifo-diary-game
 
-# Run the static checks
+npm install
+python3 tools/provision_demo_assets.py
+npm run build
 python3 tools/check_project_content.py
 python3 tools/check_offline_game.py
-node --check game/game.js
 
-# Start a loopback-only local server
-python3 -m http.server 8000 --bind 127.0.0.1 --directory game
-```
+npm run serve
+~~~
 
-Open http://127.0.0.1:8000 in Firefox or Chromium; the entry point is `index.html` inside `game/`. Press Ctrl+C in the terminal to stop the server.
+Open http://127.0.0.1:8000/ in a modern Firefox or Chromium browser. Use Play for any dialogue line, or enable Automatic Piper voice playback in Settings. The local server adds cross-origin isolation headers needed by browser WASM. Do not open index.html with file://; use the included loopback server.
 
-Three.js r160 and its MIT license are committed under `game/assets/vendor/`; the local audio index is also committed. The chapter's music and interface tones use the built-in Web Audio implementation. The branch contains the playable source and supporting files directly, so no release download, build archive, external CDN, or network service is needed at runtime.
+The Demo Branch — Babylon, VRM and Piper Validation workflow provisions and verifies these assets on pushes. It commits resulting model, voice, WASM and bundled runtime files directly into this branch. A later clone therefore does not need a build-time network connection. The workflow creates **no GitHub Release, ZIP archive or Actions artifact**.
 
-## What the browser game includes
+## Included in this one-chapter demo
 
-- Exactly one playable English chapter, **The Message at 08:13**, with four scene transitions, two meaningful choices, and two alternate endings. The original 24-page source script remains preserved in `story/` but is not a playable multi-chapter campaign in this demo.
-- A real WebGL 3D stage rendered with a pinned local Three.js r160 build (MIT); the game does not load Three.js from a CDN.
-- Five consistent, project-created character identities: Shila, Realsifo, Silvia, Handoko, and a distinct penguin mascot.
-- Reusable 3D locations: school courtyard, classroom, computer lab, home, creative workshop, recording studio, auditorium, community booth, and rooftop.
-- Cinematic camera framing, stylized toon materials, lighting, simple idle/blink/pose animation, and scene transitions.
-- Two consequential choices, branch-specific endings, dialogue backlog, single-chapter progress, versioned local save/continue, auto-read, skip, settings, and an in-game credits screen.
-- Offline procedural background music made with Web Audio API, plus a curated local set of 151 Kenney CC0 UI/interface sound effects.
-- Six authentic archival GNU/Linux and Free Software screenshots downloaded from their original Wikimedia Commons sources, with a per-image creator/license/credit/hash manifest.
-- A safe, read-only GNU/Linux training terminal. It displays clearly labelled illustrative sample output and never executes commands on the player's computer.
+- Four 3D locations: courtyard, garden, computer lab and auditorium.
+- Five distinct VRM files, loaded through babylon-vrm-loader and reused across scene transitions.
+- Four human cast bases and a separate penguin mascot.
+- One English Piper multi-speaker model (LibriTTS-R, 904 speaker IDs), local configuration and model card.
+- Browser-side Piper phonemization and ONNX inference, voice speaker selection and Play/Pause/Stop/Replay.
+- 151 authentic Kenney CC0 OGG interface/sound effects.
+- Two meaningful choices, two alternate endings, dialogue history, local save/continue, auto-read, skip, settings and credits.
 
-## Canonical character and art direction
+## Asset provenance
 
-Character identity must remain stable across chapters. The browser prototype's original mesh cast uses one fixed palette, proportions, hair silhouette, uniform, face, and accessory identity for each character:
+| Asset | Source and license | Local record |
+|---|---|---|
+| Jenny #281, Kiba #213, Juanita #252, Bruno #233 | Polygonal-Mind 100Avatars R3; public CC0 project | game/assets/avatars/manifest.json |
+| ChillPenguin #160 | Polygonal-Mind 100Avatars R2; public CC0 project | game/assets/avatars/manifest.json |
+| Piper en_US-libritts_r-medium | rhasspy/piper-voices v1.0.0; MIT model repository with LibriTTS-R dataset terms | game/assets/voices/en/ |
+| Browser Piper phonemizer | @diffusionstudio/piper-wasm 1.0.0 | game/assets/piper-runtime/ |
+| ONNX Runtime Web | onnxruntime-web 1.22.0 | game/assets/piper-runtime/onnx/ |
+| Kenney sound effects | Interface Sounds + UI Audio, CC0 1.0 | game/assets/audio/ |
 
-| Character | Fixed visual identity |
-|---|---|
-| Shila | Long midnight-purple hair, seafoam accent, violet eyes, ivory school jacket, rose ribbon, navy lower uniform |
-| Realsifo | Short midnight hair with teal strand, teal eyes, round glasses, pale jacket, teal tie |
-| Silvia | Silver-lilac bob, pale hair pin, blue eyes, cool ivory jacket, blue accent |
-| Handoko | Chestnut spiky hair, amber accent, warm eyes, cream jacket, orange-gold tie |
-| Idol Penguin | Separate navy-and-white penguin mascot, orange beak/feet, small gold cape |
+The VRM library consists of generic source models, not canonical official likenesses. Exact hashes, source URLs and import records remain in the manifest. Do not silently replace the model assigned to a character. Keep model cards, license and dataset notices with voice data.
 
-The 3D browser models are original procedural meshes, not random avatars selected on each scene. This gives the prototype a consistent cast while the separate VRM candidate library remains unassigned. The repository's 300 generic CC0 VRM models are production candidates, not automatically approved likenesses for the named leads. The character lock file remains the authority for future reviewed VRM replacements. Idol Penguin remains a separate penguin model, never a humanoid avatar.
+## Music and media policy
 
-Visual direction: cinematic 16:9 framing, controlled outlines, soft cel shading, warm morning school light, cooler technical interiors, expressive but readable faces, accessible dialogue contrast, and quiet reaction shots. The character bible is [docs/CHARACTER_AND_VISUAL_BIBLE.md](docs/CHARACTER_AND_VISUAL_BIBLE.md).
+No procedural or oscillator-generated music is used as a substitute for a real recording. NCS tracks are excluded unless a separate game/media redistribution license is obtained. Additional CC0 or CC BY music may be added only after the exact recording, creator, license, source, hash and loop suitability have been checked. The game does not claim to include music that has not been downloaded and verified.
 
-## GNU/Linux accuracy and source images
+## Story and project documents
 
-The game teaches real commands but clearly distinguishes their command families. Examples include:
+- English in-game script: story/MAIN_STORY_IDOL_PINGUIN_EN.md
+- Preserved Indonesian source: story/MAIN_STORY_IDOL_PINGUIN_ID.md
+- Ten-stage production roadmap: docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md
+- Character design and model locks: docs/CHARACTER_AND_VISUAL_BIBLE.md
+- Engine, avatar and TTS policy: docs/ENGINE_AVATAR_TTS_RULES.md
+- Third-party license guide: docs/THIRD_PARTY_ASSET_LICENSES.md
+- GNU/Linux sourcebook: docs/GNU_LINUX_SOURCEBOOK.md
+- Third-party package notices: third_party_notices.md and the attribution files beside the assets.
 
-| Command | Actual family |
-|---|---|
-| `pwd` | Bash builtin; GNU Coreutils also provides an external implementation |
-| `ls -lah`, `cat /etc/os-release`, `uname -srmo`, `df -h` | GNU Coreutils |
-| `free -h` | procps / procps-ng |
-| `lsblk -f` | util-linux |
-| `ip -brief address` | iproute2 |
-| `systemctl --failed`, `journalctl -b -p warning..alert` | systemd |
-| `apt search godot` | Debian APT |
-
-Commands are checked against upstream manuals or Debian man pages. The player terminal is a simulation and uses explicitly illustrative values; it never calls a shell, reads the host, installs packages, changes services, or modifies disks.
-
-The game bundles six real historical screenshots from Wikimedia Commons: Debian 11 GNOME, GNOME Terminal, LibreOffice, Krita, GIMP, and Inkscape. Each image retains its own exact file page, author, date, license, credit, and SHA-256. They are archival images, not current screenshots of the player's machine. The GNOME Terminal capture is from 2007 and includes an old root shell session; it is used only as a historical reference, never as a best-practice instruction.
-
-See [docs/GNU_LINUX_SOURCEBOOK.md](docs/GNU_LINUX_SOURCEBOOK.md).
-
-## Asset libraries already published
-
-The repository has additional resource releases. These packs are useful for later production and authoring, but they are not all loaded by the browser prototype:
-
-- [300 generic CC0 VRM base models — R1/R2/R3](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r2-r3-v1) and [R1](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-vrm-r1-v1).
-- [Additional community VRM candidates](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-community-vrm-v1). Only retrieved and validated models are counted; candidate-registry entries are not treated as downloaded files.
-- [Kenney modular 3D environment bank and Poly Haven HDRI bank](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/vtuber-backgrounds-v1).
-- [English Piper offline voice models](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-english-voices-v1). Model cards and dataset terms must remain with each model; browser playback and lip-sync are not yet integrated.
-- [151 Kenney CC0 UI and interface sound effects](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-audio-cc0-v1).
-- [Six authentic GNU/Linux reference screenshots](https://github.com/realsifocopypaste333/realsifo-diary-game/releases/tag/realsifo-diary-linux-reference-images-v1).
-
-A large library is not the same as a finished game scene. VRM selection, rig checks, scene assembly, optimization, animation, and licensing verification remain explicit steps before those separate libraries can become game content.
-
-## Music, sound, and NCS
-
-The packaged browser edition generates its ambient music procedurally with the Web Audio API. This avoids remote music streams and avoids claiming rights to a recording that is not bundled. The 151 included Kenney SFX are CC0 1.0 and retain their original upstream license files plus per-file hashes.
-
-**NCS tracks are excluded by default.** NCS is not a Creative Commons license. Its standard independent-creator permission covers the creator's own videos and streams on supported platforms; games and other media outside that permission require a separate NCS license. A credit line alone is not sufficient. See the [NCS Usage Policy](https://ncs.io/usage-policy) and [formal terms](https://ncs.io/usage-policy/terms).
-
-The project can consider additional CC0 or CC BY music after the exact recording, creator, license, source, archive, file hashes, and actual loop suitability have been verified. No NC or ND media is included in the default redistributable game.
-
-## Licenses — every component is separate
-
-The game is not governed by one blanket license. The final ZIP contains `THIRD_PARTY_NOTICES.md`, the upstream license notices, and an asset manifest with SHA-256 hashes.
-
-| Component | License / handling |
-|---|---|
-| Supplied story and English adaptation | CC BY-SA 4.0; the English edition is marked as a translation/adaptation and must retain attribution and ShareAlike obligations |
-| Original browser source code, CSS, build tools, and workflows | MIT — see [LICENSE-CODE.md](LICENSE-CODE.md) |
-| Original procedural 3D character/stage designs and authored procedural music composition | CC BY-SA 4.0 — credit IDOL PINGUIN contributors, link the license, identify changes, and share adaptations alike |
-| Three.js r160 | MIT; include its copyright and license notice |
-| Kenney SFX | CC0 1.0; original license texts and per-file hashes preserved |
-| Debian screenshot | CC BY-SA 4.0; creator credit and license link required |
-| GNOME Terminal screenshot | GPL-2.0-or-later; retain the license notice and source attribution |
-| LibreOffice screenshot | GPL-2.0-or-later; retain the license notice and source attribution |
-| Krita screenshot | GPL-3.0-or-later; retain the license notice and source attribution |
-| GIMP screenshot | CC BY-SA 3.0 option selected from Wikimedia Commons; credit, link, and modification notice required |
-| Inkscape screenshot | CC BY-SA 4.0; credit, link, and modification notice required |
-| Separate VRM / environment / HDRI packs | Keep each upstream CC0 record and exact per-file source/hash; no generic candidate is auto-approved as a lead character |
-| Piper ONNX voice models | Preserve each model card and dataset-specific conditions; repository MIT alone does not erase dataset terms |
-| NCS music | Not CC; excluded unless a separate game/media license is obtained in writing |
-
-CC BY 4.0 permits commercial reuse and adaptation with attribution, a license link, and change notice. CC BY-SA 4.0 adds the ShareAlike requirement for adaptations. CC0 is a public-domain dedication to the extent possible under law. NC restricts commercial use; ND restricts sharing adaptations. The project excludes NC and ND assets from the default redistributable game. Read the actual license text and per-file guides: [LICENSE-CODE.md](LICENSE-CODE.md), [docs/PROJECT_CONTENT_LICENSES.md](docs/PROJECT_CONTENT_LICENSES.md), and [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md).
-
-## Ten-stage production plan
-
-1. **One-chapter demo story:** complete and polish Chapter 01 while preserving the 24-page source script separately; do not expose additional playable chapters in this demo.
-2. **Canonical character identity:** approve model sheets, stable face/hair/uniform/palette/rig, voice identity, and immutable hashes.
-3. **Licensed asset acquisition:** curate only relevant images, 3D assets, audio, fonts, UI, and SFX with source and license evidence.
-4. **3D locations:** assemble the school gate, courtyard, classroom, computer lab, home, workshop, studio, auditorium, FOSS booth, and rooftop.
-5. **Visual-novel runtime:** reliable dialogue, choices, backlog, saves, settings, scene transitions, and chapter navigation.
-6. **Character performance:** expressions, gestures, animation blending, lip-sync, and cinematic camera direction.
-7. **Sound and voice:** coherent English voice cast, music cues, ambience, SFX, dialogue ducking, and mixing.
-8. **GNU/Linux learning:** verified commands, real historical screenshots, safe simulated terminal, and accurate license notes.
-9. **Quality assurance:** story continuity, identity consistency, accessibility, Firefox/Linux, browser storage, WebGL, and offline tests.
-10. **Reproducible release:** offline ZIP, per-file inventory, hashes, third-party notices, checksums, and independent release validation.
-
-Full acceptance criteria are in [docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md](docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md).
-
-## Local development checks
-
-The game is maintained and tested directly in this branch. Run the checks from the repository root:
-
-- `python3 tools/check_project_content.py` — validates the preserved Indonesian and English source stories, license records, production notes, and source builders.
-- `python3 tools/check_offline_game.py` — checks that there is exactly one playable chapter, all five character identities exist, the two choices and both endings are present, the training terminal is simulated, and the game has no runtime network requests.
-- `node --check game/game.js` — checks the browser runtime's JavaScript syntax.
-
-The Three.js r160 runtime is vendored locally in `game/assets/vendor/three.min.js`, with its MIT license beside it. No GitHub Release, ZIP packaging workflow, Actions artifact, CDN, or external game service is part of this demo branch.
-
-## Repository map
-
-- `game/` — offline browser game entry point, styles, and runtime.
-- `story/` — preserved Indonesian source and complete English adaptation.
-- `assets/` — asset catalogs, audio records, voice metadata, and character model locks.
-- `docs/` — roadmap, visual bible, GNU/Linux sourcebook, scene mapping, license guide.
-- `tools/` — deterministic source acquisition, validation, and package builders.
-- `.github/workflows/` — asset and offline-game release pipelines.
-
-**Project principle:** preserve the story, keep character identities consistent, use only verifiably licensed files, and never claim a build is finished until the ZIP has been tested from a clean extracted folder with the browser disconnected from the network.
+This is an **offline 3d anime visual novel** one-chapter source demo. The repository retains source scripts and licensing records while making Chapter 01 runnable from local assets.

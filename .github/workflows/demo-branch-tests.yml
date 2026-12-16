@@ -1,4 +1,4 @@
-name: Demo Branch Source Tests
+name: Demo Branch — Babylon, VRM and Piper Validation
 
 on:
   push:
@@ -8,18 +8,23 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: demo-branch-source-runtime
+  cancel-in-progress: false
 
 jobs:
-  test-demo-source:
-    name: Validate the one-chapter demo source
+  provision-build-test:
+    name: Provision the one-chapter offline demo and test it
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Check out the demo branch
         uses: actions/checkout@v4
         with:
           ref: demo-sifo-diary-game
+          persist-credentials: true
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -28,14 +33,33 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate preserved source and license records
+      - name: Verify story and license records
         run: python tools/check_project_content.py
-      - name: Validate exactly one playable chapter
+      - name: Install pinned Babylon, VRM and Piper browser packages
+        run: npm install --no-audit --no-fund
+      - name: Download and verify real CC0 VRM, Piper ONNX and CC0 sound assets
+        run: python tools/provision_demo_assets.py
+      - name: Build fully local Babylon and browser Piper runtime
+        run: npm run build
+      - name: Enforce engine, avatar, voice and offline rules
         run: python tools/check_offline_game.py
-      - name: Check game JavaScript syntax
-        run: node --check game/game.js
-      - name: Confirm the local Three.js runtime is present
+      - name: Check browser JavaScript syntax
         run: |
-          test -s game/assets/vendor/three.min.js
-          test -s game/assets/vendor/THREE-LICENSE.txt
-          test -s game/assets/audio/asset-index.js
+          node --check game/game.js
+          node --check game/runtime/main.js
+          node --check tools/build_web_runtime.mjs
+      - name: Save provisioned runtime and assets directly in demo source branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json game/assets/avatars game/assets/voices game/assets/piper-runtime game/assets/vendor/game-runtime.js game/assets/audio
+          if ! git diff --cached --quiet; then
+            git commit -m "build(demo): include Babylon VRM and local Piper assets"
+            git push origin HEAD:demo-sifo-diary-game
+          else
+            echo "All provisioned demo assets already match the pinned manifests."
+          fi
+      - name: Confirm this is source-only
+        run: |
+          test ! -d dist
+          echo "No GitHub Release, ZIP package, or Actions artifact is created."

@@ -16,3 +16,23 @@
 .terminal-command-list button.selected,.terminal-command-list button:hover{background:#83d7c420;border-color:#83d7c4;color:#aaf0dc}
 .terminal-meta{padding:0 17px 18px;color:#9eacc1;font-size:10px;line-height:1.5}
 @media(max-width:760px){.terminal-card{max-height:95vh}.terminal-body pre{font-size:10px}.terminal-command-list{gap:5px}.terminal-command-list button{font-size:9px;padding:7px}}
+
+
+/* Babylon.js + VRM + direct browser Piper controls */
+#world{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.load-error{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,90%);padding:20px;background:#3b1720ed;border:1px solid #f2a4a4;border-radius:14px;color:#fff;line-height:1.6;font-size:13px;box-shadow:0 15px 60px #0009}
+.tts-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-top:1px solid #ffffff18;padding-top:13px;margin-top:12px}
+.tts-engine{color:#9bd9c9;font:9px ui-monospace,monospace;letter-spacing:.08em;margin-right:auto}
+.voice-picker{display:flex;align-items:center;gap:5px;color:#9fadc5;font:8px ui-monospace,monospace;letter-spacing:.08em}
+.voice-picker select{max-width:145px;background:#11182b;border:1px solid #ffffff30;border-radius:7px;color:#edf2fa;padding:7px;font-size:10px}
+.voice-btn{border:1px solid #ffffff2c;border-radius:7px;background:#ffffff0b;color:#e6edf7;padding:8px 10px;font:9px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
+.voice-btn:hover,.voice-btn.primary{border-color:#8bd9c7;background:#8bd9c71e;color:#baf4e5}
+.voice-btn:disabled{opacity:.4;cursor:not-allowed}
+.choice-prompt{margin:0 0 8px;color:#d9e4f4;font:13px Georgia,serif}
+.choice-list{display:grid;gap:8px;margin:13px 0}
+.choice-option{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#ffffff0c;border:1px solid #ffffff28;border-radius:9px;padding:10px 13px;color:#f0f3f8;text-align:left;cursor:pointer}
+.choice-option:hover{border-color:#92deca;background:#92deca18}
+.choice-option strong{font-size:12px}
+.choice-option small{font-size:10px;color:#aebbd0}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){.tts-toolbar{gap:5px}.tts-engine{width:100%;margin:0 0 3px}.voice-picker select{max-width:112px}.voice-btn{padding:8px 7px;font-size:8px}.load-error{font-size:11px}}

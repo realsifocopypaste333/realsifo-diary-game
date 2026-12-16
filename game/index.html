@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#11182c">
-  <meta name="description" content="IDOL PINGUIN Chapter 01 — a complete offline 3D anime visual-novel story about friendship and digital privacy.">
+  <meta name="description" content="IDOL PINGUIN — one offline 3D anime visual novel chapter with Babylon.js, real CC0 VRM avatars and local Piper neural voices.">
   <title>IDOL PINGUIN — Chapter 01: The Message at 08:13</title>
   <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./assets/vendor/game-runtime.js"></script>
 </head>
 <body>
   <main id="app" class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="IDOL PINGUIN home"><span class="brand-mark">✦</span><span><b>IDOL PINGUIN</b><small>AN OFFLINE 3D ANIME VISUAL NOVEL</small></span></a>
+      <a class="brand" href="#" aria-label="IDOL PINGUIN home"><span class="brand-mark">✦</span><span><b>IDOL PINGUIN</b><small>OFFLINE 3D ANIME VISUAL NOVEL</small></span></a>
       <div class="chapter-indicator"><span class="live-dot"></span><span id="chapter-label">CHAPTER 01 · THE SIGNAL</span></div>
       <nav class="top-actions" aria-label="Game controls">
         <button class="icon-btn" id="history-btn" title="Dialogue history" aria-label="Dialogue history">▤</button>
@@ -21,61 +22,58 @@
       </nav>
     </header>
 
-    <section class="stage-wrap" aria-label="Interactive 3D story stage">
+    <section class="stage-wrap" aria-label="Babylon.js 3D story stage">
       <div id="stage" class="stage">
-        <canvas id="world" aria-label="Rendered 3D scene"></canvas>
+        <canvas id="world" aria-label="Babylon.js stage with real imported VRM avatars"></canvas>
         <div class="stage-grain"></div>
         <div class="stage-vignette"></div>
-        <div class="scene-caption"><span id="scene-location">KOMPUTEK SCHOOL</span><i></i><span id="scene-time">A BRIGHT MORNING</span></div>
+        <div class="scene-caption"><span id="scene-location">KOMPUTEK SCHOOL</span><i></i><span id="scene-time">MONDAY · 08:13 AM</span></div>
         <div class="scene-tag" id="scene-tag">A STORY OF COURAGE &amp; CONNECTION</div>
-        <div id="linux-card" class="linux-card hidden">
-          <div class="linux-card-head"><span>REAL GNU/LINUX REFERENCE</span><button id="linux-card-close" aria-label="Close image">×</button></div>
-          <img id="linux-image" src="" alt="Authentic archival GNU/Linux screenshot">
-          <div class="linux-card-caption" id="linux-caption"></div>
-        </div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <div class="start-screen" id="start-screen">
-          <div class="start-emblem">🐧</div>
-          <p class="eyebrow">ONE COMPLETE KOMPUTEK SCHOOL CHAPTER</p>
+          <div class="start-emblem">✦</div>
+          <p class="eyebrow">ONE COMPLETE PLAYABLE CHAPTER</p>
           <h1>IDOL<br><em>PINGUIN</em></h1>
           <p class="start-copy">One unsettling message. Two important choices. One complete story about protecting each other.</p>
           <div class="start-actions">
-            <button class="primary-btn" id="start-btn">BEGIN CHAPTER 01 <span>↗</span></button>
-            <button class="soft-btn" id="continue-btn">CONTINUE CHAPTER 01</button>
+            <button class="primary-btn" id="start-btn" disabled>BEGIN CHAPTER 01 <span>↗</span></button>
+            <button class="soft-btn" id="continue-btn" disabled>CONTINUE CHAPTER 01</button>
           </div>
-          <p class="offline-note"><span>●</span> ONE CHAPTER · WORKS OFFLINE · NO TRACKING</p>
+          <p class="offline-note">BABYLON.JS · 5 LOCAL VRM MODELS · PIPER NEURAL TTS</p>
         </div>
+        <div id="load-error" class="load-error hidden" role="alert"></div>
       </div>
 
       <div class="progress-rail"><span id="story-progress"></span></div>
       <div class="stage-footer">
         <div class="left-tools">
-          <button class="text-btn" id="auto-btn" aria-pressed="false"><span class="tool-glyph">▶</span> AUTO</button>
-          <button class="text-btn" id="skip-btn"><span class="tool-glyph">»</span> SKIP</button>
-          <button class="text-btn" id="backlog-btn"><span class="tool-glyph">◷</span> BACKLOG</button>
-          <button class="text-btn hidden" id="linux-lab-btn"><span class="tool-glyph">⌘</span> TERMINAL LAB</button>
+          <button class="text-btn" id="auto-btn" aria-pressed="false">▶ AUTO</button>
+          <button class="text-btn" id="skip-btn">» SKIP</button>
+          <button class="text-btn" id="backlog-btn">◷ BACKLOG</button>
         </div>
-        <div class="right-tools">
-          <span class="keyboard-hint">ENTER <span>·</span> NEXT</span>
-          <button class="next-mini" id="next-mini" aria-label="Next dialogue">⌄</button>
-        </div>
+        <div class="right-tools"><span class="keyboard-hint">ENTER <span>·</span> NEXT</span><button class="next-mini" id="next-mini" aria-label="Next dialogue">⌄</button></div>
       </div>
     </section>
 
     <section class="dialogue-panel" id="dialogue-panel" aria-live="polite">
       <div class="dialogue-accent"></div>
       <div class="dialogue-meta"><span class="speaker-label" id="speaker-label">NARRATOR</span><span class="line-count" id="line-count">LINE 01 / 35</span></div>
-      <div class="dialogue-body">
-        <p id="dialogue-text">Monday morning at Komputek School. The auditorium is being prepared for the student showcase, and Shila is rehearsing one last time.</p>
-        <span class="dialogue-caret">▾</span>
-      </div>
+      <div class="dialogue-body"><p id="dialogue-text">Monday morning at Komputek School. The auditorium is being prepared for the student showcase, and Shila is rehearsing one last time.</p></div>
       <div id="choice-list" class="choice-list hidden"></div>
+      <div class="tts-toolbar" aria-label="Piper neural voice controls">
+        <span class="tts-engine" id="voice-status">PIPER NEURAL TTS · LOCAL ONNX</span>
+        <label class="voice-picker"><span>VOICE</span><select id="voice-select" aria-label="Piper speaker"><option value="auto">Character voice</option></select></label>
+        <button class="voice-btn primary" id="voice-play" title="Generate and play this line">PLAY</button>
+        <button class="voice-btn" id="voice-pause" title="Pause speech">PAUSE</button>
+        <button class="voice-btn" id="voice-stop" title="Stop speech">STOP</button>
+        <button class="voice-btn" id="voice-replay" title="Replay speech">REPLAY</button>
+      </div>
       <div class="dialogue-bottom"><span id="dialogue-hint">CLICK THE STORY OR PRESS ENTER TO CONTINUE</span><button id="next-btn" class="next-btn">NEXT <span>→</span></button></div>
     </section>
 
     <footer class="bottom-bar">
-      <span>© IDOL PINGUIN COMMUNITY PROJECT · CHAPTER 01 ONLY</span>
-      <span>FIREFOX · CHROME · GNU/LINUX · OFFLINE</span>
+      <span>© IDOL PINGUIN COMMUNITY PROJECT · ONE CHAPTER</span>
+      <span>BABYLON.JS · VRM · PIPER · OFFLINE</span>
       <span id="save-indicator">NOT SAVED</span>
     </footer>
   </main>
@@ -88,11 +86,10 @@
   <section id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="panel-head"><div><span class="eyebrow">MAKE YOURSELF AT HOME</span><h2 id="settings-title">Game settings</h2></div><button class="close-btn" data-close="settings-modal">×</button></div>
-      <label class="setting-row"><span>Background music</span><input id="music-toggle" type="checkbox" checked></label>
-      <label class="setting-row"><span>Sound effects</span><input id="sfx-toggle" type="checkbox" checked></label>
+      <label class="setting-row"><span>Automatic Piper voice playback</span><input id="voice-auto-toggle" type="checkbox" checked></label>
       <label class="setting-row"><span>Dialogue text speed</span><select id="text-speed"><option value="fast">Fast</option><option value="normal" selected>Normal</option><option value="slow">Slow</option></select></label>
       <label class="setting-row"><span>Reduced motion</span><input id="motion-toggle" type="checkbox"></label>
-      <p class="modal-note">Settings are stored locally in this browser when local storage is available. No data is sent anywhere.</p>
+      <p class="modal-note">Speech is generated locally from the included Piper ONNX neural model. No microphone, recording, browser speech synthesis, API or remote voice service is used.</p>
       <button class="primary-btn modal-done" data-close="settings-modal">DONE</button>
     </div>
   </section>
@@ -101,19 +98,19 @@
     <div class="modal-card credits-card">
       <div class="panel-head"><div><span class="eyebrow">TRANSPARENCY FIRST</span><h2 id="credits-title">Credits &amp; licenses</h2></div><button class="close-btn" data-close="credits-modal">×</button></div>
       <div class="credits-scroll">
-        <h3>Original game content</h3><p>The original browser source code is MIT licensed (see LICENSE-CODE.md). Project-created procedural 3D character and stage designs, and the authored procedural music composition, are CC BY-SA 4.0. This demo contains exactly one playable chapter, adapted from the preserved 24-page source story under CC BY-SA 4.0.</p>
-        <h3>Bundled third-party assets</h3><p>Three.js r160 is MIT licensed. The selected Kenney Interface Sounds and UI Audio OGG files are CC0 1.0. Authentic Linux and FOSS screenshots retain their individual GNU GPL or Creative Commons license notices and credits in <code>THIRD_PARTY_NOTICES.md</code>.</p>
-        <h3>What is not bundled</h3><p>NCS music is not included. NCS is not a Creative Commons license and the standard creator permission does not grant blanket game redistribution rights. The large candidate VRM/HDRI libraries and Piper ONNX voice pack remain separate resource releases until selected, optimized, and integrated.</p>
-        <h3>License guide</h3><p>See <code>THIRD_PARTY_NOTICES.md</code> and <code>docs/THIRD_PARTY_ASSET_LICENSES.md</code> for component-level details, sources, required attribution, and legal links.</p>
-        <h3>Privacy</h3><p>This game makes no network requests, uses no analytics, and does not access your microphone, camera, or files. Save data stays in local browser storage where supported.</p>
+        <h3>3D engine and character format</h3>
+        <p>Babylon.js 5.19.0 is the only canvas 3D engine. Real VRM 0.x models are loaded with babylon-vrm-loader 2.0.0. Five original CC0 VRM files have source URLs and SHA-256 records under assets/avatars/. No Three.js or primitive-mesh humanoid fallback is allowed.</p>
+        <h3>Neural dialogue voices</h3>
+        <p>Piper neural TTS runs directly in this browser through ONNX Runtime Web and local phonemizer WASM/data. The included LibriTTS-R model and MODEL_CARD are under assets/voices/en/. Speech is synthesized from the dialogue text at playback time.</p>
+        <h3>Sound effects</h3>
+        <p>Kenney Interface Sounds and UI Audio OGG effects are CC0 1.0. Their local index, asset manifest and attribution notice are included.</p>
+        <h3>Story and code</h3>
+        <p>The English story adaptation is CC BY-SA 4.0; original game source is MIT. Full source editions, license guide, project roadmap, and GNU/Linux sourcebook remain in the repository.</p>
+        <h3>Demo scope</h3>
+        <p>Exactly one playable chapter, four scene changes, two player choices and two alternate endings. Generic VRM bases are stable demo candidates, not official custom character likeness approvals. This is not yet a finished or production-ready commercial game.</p>
       </div>
       <button class="primary-btn modal-done" data-close="credits-modal">CLOSE</button>
     </div>
   </section>
-
-  <div id="screen-reader-live" class="sr-only" aria-live="polite"></div>
-  <script src="./assets/vendor/three.min.js"></script>
-  <script src="./assets/audio/asset-index.js"></script>
-  <script src="./game.js"></script>
 </body>
 </html>

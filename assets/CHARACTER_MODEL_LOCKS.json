@@ -1,105 +1,35 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": "IDOL PINGUIN",
   "branch": "demo-sifo-diary-game",
-  "status": "selection_pending",
-  "policy": "Strict project rule: real, reviewed VRM files only; no Three.js and no procedural placeholder characters. Do not assign a model by guessing. Approve only after source/license verification, Babylon VRM import, visual review, hash verification and sign-off.",
-  "global_rules": {
-    "lead_models_must_be_distinct": true,
-    "lead_identity_must_not_change_between_scenes": true,
-    "player_facing_language": "English",
-    "mascot_must_be_penguin_model": true,
-    "generic_vrms_are_candidate_pools_only": true,
-    "record_source_and_approved_sha256": true,
-    "exclude_unknown_nc_nd_assets": true,
+  "engine": "Babylon.js 5.19.0 only",
+  "vrm_loader": "babylon-vrm-loader 2.0.0",
+  "rules": {
     "no_three_js": true,
-    "no_procedural_character_fallback": true,
-    "vrm_loader": "Babylon-compatible VRM loader"
-  },
-  "required_fields": {
-    "character_id": "Stable ID",
-    "display_name": "Canonical name",
-    "character_kind": "humanoid_lead or penguin_mascot",
-    "selection_status": "pending/candidate/review/approved/rejected",
-    "source": {
-      "collection": null,
-      "upstream_model_name": null,
-      "source_url": null,
-      "original_filename": null,
-      "license": null,
-      "license_url": null,
-      "creator": null,
-      "required_attribution": null,
-      "source_sha256": null
-    },
-    "approved_model": {
-      "repository_path": null,
-      "approved_sha256": null,
-      "modification_notes": null,
-      "scale_meters": null,
-      "root_orientation": null,
-      "rest_pose": null,
-      "skeleton_mapping": null,
-      "face_and_blendshape_map": null,
-      "hair_asset_ids": [],
-      "outfit_asset_ids": [],
-      "material_palette_id": null,
-      "animation_set_id": null,
-      "expression_map_id": null
-    },
-    "voice": {
-      "language": "en",
-      "provider": null,
-      "model_id": null,
-      "speaker_id": null,
-      "model_card_path": null,
-      "dataset_license_notes": null,
-      "voice_config_sha256": null
-    },
-    "validation": {
-      "model_import": "not_run",
-      "rig": "not_run",
-      "materials": "not_run",
-      "expressions": "not_run",
-      "animations": "not_run",
-      "cross_scene_visual_review": "not_run",
-      "license_review": "not_run",
-      "reviewer": null,
-      "approved_at": null
-    }
+    "no_primitive_humanoid_meshes": true,
+    "no_generated_avatar_fallback": true,
+    "real_local_vrm_required": true,
+    "direct_browser_piper_neural_tts_required": true,
+    "no_browser_speech_synthesis": true,
+    "no_microphone_or_recording": true,
+    "no_runtime_network_voice_fallback": true,
+    "same_model_across_scenes": true
   },
   "characters": [
-    {
-      "character_id": "shila",
-      "display_name": "Shila",
-      "character_kind": "humanoid_lead",
-      "selection_status": "pending"
-    },
-    {
-      "character_id": "realsifo",
-      "display_name": "Realsifo",
-      "character_kind": "humanoid_lead",
-      "selection_status": "pending"
-    },
-    {
-      "character_id": "silvia",
-      "display_name": "Silvia",
-      "character_kind": "humanoid_lead",
-      "selection_status": "pending"
-    },
-    {
-      "character_id": "handoko",
-      "display_name": "Handoko",
-      "character_kind": "humanoid_lead",
-      "selection_status": "pending"
-    },
-    {
-      "character_id": "idol_penguin",
-      "display_name": "Idol Penguin",
-      "character_kind": "penguin_mascot",
-      "selection_status": "pending"
-    }
+    {"id":"shila","display_name":"Shila","file":"game/assets/avatars/shila-jenny-281.vrm","source_model":"Jenny #281","project":"100avatars-r3","license":"CC0","approval":"demo_candidate_visual_review_pending"},
+    {"id":"realsifo","display_name":"Realsifo","file":"game/assets/avatars/realsifo-kiba-213.vrm","source_model":"Kiba #213","project":"100avatars-r3","license":"CC0","approval":"demo_candidate_visual_review_pending"},
+    {"id":"silvia","display_name":"Silvia","file":"game/assets/avatars/silvia-juanita-252.vrm","source_model":"Juanita #252","project":"100avatars-r3","license":"CC0","approval":"demo_candidate_visual_review_pending"},
+    {"id":"handoko","display_name":"Handoko","file":"game/assets/avatars/handoko-bruno-233.vrm","source_model":"Bruno #233","project":"100avatars-r3","license":"CC0","approval":"demo_candidate_visual_review_pending"},
+    {"id":"idol_penguin","display_name":"Idol Penguin","file":"game/assets/avatars/idol-penguin-chillpenguin-160.vrm","source_model":"ChillPenguin #160","project":"100avatars-r2","license":"CC0","approval":"demo_candidate_visual_review_pending"}
   ],
-  "approval_gate": "No character is production-approved until source, license, source and approved hashes, rig, appearance, animation, voice, validation and human review are complete.",
-  "engine": "Babylon.js"
+  "voice": {
+    "engine":"Piper neural TTS",
+    "execution":"direct browser ONNX Runtime Web",
+    "model":"en_US-libritts_r-medium",
+    "speaker_mapping":"read speaker_id_map from bundled .onnx.json",
+    "transport":["Play","Pause","Stop","Replay"],
+    "assets":[".onnx",".onnx.json","MODEL_CARD","piper_phonemize.wasm","piper_phonemize.data","ort-wasm*.wasm"],
+    "network_fallback":false
+  },
+  "approval_gate":"Do not claim production-ready character likeness until selected VRMs pass visual review; do not claim TTS works until ONNX inference has been played in a browser."
 }

@@ -1,0 +1,22 @@
+{
+  "name": "idol-pinguin-demo",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "assets": "python3 tools/provision_demo_assets.py",
+    "build": "node tools/build_web_runtime.mjs",
+    "check": "python3 tools/check_project_content.py && python3 tools/check_offline_game.py",
+    "serve": "python3 tools/serve_demo.py"
+  },
+  "dependencies": {
+    "@babylonjs/core": "5.19.0",
+    "@babylonjs/loaders": "5.19.0",
+    "@diffusionstudio/piper-wasm": "1.0.0",
+    "@realtimex/piper-tts-web": "1.1.1",
+    "babylon-vrm-loader": "2.0.0",
+    "onnxruntime-web": "1.22.0"
+  },
+  "devDependencies": { "esbuild": "0.25.5" }
+}
