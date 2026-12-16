@@ -42,10 +42,11 @@ try{
   const audioInventory=await page.evaluate(()=>({voices:Object.keys(window.IDOL_VOICE_INDEX?.lines||{}).length,sfx:window.IDOL_ASSET_INDEX?.audioFiles?.length||0}));
   assert.deepEqual(audioInventory,{voices:9,sfx:151},'Preview package must include every spoken line and the full CC0 SFX index.');
   await page.locator('#scene-preview-btn').click();
-  await page.waitForFunction(()=>document.getElementById('voice-status')?.textContent.includes('VOICE PLAYING'),{timeout:10000});
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(1200);
   const speechState=await page.evaluate(()=>window.IDOL_GAME_AUDIO_STATE?.());
-  assert.ok(speechState?.playing&&speechState.currentTime>0,'The first local TTS OGG must actually play in Firefox file:// mode.');
+  console.log('LOCAL_VOICE_DIAGNOSTIC',JSON.stringify(speechState));
+  console.log('LOCAL_VOICE_MEDIA_ERRORS',JSON.stringify(errors));
+  assert.ok(speechState?.playing&&speechState.currentTime>0,'The first local TTS OGG must actually play in Firefox file:// mode: '+JSON.stringify(speechState));
   await page.waitForFunction(()=>document.getElementById('start-screen').classList.contains('hidden'));
   assert.match(await page.locator('#chapter-label').textContent(),/PREVIEW 02 · SCENE 01/);
   assert.match(await page.locator('#dialogue-text').textContent(),/One last export/);

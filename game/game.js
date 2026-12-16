@@ -903,7 +903,20 @@
   }
 
   function init(){
-    window.IDOL_GAME_AUDIO_STATE=()=>({lineId:activeVoiceLineId,playing:!!(voiceAudio&&!voiceAudio.paused),currentTime:voiceAudio?.currentTime||0});
+    window.IDOL_GAME_AUDIO_STATE=()=>({
+      lineId:activeVoiceLineId,
+      playing:!!(voiceAudio&&!voiceAudio.paused),
+      currentTime:voiceAudio?.currentTime||0,
+      status:$("voice-status")?.textContent||"",
+      src:voiceAudio?.src||"",
+      currentSrc:voiceAudio?.currentSrc||"",
+      readyState:voiceAudio?.readyState??-1,
+      networkState:voiceAudio?.networkState??-1,
+      errorCode:voiceAudio?.error?.code??0,
+      errorMessage:voiceAudio?.error?.message||"",
+      duration:voiceAudio?.duration||0,
+      canPlayOgg:voiceAudio?.canPlayType?.('audio/ogg; codecs="vorbis"')||""
+    });
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
     $("chapter-label").textContent="PROLOGUE";
     if(!previewChapter)$("scene-preview-btn").disabled=true;
