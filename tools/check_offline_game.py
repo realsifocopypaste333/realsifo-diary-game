@@ -54,8 +54,8 @@ require('BABYLON.SceneLoader' in runtime and 'No primitive-character fallback' i
 require(runtime.count('["Narrator",') >= 3, "one-chapter dialogue data is missing")
 require(runtime.count('["Shila",') >= 6, "main character dialogue data is missing")
 require('trusted-support' in runtime and 'sharing-plan' in runtime, "both choices are missing")
-require('THE OPEN CHECKLIST' not in runtime and 'THE QUIET WORKSHOP' not in runtime,
-        "the ending content should use the two authored ENDINGS values")
+require('THE OPEN CHECKLIST' in runtime and 'THE QUIET WORKSHOP' in runtime,
+        "both alternate ending texts are missing")
 require('public-checklist' in runtime and 'small-workshop' in runtime, "both alternate endings are missing")
 
 avatar_manifest = AVATARS / "manifest.json"
