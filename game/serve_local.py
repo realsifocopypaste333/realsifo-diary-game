@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 mimetypes.add_type("application/wasm", ".wasm")
+mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("application/octet-stream", ".onnx")
 
 class Handler(SimpleHTTPRequestHandler):
