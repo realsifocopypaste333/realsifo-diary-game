@@ -122,7 +122,8 @@ jobs:
           MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
           MOZ_WEBGL_ALLOW_SOFTWARE: "1"
       - name: Play the first English story scene in Firefox with offline networking
-        run: xvfb-run -a npm --prefix preview-vtuber run test:scene
+        working-directory: preview-vtuber
+        run: xvfb-run -a node tests/scene-preview-firefox.mjs
         env:
           MOZ_WEBRENDER: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
