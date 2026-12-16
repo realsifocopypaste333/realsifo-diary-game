@@ -136,11 +136,6 @@ def main() -> None:
     ort_js = locate_unique(args.onnxruntime_dist, "ort.wasm.min.js")
     ort_simd_threaded = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.wasm")
     ort_worker_module = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.mjs")
-    # ONNX Runtime Web dynamically imports the JSEP worker/WASM pair when the
-    # SIMD threaded backend is selected. Omitting either file makes session
-    # creation fail with "error loading dynamically imported module".
-    ort_jsep_wasm = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.jsep.wasm")
-    ort_jsep_module = locate_unique(args.onnxruntime_dist, "ort-wasm-simd-threaded.jsep.mjs")
 
     with tempfile.TemporaryDirectory(prefix="idol-penguin-live-piper-") as temp:
         extracted = Path(temp) / "voices"
@@ -197,8 +192,6 @@ def main() -> None:
         copy_required(ort_js, vendor / "ort" / "ort.wasm.min.js", "ONNX Runtime Web JavaScript")
         copy_required(ort_simd_threaded, vendor / "ort" / "ort-wasm-simd-threaded.wasm", "ONNX Runtime SIMD-threaded WASM")
         copy_required(ort_worker_module, vendor / "ort" / "ort-wasm-simd-threaded.mjs", "ONNX Runtime SIMD-threaded module")
-        copy_required(ort_jsep_wasm, vendor / "ort" / "ort-wasm-simd-threaded.jsep.wasm", "ONNX Runtime JSEP SIMD-threaded WASM")
-        copy_required(ort_jsep_module, vendor / "ort" / "ort-wasm-simd-threaded.jsep.mjs", "ONNX Runtime JSEP SIMD-threaded module")
 
 
         piper_license_dir = args.output / "source-notices" / "piper-phonemize"
@@ -261,7 +254,7 @@ def main() -> None:
             "- ONNX Runtime Web 1.31.1, MIT; license text under source-notices/onnxruntime-web/. Its JavaScript and WASM runtime are bundled locally.\n"
             "- Model cards, README and license materials from the existing voice archive are preserved under source-notices/piper-voices/. Follow the model-card and dataset attribution conditions.\n"
             "- Browser phonemization and VITS inference run locally. The only server required is the included loopback-only static server at 127.0.0.1; no internet or remote service is used. file:// is not supported for WASM/model loading.\n"
-            "- The local server sets COOP/COEP headers so the ONNX Runtime SIMD-threaded and JSEP WASM artifacts can run with WebAssembly SIMD and one inference thread. The complete JSEP worker and WASM pair is bundled because ONNX Runtime dynamically imports it during session initialization.\n"
+            "- The local server sets COOP/COEP headers so the ONNX Runtime SIMD-threaded and JSEP WASM artifacts can run with WebAssembly SIMD and one inference thread. The exact non-JSEP worker module and WASM pair are bundled because this runtime selects the WASM execution provider only; JSEP is reserved for WebGPU/WebNN.\n"
             "- Generated speech PCM exists only transiently in browser memory for playback and mouth animation. It is never exported, saved, cached as a voice file, or committed.\n",
             encoding="utf-8",
         )
