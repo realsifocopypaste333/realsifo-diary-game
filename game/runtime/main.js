@@ -395,8 +395,8 @@ function startGame(continueSaved) {
 function advance() {
   if (state.ended) { startGame(false); return; }
   if (!state.started || state.choicePending) return;
-  if (state.pendingReply) state.pendingReply = "";
-  else state.line += 1;
+  state.pendingReply = "";
+  state.line += 1;
   if (state.line >= LINES.length) return showEnding();
   renderLine();
   saveProgress();
