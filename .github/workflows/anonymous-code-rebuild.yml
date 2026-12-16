@@ -146,6 +146,7 @@ jobs:
         run: |
           python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py tools/build_game_preview_tts.py tools/build_game_preview_sfx.py tools/package_live_game_preview.py game/serve_local.py
           sh -n game/run-game.sh
+          bash -n tools/start_ci_pulse.sh
           node --check preview-vtuber/src/main.js
           node --check preview-vtuber/tests/firefox-offline.mjs
           node --check game/game.js
