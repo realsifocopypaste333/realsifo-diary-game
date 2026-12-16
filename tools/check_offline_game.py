@@ -52,7 +52,7 @@ require('function verifyVisibleCast(activeIds)' in runtime and
         'window.__IDOL_VRM_DIAGNOSTICS__' in runtime,
         "active VRM actors must pass visible-mesh checks and expose runtime diagnostics")
 require('id="avatar-stage-status"' in html and
-        '5 REAL VRM MODELS' in html,
+        'VRM · LOADING 5 REAL CHARACTERS' in html,
         "the live stage must display VRM actor loading/visibility status")
 require('.avatar-stage-status' in css and
         'backdrop-filter:none' in css,
