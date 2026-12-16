@@ -8,7 +8,7 @@
 
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const defaultSettings = { music: true, sfx: true, speed: "normal", reducedMotion: !!reduceMotion };
+  const defaultSettings = { music: true, sfx: true, voice: true, voiceVolume: 0.85, speed: "normal", reducedMotion: !!reduceMotion };
   let settings = { ...defaultSettings };
   let state = {
     chapter: 0, line: 0, backlog: [], flags: {}, choicePending: false, ended: false, started: false,
@@ -16,6 +16,7 @@
     previewOnly: false, previewEvidenceInspected: false
   };
   let audioContext = null, musicTimer = null, musicStep = 0, lastSound = 0;
+  let voiceAudio = null, activeVoiceLineId = null, activeVoiceEntry = null;
   let world = null, renderer = null, camera = null, sceneGroup = null, characterGroups = {};
   let activeCharacters = [], pointerX = 0, targetCameraX = 0, cameraTargetZ = 10.8, cameraTargetY = 1.35, lastFrame = 0;
   let clock = null, fallbackMode = false;
@@ -198,7 +199,7 @@
     ["title"]:"THE IMPOSSIBLE UPLOAD",["location"]:"SHILA'S HOME STUDIO",["time"]:"00:13 · LATE NIGHT",
     set:"homeStudio",cast:["shila"],
     lines:window.IDOL_SCENE_PREVIEW.lines.map(line=>[
-      previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral"
+      previewSpeakerNames[line.speaker]||line.speaker,line.text,previewEmotionMap[line.emotion]||"neutral",line.line_id,line.speaker
     ])
   } : null;
 
@@ -229,6 +230,8 @@
     try { const v = JSON.parse(localStorage.getItem("idol-penguin-settings") || "null"); if (v) settings = { ...settings, ...v }; } catch (_) {}
     $("music-toggle").checked = !!settings.music; $("sfx-toggle").checked = !!settings.sfx;
     $("text-speed").value = settings.speed || "normal"; $("motion-toggle").checked = !!settings.reducedMotion;
+    $("voice-toggle").checked = settings.voice !== false;
+    $("voice-volume").value = String(Math.round(Math.max(0,Math.min(1,Number(settings.voiceVolume ?? 0.85)))*100));
   }
 
   function initThree() {
@@ -531,7 +534,13 @@
       if(m.id!=="penguin"&&m.head){
         const expr=m.expressionTarget||{tilt:0,mouth:1,brow:0,arms:0};
         m.head.rotation.z+=(expr.tilt-m.head.rotation.z)*.09;
-        m.mouth.scale.x+=(expr.mouth-m.mouth.scale.x)*.09;
+        let speechOpen=0;
+        if(id==="shila"&&activeVoiceEntry&&activeVoiceEntry.speaker==="shila"&&voiceAudio&&!voiceAudio.paused){
+          const frame=Math.floor(voiceAudio.currentTime*1000/(activeVoiceEntry.frame_ms||50));
+          speechOpen=activeVoiceEntry.mouth?.[Math.min(frame,(activeVoiceEntry.mouth?.length||1)-1)]||0;
+        }
+        const mouthTarget=expr.mouth+speechOpen*.48;
+        m.mouth.scale.x+=(mouthTarget-m.mouth.scale.x)*.18;
         m.brows.forEach((b,i)=>{
           const target=expr.brow*(i===0?-1:1);
           b.rotation.z+=(target-b.rotation.z)*.09;
@@ -588,6 +597,31 @@
     else if(audioContext){tone(kind==="success"?660:kind==="back"?260:420,.08,"triangle",.03);}
   }
 
+  function stopVoice(status) {
+    if(voiceAudio){voiceAudio.pause();try{voiceAudio.currentTime=0;}catch(_){};}
+    voiceAudio=null;activeVoiceLineId=null;activeVoiceEntry=null;
+    const label=$("voice-status");
+    if(label)label.textContent=status||(state.previewOnly&&settings.voice?"VOICE READY":"VOICE OFF");
+  }
+  function playDialogueVoice(line) {
+    if(!state.previewOnly||!line||!line[3]){stopVoice("VOICE OFF");return;}
+    if(settings.voice===false){stopVoice("VOICE OFF");return;}
+    const voiceLines=window.IDOL_VOICE_INDEX&&window.IDOL_VOICE_INDEX.lines||{};
+    const entry=voiceLines[line[3]];
+    if(!entry||!entry.file){stopVoice("VOICE CLIP MISSING");return;}
+    if(activeVoiceLineId===line[3]&&voiceAudio)return;
+    stopVoice("VOICE LOADING");
+    activeVoiceLineId=line[3];activeVoiceEntry=entry;
+    voiceAudio=new Audio("./"+entry.file);voiceAudio.preload="auto";
+    voiceAudio.volume=Math.max(0,Math.min(1,Number(settings.voiceVolume??0.85)));
+    const currentId=line[3];
+    voiceAudio.addEventListener("playing",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE PLAYING · "+String(entry.speaker).toUpperCase();});
+    voiceAudio.addEventListener("ended",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE READY";});
+    voiceAudio.addEventListener("error",()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE ERROR · LOCAL CLIP UNAVAILABLE";});
+    const started=voiceAudio.play();
+    if(started&&typeof started.catch==="function")started.catch(()=>{if(activeVoiceLineId===currentId)$("voice-status").textContent="VOICE BLOCKED · USE PLAY CONTROL";});
+  }
+
   function currentChapter(){
     if(state.previewOnly && previewChapter) return previewChapter;
     return chapters[Math.min(state.chapter,chapters.length-1)];
@@ -613,6 +647,7 @@
     $("speaker-label").textContent=line[0].toUpperCase();
     $("line-count").textContent=preview?String(state.line+1).padStart(2,"0")+" / "+String(c.lines.length).padStart(2,"0"):String(state.chapter+1).padStart(2,"0")+" / 24";
     $("dialogue-text").textContent=line[1];$("screen-reader-live").textContent=line[0]+": "+line[1];
+    playDialogueVoice(line);
     $("story-progress").style.width=preview?((state.line+1)/c.lines.length*100)+"%":((state.chapter+(state.line+1)/c.lines.length)/chapters.length*100)+"%";
     $("linux-lab-btn").classList.toggle("hidden",preview||!(state.chapter>=9&&state.chapter<=14));
     $("auto-btn").classList.toggle("hidden",preview);$("skip-btn").classList.toggle("hidden",preview);$("backlog-btn").classList.toggle("hidden",preview);
@@ -695,7 +730,7 @@
     $("scene-tag").textContent=n.title+" · "+(n.location||"");updateUI();playSfx("success");
   }
   function finishScenePreview(){
-    state.ended=true;state.auto=false;state.skip=false;state.choicePending=false;clearTimeout(state.textTimer);stopMusic();
+    state.ended=true;state.auto=false;state.skip=false;state.choicePending=false;clearTimeout(state.textTimer);stopVoice();stopMusic();
     $("chapter-label").textContent="PREVIEW 02 · COMPLETE";
     $("line-count").textContent="09 / 09";$("story-progress").style.width="100%";
     $("dialogue-hint").textContent="SCENE 01 COMPLETE · REPLAY TO EXPERIENCE IT AGAIN";
@@ -703,11 +738,12 @@
     $("preview-evidence-panel").classList.add("hidden");playSfx("success");
   }
   function startScenePreview(){
+    stopVoice();
     if(!previewChapter){showToast("The scene preview script is unavailable.");return;}
     clearTimeout(state.textTimer);stopMusic();
     state.previewOnly=true;state.previewEvidenceInspected=false;state.chapter=0;state.line=0;
     state.backlog=[];state.flags={};state.choicePending=false;state.ended=false;state.started=true;state.auto=false;state.skip=false;
-    startAudio();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
+    startAudio();if(settings.music)startMusic();$("start-screen").classList.add("hidden");$("choice-list").classList.add("hidden");
     $("next-btn").classList.remove("hidden");$("preview-evidence-panel").classList.add("hidden");
     $("next-btn").textContent="NEXT →";$("next-btn").disabled=false;$("next-mini").disabled=false;
     buildStage(previewChapter.set);arrangeCharacters(previewChapter.cast,"shila");
@@ -724,6 +760,7 @@
     saveProgressQuietly();
   }
   function goToStart() {
+    stopVoice("VOICE OFF");
     $("start-screen").classList.remove("hidden");
     state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;state.started=false;
     state.previewOnly=false;state.previewEvidenceInspected=false;
@@ -733,10 +770,11 @@
     $("next-btn").textContent="NEXT →";buildStage("courtyard");arrangeCharacters(["shila"],null);updateUI();
   }
   function startGame(continueGame=false) {
+    stopVoice("VOICE OFF");
     state.previewOnly=false;state.previewEvidenceInspected=false;
     $("preview-evidence-panel").classList.add("hidden");$("save-btn").classList.remove("hidden");
     $("auto-btn").classList.remove("hidden");$("skip-btn").classList.remove("hidden");$("backlog-btn").classList.remove("hidden");
-    startAudio();$("start-screen").classList.add("hidden");
+    startAudio();if(settings.music)startMusic();$("start-screen").classList.add("hidden");
     state.started=true;
     if(continueGame)loadProgress();
     else {state.chapter=0;state.line=0;state.backlog=[];state.flags={};state.ended=false;}
@@ -845,6 +883,15 @@
     document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.add("hidden");}));
     $("music-toggle").addEventListener("change",e=>{settings.music=e.target.checked;saveSettings();if(settings.music){startAudio();startMusic();}else stopMusic();});
     $("sfx-toggle").addEventListener("change",e=>{settings.sfx=e.target.checked;saveSettings();});
+    $("voice-toggle").addEventListener("change",e=>{
+      settings.voice=e.target.checked;saveSettings();
+      if(settings.voice){const chapter=currentChapter();const line=chapter.lines[Math.min(state.line,chapter.lines.length-1)];playDialogueVoice(line);}
+      else stopVoice("VOICE OFF");
+    });
+    $("voice-volume").addEventListener("input",e=>{
+      settings.voiceVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));
+      if(voiceAudio)voiceAudio.volume=settings.voiceVolume;saveSettings();
+    });
     $("text-speed").addEventListener("change",e=>{settings.speed=e.target.value;saveSettings();});
     $("motion-toggle").addEventListener("change",e=>{settings.reducedMotion=e.target.checked;saveSettings();});
     document.addEventListener("keydown",e=>{
@@ -856,6 +903,7 @@
   }
 
   function init(){
+    window.IDOL_GAME_AUDIO_STATE=()=>({lineId:activeVoiceLineId,playing:!!(voiceAudio&&!voiceAudio.paused),currentTime:voiceAudio?.currentTime||0});
     loadSettings();initThree();setupEvents();arrangeCharacters(["shila"],null);updateUI();
     $("chapter-label").textContent="PROLOGUE";
     if(!previewChapter)$("scene-preview-btn").disabled=true;

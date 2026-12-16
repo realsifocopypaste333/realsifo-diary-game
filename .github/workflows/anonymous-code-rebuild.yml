@@ -18,6 +18,7 @@ on:
       - "preview-vtuber/**"
       - "game/**"
       - "tools/build_offline_game.py"
+      - "tools/build_game_preview_audio.py"
       - "tools/check_offline_game.py"
       - "tools/check_rebuild_manifests.py"
       - "tools/probe_public_3d_model_downloads.py"
@@ -26,6 +27,7 @@ on:
       - "tests/test_rebuild_manifests.py"
       - "tests/test_story_chapter_one.py"
       - "tests/test_game_scene_preview.py"
+      - "tests/test_game_preview_audio_package.py"
       - "tests/test_real_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
@@ -47,11 +49,13 @@ on:
       - "preview-vtuber/**"
       - "game/**"
       - "tools/build_offline_game.py"
+      - "tools/build_game_preview_audio.py"
       - "tools/check_offline_game.py"
       - "tools/acquire_vtuber_candidates.py"
       - "tools/build_vtuber_preview.py"
       - "tests/test_vtuber_preview_package.py"
       - "tests/test_game_scene_preview.py"
+      - "tests/test_game_preview_audio_package.py"
       - "tests/test_rebuild_release_workflow_safety.py"
       - ".github/workflows/anonymous-code-rebuild.yml"
   workflow_dispatch:
@@ -84,6 +88,21 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: preview-vtuber/package.json
+      - name: Install build-only Piper and local OGG encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng libespeak-ng1
+          python -m pip install --disable-pip-version-check "piper-tts==1.9.0"
+      - name: Retrieve the existing pinned Piper and Kenney CC0 release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/audio-input
+          gh release download realsifo-diary-english-voices-v1 --repo "$GITHUB_REPOSITORY" --pattern realsifo-diary-english-piper-voices-v1.zip --dir dist/audio-input
+          gh release download realsifo-diary-audio-cc0-v1 --repo "$GITHUB_REPOSITORY" --pattern realsifo-diary-cc0-audio-v1.zip --dir dist/audio-input
+      - name: Render nine local English voice clips and bundle 151 CC0 sound effects
+        run: python tools/build_game_preview_audio.py --voices-zip dist/audio-input/realsifo-diary-english-piper-voices-v1.zip --sfx-zip dist/audio-input/realsifo-diary-cc0-audio-v1.zip --output game/assets/audio
       - name: Restore previously source-audited model archive and exact VRM files
         uses: actions/download-artifact@v4
         with:
@@ -108,7 +127,7 @@ jobs:
         run: python tools/check_rebuild_manifests.py
       - name: Validate source and build tool syntax
         run: |
-          python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py
+          python -m py_compile tools/check_rebuild_manifests.py tools/acquire_vtuber_candidates.py tools/build_vtuber_preview.py tools/build_game_preview_audio.py
           node --check preview-vtuber/src/main.js
           node --check preview-vtuber/tests/firefox-offline.mjs
           node --check game/game.js

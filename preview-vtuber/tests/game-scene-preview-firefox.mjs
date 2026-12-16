@@ -23,7 +23,7 @@ execFileSync(path.resolve('node_modules/.bin/esbuild'),[threeEntry,'--bundle','-
 for(const name of ['index.html','style.css','game.js','scene-01-data.js']){
   await fs.copyFile(path.join(repoRoot,'game',name),path.join(gameRoot,name));
 }
-await fs.writeFile(path.join(gameRoot,'assets/audio/asset-index.js'),'window.IDOL_ASSET_INDEX = {audioFiles:[]};\n');
+await fs.cp(path.join(repoRoot,'game/assets/audio'),path.join(gameRoot,'assets/audio'),{recursive:true});
 const entry=pathToFileURL(path.join(gameRoot,'index.html')).href;
 const browser=await firefox.launch({headless:false,firefoxUserPrefs:{
   'webgl.disabled':false,'webgl.force-enabled':true,'webgl.allow-software':true,'webgl.enable-webgl2':true,
@@ -39,7 +39,13 @@ await page.route(url=>url.protocol==='http:'||url.protocol==='https:',route=>rou
 try{
   await page.goto(entry,{waitUntil:'load'});
   await page.waitForFunction(()=>window.IDOL_GAME_RENDERER_READY===true);
+  const audioInventory=await page.evaluate(()=>({voices:Object.keys(window.IDOL_VOICE_INDEX?.lines||{}).length,sfx:window.IDOL_ASSET_INDEX?.audioFiles?.length||0}));
+  assert.deepEqual(audioInventory,{voices:9,sfx:151},'Preview package must include every spoken line and the full CC0 SFX index.');
   await page.locator('#scene-preview-btn').click();
+  await page.waitForFunction(()=>document.getElementById('voice-status')?.textContent.includes('VOICE PLAYING'),{timeout:10000});
+  await page.waitForTimeout(250);
+  const speechState=await page.evaluate(()=>window.IDOL_GAME_AUDIO_STATE?.());
+  assert.ok(speechState?.playing&&speechState.currentTime>0,'The first local TTS OGG must actually play in Firefox file:// mode.');
   await page.waitForFunction(()=>document.getElementById('start-screen').classList.contains('hidden'));
   assert.match(await page.locator('#chapter-label').textContent(),/PREVIEW 02 · SCENE 01/);
   assert.match(await page.locator('#dialogue-text').textContent(),/One last export/);
@@ -79,9 +85,9 @@ try{
   // The distributed one-scene build exposes Preview 02 as its only start-screen action.
   await fs.writeFile(path.join(gameRoot,'style.css'),(await fs.readFile(path.join(gameRoot,'style.css'),'utf8'))+'\\n#start-btn,#continue-btn{display:none!important}\\n');
   await fs.writeFile(path.join(gameRoot,'index.html'),(await fs.readFile(path.join(gameRoot,'index.html'),'utf8')).replace('A STORY OF COURAGE &amp; CONNECTION','ONE PLAYABLE SCENE · PREVIEW 02'));
-  await fs.writeFile(path.join(gameRoot,'PREVIEW-02-README.md'),"# IDOL PINGUIN — Game Preview 02\n\nThis is a small, self-contained, playable build of the main visual-novel runtime containing one opening scene: **Scene 01 — The Impossible Upload**.\n\n## Run it\n1. Extract this ZIP.\n2. Open `index.html` directly in Firefox or another modern desktop browser with WebGL.\n3. Choose **PREVIEW 02 · PLAY SCENE 01**.\n4. Advance through the nine English dialogue lines.\n5. At the timestamp evidence card, compare **00:20** and **00:13** and choose **RECORD BOTH TIMES** before continuing.\n6. Use **RETURN TO MENU** to exit or **REPLAY SCENE** to play again.\n\nNo local web server, account, CDN, online API or runtime network connection is needed. Three.js is bundled locally. The scene data comes from the canonical Chapter 01 English JSON script. The game uses the current provisional procedural Shila character and a stylized home-studio blockout; these are not final approved VRM casting, wardrobe or production environment assets.\n\nThis scene is currently unvoiced. Music is generated locally by the existing game runtime. The audio index is intentionally empty in this one-scene preview package.\n\nThis is a small preview-only build. It does not unlock or replace the full 24-chapter campaign or its save data.\n");
+await fs.copyFile(path.join(repoRoot,'docs/GAME_PREVIEW_02_README.md'),path.join(gameRoot,'PREVIEW-02-README.md'));
   await fs.writeFile(path.join(gameRoot,'START-HERE.txt'),'Extract this ZIP and open index.html. Select PREVIEW 02 · PLAY SCENE 01. This one-scene demo is fully offline.\\n');
-  await fs.writeFile(path.join(gameRoot,'THIRD_PARTY_NOTICES.md'),"# Third-Party Notices — Game Preview 02\n\n- Three.js 0.186.0 is bundled locally under `assets/vendor/three.min.js`. It is distributed under the MIT License; the upstream license text is included as `assets/vendor/THREE-LICENSE.txt`.\n- Original IDOL PINGUIN game source files are distributed under the project code license; see `LICENSE-CODE.md`.\n- The original English story is distributed under CC BY-SA 4.0 as documented in the source repository. This package contains the opening scene's existing dialogue without changing its wording.\n- No third-party model, soundtrack, voice model, external font or remote image is added by this one-scene package.\n- The main-game character is the project's existing provisional procedural Shila model. It is not an approved canonical VRM identity.\n");
+await fs.writeFile(path.join(gameRoot,'THIRD_PARTY_NOTICES.md'),"# Third-Party Notices — Game Preview 02\n\nThree.js is MIT; see assets/vendor/THREE-LICENSE.txt. Kenney interface SFX are CC0 1.0; original licenses and per-file manifest are in assets/audio/source-notices/cc0-sfx/. Nine local speech clips were generated from Piper LibriTTS-R; model card and dataset attribution are preserved in assets/audio/source-notices/piper-libritts-r/. Piper and ONNX weights are not shipped. Game code and story notices are included separately.\n");
   await fs.copyFile(path.resolve('node_modules/three/LICENSE'),path.join(gameRoot,'assets/vendor/THREE-LICENSE.txt'));
   await fs.copyFile(path.join(repoRoot,'LICENSE-CODE.md'),path.join(gameRoot,'LICENSE-CODE.md'));
   await fs.cp(gameRoot,packageRoot,{recursive:true});
@@ -93,7 +99,14 @@ for p in sorted(root.rglob("*")):
     if p.is_file() and p.name!="ASSET-MANIFEST.json":
         data=p.read_bytes()
         items.append({"path":p.relative_to(root).as_posix(),"size_bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
-manifest={"project":"IDOL PINGUIN: ZERO TRACE","package":"Playable Main Game Preview 02","scene_id":"zt_ch01_sc01_studio","dialogue_lines":9,"requires_network":False,"requires_server":False,"assets":items}
+voice_index=json.loads((root/"assets/audio/voice-index.js").read_text(encoding="utf-8").split("=",1)[1].strip().rstrip(";"))
+asset_index=json.loads((root/"assets/audio/asset-index.js").read_text(encoding="utf-8").split("=",1)[1].strip().rstrip(";"))
+assert len(voice_index["lines"]) == 9
+assert len(asset_index["audioFiles"]) == 151
+assert not any(p.suffix == ".onnx" for p in root.rglob("*"))
+assert all((root/line["file"]).is_file() for line in voice_index["lines"].values())
+assert all((root/"assets/audio/sfx"/name).is_file() for name in asset_index["audioFiles"])
+manifest={"project":"IDOL PINGUIN: ZERO TRACE","package":"Playable Main Game Preview 02","scene_id":"zt_ch01_sc01_studio","dialogue_lines":9,"offline_voice_clips":9,"cc0_sfx_files":151,"piper_onnx_shipped":False,"requires_network":False,"requires_server":False,"assets":items}
 (root/"ASSET-MANIFEST.json").write_text(json.dumps(manifest,indent=2)+"\\n",encoding="utf-8")
 with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for p in sorted(root.rglob("*")):
@@ -107,6 +120,9 @@ print(json.dumps({"archive":str(archive),"bytes":archive.stat().st_size,"sha256"
 `;
   execFileSync('python',['-c',pythonPacker,packageRoot,packageZip],{stdio:'inherit'});
   assert.ok((await fs.stat(packageZip)).size>100000,'Main-game preview ZIP must contain the local 3D renderer and game runtime.');
+  const packedAudio=await fs.readFile(packageZip);
+  assert.ok(packedAudio.includes(Buffer.from('VOICE-SOURCE-NOTICES.md')),'ZIP must carry Piper voice attribution.');
+  assert.ok(packedAudio.includes(Buffer.from('AUDIO-ASSET-MANIFEST.json')),'ZIP must carry the audio asset manifest.');
   assert.ok((await fs.stat(packageZip+'.sha256')).size>60,'Main-game preview ZIP must include SHA-256.');
   console.log('MAIN_GAME_PREVIEW_02_FIREFOX_PASS',JSON.stringify({
     sceneId:'zt_ch01_sc01_studio',dialogueLines:9,requiredEvidenceGate:true,replay:true,
