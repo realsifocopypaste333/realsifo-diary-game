@@ -18,7 +18,7 @@ const errors=[],remote=[];
 page.on('pageerror',error=>errors.push(error.message));
 page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
 page.on('request',request=>{if(/^https?:/i.test(request.url()))remote.push(request.url());});
-await page.route(/^https?:\\/\\//,route=>route.abort());
+await page.route(url => url.protocol === 'http:' || url.protocol === 'https:', route => route.abort());
 try{
   await page.goto(entry,{waitUntil:'load'});
   await page.waitForFunction(()=>window.ZERO_TRACE_SCENE_DEBUG?.ready===true);
