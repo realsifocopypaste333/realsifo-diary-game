@@ -6,6 +6,7 @@ import mimetypes
 
 ROOT = Path(__file__).resolve().parents[1] / "game"
 mimetypes.add_type("application/wasm", ".wasm")
+mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("model/gltf-binary", ".vrm")
 mimetypes.add_type("audio/ogg", ".ogg")
 

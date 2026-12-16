@@ -38,9 +38,20 @@ await mkdir(onnxTarget, { recursive: true });
 await mkdir(path.join(root, "game", "assets", "vendor"), { recursive: true });
 
 const onnxDist = path.join(root, "node_modules", "onnxruntime-web", "dist");
-const onnxFiles = (await walk(onnxDist)).filter(file => file.endsWith(".wasm"));
-if (!onnxFiles.some(file => path.basename(file).startsWith("ort-wasm"))) {
-  throw new Error("ONNX Runtime Web WASM files were not found.");
+const onnxFiles = (await walk(onnxDist)).filter(file =>
+  /^ort-wasm.*\.(?:wasm|mjs)$/.test(path.basename(file))
+);
+const requiredOnnxFiles = [
+  "ort-wasm-simd-threaded.wasm",
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.jsep.wasm",
+  "ort-wasm-simd-threaded.jsep.mjs"
+];
+const availableOnnxFiles = new Set(onnxFiles.map(file => path.basename(file)));
+for (const name of requiredOnnxFiles) {
+  if (!availableOnnxFiles.has(name)) {
+    throw new Error("Missing ONNX Runtime Web module/WASM asset: " + name);
+  }
 }
 for (const file of onnxFiles) {
   await copyFile(file, path.join(onnxTarget, path.basename(file)));
@@ -71,4 +82,4 @@ await build({
 });
 
 console.log("PASS: bundled local Babylon.js + VRM loader + browser Piper ONNX runtime.");
-console.log("PASS: copied ONNX Runtime Web WASM and Piper phonemizer WASM/data locally.");
+console.log("PASS: copied ONNX Runtime Web ESM modules + WASM binaries and Piper phonemizer WASM/data locally.");

@@ -15,18 +15,22 @@ AVATARS = GAME / "assets" / "avatars"
 VOICES = GAME / "assets" / "voices" / "en"
 PIPER = GAME / "assets" / "piper-runtime"
 VENDOR = GAME / "assets" / "vendor"
+BUILD_SCRIPT = ROOT / "tools" / "build_web_runtime.mjs"
+SERVER_SCRIPT = ROOT / "tools" / "serve_demo.py"
 
 def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for file in (HTML, JS, RUNTIME, CSS):
+for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT):
     require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
 js = JS.read_text(encoding="utf-8")
 runtime = RUNTIME.read_text(encoding="utf-8")
 css = CSS.read_text(encoding="utf-8")
+build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
+server_script = SERVER_SCRIPT.read_text(encoding="utf-8")
 
 require('src="./assets/vendor/game-runtime.js"' in html and 'type="module"' in html,
         "browser must load its committed local ES module bundle")
@@ -48,6 +52,25 @@ require(startup.index('await piper.predict("Piper neural TTS is ready.")') <
         "game Start must remain locked until the Piper inference preflight succeeds")
 require('navigator.storage.getDirectory' in runtime and 'fallbackStrategy: "local"' in runtime,
         "offline Piper OPFS model caching is missing")
+require('function localAssetUrl(relativePath)' in runtime and
+        'new URL(relativePath, document.baseURI).href' in runtime and
+        'await verifyLocalPiperRuntimeAssets();' in runtime,
+        "Piper and ONNX runtime assets must resolve absolutely from the served game page")
+require('mimetypes.add_type("text/javascript", ".mjs")' in server_script,
+        "local server must serve dynamically imported ONNX .mjs modules with a JavaScript MIME type")
+required_onnx_assets = (
+    "ort-wasm-simd-threaded.wasm",
+    "ort-wasm-simd-threaded.mjs",
+    "ort-wasm-simd-threaded.jsep.wasm",
+    "ort-wasm-simd-threaded.jsep.mjs",
+)
+for name in required_onnx_assets:
+    asset = PIPER / "onnx" / name
+    require(asset.is_file() and asset.stat().st_size > 1000,
+            "local ONNX Runtime module/WASM asset missing or empty: " + name)
+    require(name in build_script, "build script does not require/copy ONNX runtime asset: " + name)
+require('(?:wasm|mjs)' in build_script,
+        "build script must copy both ONNX Runtime .wasm binaries and .mjs modules")
 require(all(('id="' + item + '"') in html for item in
             ("voice-play", "voice-pause", "voice-stop", "voice-replay")),
         "Piper Play/Pause/Stop/Replay controls are incomplete")
@@ -106,6 +129,6 @@ require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.
 print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
 print("PASS: five real CC0 VRM models are installed and SHA-256 locked.")
-print("PASS: direct browser Piper ONNX, local model/config/card and all WASM runtime files.")
+print("PASS: direct browser Piper ONNX, local model/config/card, all ONNX ESM/WASM files and absolute local asset URLs.")
 print("PASS: local Piper model generates a real audio blob before the Start button is enabled.")
 print("PASS: Piper Play/Pause/Stop/Replay UI and 151 local CC0 OGG sound effects.")

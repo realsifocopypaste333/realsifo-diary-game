@@ -99,6 +99,46 @@ let piperSession = null, piperReadyPromise = null, piperSpeakerIds = [];
 let voiceCache = new Map(), currentAudioKey = "";
 let audioIndex = null;
 
+function localAssetUrl(relativePath) {
+  // Resolve against the page, never against assets/vendor/game-runtime.js.
+  return new URL(relativePath, document.baseURI).href;
+}
+async function verifyLocalPiperRuntimeAssets() {
+  const required = [
+    "./assets/piper-runtime/onnx/ort-wasm-simd-threaded.wasm",
+    "./assets/piper-runtime/onnx/ort-wasm-simd-threaded.mjs",
+    "./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.wasm",
+    "./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.mjs",
+    "./assets/piper-runtime/piper_phonemize.wasm",
+    "./assets/piper-runtime/piper_phonemize.data"
+  ];
+  await Promise.all(required.map(async relativePath => {
+    const url = localAssetUrl(relativePath);
+    let response;
+    try {
+      response = await fetch(url, { method: "HEAD", cache: "no-store" });
+    } catch (error) {
+      throw new Error("Cannot reach required local Piper runtime asset: " + url + " (" + error.message + ")");
+    }
+    if (!response.ok) {
+      throw new Error("Missing local Piper runtime asset (" + response.status + "): " + url +
+        ". Run npm run build to provision ONNX Runtime modules and WASM files.");
+    }
+    if (url.endsWith(".mjs")) {
+      const contentType = response.headers.get("content-type") || "";
+      if (!/(javascript|ecmascript)/i.test(contentType)) {
+        throw new Error("ONNX Runtime module has an invalid JavaScript MIME type (" +
+          (contentType || "missing") + "): " + url);
+      }
+    }
+  }));
+  return {
+    onnxWasm: localAssetUrl("./assets/piper-runtime/onnx/"),
+    piperData: localAssetUrl("./assets/piper-runtime/piper_phonemize.data"),
+    piperWasm: localAssetUrl("./assets/piper-runtime/piper_phonemize.wasm")
+  };
+}
+
 function toast(message) {
   const element = $("toast");
   if (!element) return;
@@ -447,6 +487,8 @@ async function opfsWrite(name, blob) {
 async function preparePiper() {
   if (piperReadyPromise) return piperReadyPromise;
   piperReadyPromise = (async () => {
+    $("voice-status").textContent = "PIPER · VERIFYING LOCAL RUNTIME";
+    const wasmPaths = await verifyLocalPiperRuntimeAssets();
     $("voice-status").textContent = "PIPER · PREPARING LOCAL MODEL";
     const files = [
       ["en_US-libritts_r-medium.onnx", VOICE_PATH + ".onnx"],
@@ -473,11 +515,7 @@ async function preparePiper() {
       voiceId: VOICE_ID,
       allowLocalModels: true,
       fallbackStrategy: "local",
-      wasmPaths: {
-        onnxWasm: "./assets/piper-runtime/onnx/",
-        piperData: "./assets/piper-runtime/piper_phonemize.data",
-        piperWasm: "./assets/piper-runtime/piper_phonemize.wasm"
-      },
+      wasmPaths,
       progress: progress => {
         const percent = progress.total ? Math.round(progress.loaded / progress.total * 100) : 0;
         $("voice-status").textContent = "PIPER · LOCAL MODEL " + percent + "%";
