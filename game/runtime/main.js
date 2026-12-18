@@ -888,10 +888,8 @@ async function loadAllVrm() {
   verifyVisibleCast(allActors);
   camera.setTarget(new BABYLON.Vector3(0.35, 1.5, 0));
   camera.radius = 11.4;
-  if (titleMenuNewGameButton) titleMenuNewGameButton.setEnabled(true);
-  let hasSave = false;
-  try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
-  if (titleMenuContinueButton) titleMenuContinueButton.setEnabled(hasSave);
+  // Character cards may be explored once the real VRMs validate.
+  // New Game and Continue remain locked until the local Piper inference smoke test passes.
   for (const card of titleMenuCharacterCards.values()) card.setEnabled(true);
   currentSceneIndex = -1;
   $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PREPARING LOCAL PIPER";
