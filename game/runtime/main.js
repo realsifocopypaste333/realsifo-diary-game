@@ -581,6 +581,9 @@ async function loadAllVrm() {
     await loadVrm(id, filename);
   }
   setSceneForLine(0);
+  // Show the complete real VRM cast on the title screen; gameplay restores scene-specific casts.
+  arrangeCast(Object.keys(MODEL_FILES));
+  currentSceneIndex = -1;
   $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PREPARING LOCAL PIPER";
 }
 
