@@ -87,8 +87,8 @@ require("./offline-service-worker.js" in offline_manifest["assets"] and
         "offline manifest must include service worker, app shell and browser bundle")
 require('OFFLINE READY' in runtime and 'offline-assets.json' in runtime,
         "game must verify complete offline cache before enabling play")
-html_ids = re.findall(r'\\bid="([^"]+)"', html)
-runtime_ids = set(re.findall(r'\\$\\(["\\']([^"\\']+)["\\']\\)', runtime))
+html_ids = re.findall(r'\bid="([^"]+)"', html)
+runtime_ids = set(re.findall(r'\$\("([^"]+)"\)', runtime))
 missing_dom_ids = sorted(runtime_ids - set(html_ids))
 require(len(html_ids) == len(set(html_ids)), "HTML contains duplicate element IDs")
 require(not missing_dom_ids, "runtime references missing HTML IDs: " + ", ".join(missing_dom_ids))
