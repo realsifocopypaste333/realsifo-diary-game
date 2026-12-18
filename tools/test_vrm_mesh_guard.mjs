@@ -45,6 +45,23 @@ try {
   assert.ok(height < 10,
     "measured height must not inherit the +/-3.2e38 root container box");
 
+  const staleBoundsMesh = MeshBuilder.CreateBox("stale-vrm-bounds", { size: 1 }, scene);
+  staleBoundsMesh.position.y = 2;
+  staleBoundsMesh.computeWorldMatrix(true);
+  staleBoundsMesh.refreshBoundingInfo = () => {};
+  staleBoundsMesh.getBoundingInfo = () => ({
+    boundingBox: {
+      minimumWorld: { x: -Infinity, y: -Infinity, z: -Infinity },
+      maximumWorld: { x: Infinity, y: Infinity, z: Infinity }
+    }
+  });
+  const recovered = measureRenderableVrmBounds(staleBoundsMesh);
+  const recoveredHeight = recovered.bounds.max.y - recovered.bounds.min.y;
+  assert.equal(recovered.meshCount, 1);
+  assert.equal(recovered.recoveredBoundsCount, 1);
+  assert.ok(Number.isFinite(recoveredHeight) && recoveredHeight > 0.9 && recoveredHeight < 1.1);
+  assert.ok(Math.abs(recovered.bounds.min.y - 1.5) < 0.001 &&
+            Math.abs(recovered.bounds.max.y - 2.5) < 0.001);
   const malformed = { getBoundingInfo() { return {}; } };
   assert.equal(isRenderableVrmMesh(malformed), false,
     "partial mesh-like objects must be rejected safely");
@@ -59,6 +76,7 @@ try {
   console.log("PASS: TransformNode skeleton descendants are safely rejected.");
   console.log("PASS: +/-3.239e38 empty GLB root sentinel is excluded from avatar bounds.");
   console.log("PASS: real Babylon Mesh geometry produces a finite 1-unit bounds height.");
+  console.log("PASS: vertex POSITION fallback recovers stale/non-finite world bounds.");
   console.log("PASS: empty/malformed VRM geometry fails safely without a primitive fallback.");
 } finally {
   scene.dispose();
