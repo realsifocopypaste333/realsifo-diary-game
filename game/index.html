@@ -33,15 +33,31 @@
         <div class="avatar-stage-status" id="avatar-stage-status" role="status" aria-live="polite">VRM · LOADING 5 REAL CHARACTERS</div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <div class="start-screen" id="start-screen">
-          <div class="start-emblem">✦</div>
-          <p class="eyebrow">ONE COMPLETE PLAYABLE CHAPTER</p>
-          <h1>IDOL<br><em>PINGUIN</em></h1>
-          <p class="start-copy">One unsettling message. Two important choices. One complete story about protecting each other.</p>
-          <div class="start-actions">
-            <button class="primary-btn" id="start-btn" disabled>BEGIN CHAPTER 01 <span>↗</span></button>
-            <button class="soft-btn" id="continue-btn" disabled>CONTINUE CHAPTER 01</button>
-          </div>
-          <p class="offline-note">BABYLON.JS · 5 LOCAL VRM MODELS · PIPER NEURAL TTS</p>
+          <div class="menu-atmosphere" aria-hidden="true"></div>
+          <section class="menu-copy" aria-labelledby="menu-title">
+            <div class="menu-kicker"><span class="menu-kicker-mark">✦</span> AN OFFLINE 3D ANIME VISUAL NOVEL</div>
+            <p class="menu-chapter">CHAPTER 01 <span>／</span> THE MESSAGE AT 08:13</p>
+            <h1 id="menu-title">IDOL<br><em>PINGUIN</em></h1>
+            <p class="menu-lead">A message arrives. A secret feels exposed. Five friends discover that the bravest move is protecting each other.</p>
+            <div class="menu-storyline"><span>35 STORY LINES</span><i></i><span>2 PLAYER CHOICES</span><i></i><span>2 ENDINGS</span></div>
+            <div class="start-actions">
+              <button class="primary-btn" id="start-btn" disabled><span class="menu-button-label">START YOUR STORY</span><span class="menu-button-arrow" aria-hidden="true">↗</span></button>
+              <button class="soft-btn" id="continue-btn" disabled>CONTINUE JOURNEY <span aria-hidden="true">→</span></button>
+            </div>
+            <p class="offline-note"><span class="menu-status-dot"></span> BABYLON.JS · 5 REAL VRM CHARACTERS · LOCAL PIPER VOICE</p>
+          </section>
+          <aside class="menu-side" aria-label="The cast and chapter details">
+            <div class="menu-side-top"><span>YOUR STORY BEGINS HERE</span><span class="menu-side-index">01 / 01</span></div>
+            <div class="menu-cast-heading"><span>MEET THE CAST</span><span>5 CHARACTERS</span></div>
+            <div class="menu-cast">
+              <div class="cast-card cast-shila"><span class="cast-number">01</span><span class="cast-name">SHILA</span><span class="cast-role">THE PERFORMER</span></div>
+              <div class="cast-card cast-realsifo"><span class="cast-number">02</span><span class="cast-name">REAL SIFO</span><span class="cast-role">THE PROBLEM SOLVER</span></div>
+              <div class="cast-card cast-silvia"><span class="cast-number">03</span><span class="cast-name">SILVIA</span><span class="cast-role">THE STEADY FRIEND</span></div>
+              <div class="cast-card cast-handoko"><span class="cast-number">04</span><span class="cast-name">HANDOKO</span><span class="cast-role">THE OPTIMIST</span></div>
+              <div class="cast-card cast-penguin"><span class="cast-number">05</span><span class="cast-name">IDOL PINGUIN</span><span class="cast-role">THE MASCOT</span></div>
+            </div>
+            <div class="menu-side-bottom"><span class="menu-side-symbol">✧</span><span>ONE CHAPTER. TWO PATHS.<br><b>YOUR CHOICES MATTER.</b></span></div>
+          </aside>
         </div>
         <div id="load-error" class="load-error hidden" role="alert"></div>
       </div>
