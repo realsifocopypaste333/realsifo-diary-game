@@ -133,8 +133,14 @@ async function verifyLocalPiperRuntimeAssets() {
       }
     }
   }));
+  // ONNX Runtime 1.22 requires absolute per-file overrides when the
+  // runtime is bundled away from its WASM assets. A relative prefix is
+  // incorrectly resolved against /assets/vendor/game-runtime.js.
   return {
-    onnxWasm: localAssetUrl("./assets/piper-runtime/onnx/"),
+    onnxWasm: {
+      mjs: localAssetUrl("./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.mjs"),
+      wasm: localAssetUrl("./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.wasm")
+    },
     piperData: localAssetUrl("./assets/piper-runtime/piper_phonemize.data"),
     piperWasm: localAssetUrl("./assets/piper-runtime/piper_phonemize.wasm")
   };
