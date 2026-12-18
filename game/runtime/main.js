@@ -2,7 +2,7 @@ import * as BABYLON from "@babylonjs/core";
 import "@babylonjs/loaders";
 import "babylon-vrm-loader";
 import { TtsSession } from "@realtimex/piper-tts-web";
-import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";
+import { isRenderableVrmMesh, measureRenderableVrmBounds } from "./vrm-mesh-guard.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "idol-pinguin-demo-babylon-vrm-v2";
