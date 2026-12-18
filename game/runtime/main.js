@@ -533,6 +533,8 @@ function setSceneForLine(index) {
   }
 }
 function initBabylon() {
+  // Never show the former flat HTML title card; the title screen is built in Babylon below.
+  $("start-screen").classList.add("hidden");
   const canvas = $("world");
   engine = new BABYLON.Engine(canvas, true, {
     antialias: true, stencil: true, preserveDrawingBuffer: false,
