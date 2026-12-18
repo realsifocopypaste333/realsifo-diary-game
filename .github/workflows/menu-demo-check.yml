@@ -14,7 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install local dependencies
         run: npm install
       - name: Bundle Babylon.js menu
@@ -23,7 +22,7 @@ jobs:
         run: node --check src/main.js && node --check tools/build.mjs && node --check tools/serve.mjs
       - name: Ensure no Three.js renderer
         run: |
-          if grep -R -nE 'from ["'"'"']three|three\.js' src package.json; then
+          if grep -Rni "three" src package.json; then
             echo "Three.js is forbidden in this Babylon.js demo"
             exit 1
           fi
