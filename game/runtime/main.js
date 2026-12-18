@@ -1077,7 +1077,7 @@ async function main() {
     $("load-error").classList.remove("hidden");
     if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "STARTUP VALIDATION FAILED";
     $("load-error").textContent = "STARTUP VALIDATION FAILED · " + error.message +
-      " The game will not replace missing VRM characters with primitive stand-ins.";
+      " No primitive-character fallback is permitted; missing VRM characters will not be replaced with stand-ins.";
     if ($("title-status")) $("title-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 90);
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
