@@ -23,7 +23,7 @@ jobs:
       - name: Check out the demo branch
         uses: actions/checkout@v4
         with:
-          ref: demo-sifo-diary-game
+          ref: ${{ github.sha }}
           persist-credentials: true
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -67,6 +67,22 @@ jobs:
           else
             echo "All provisioned demo assets already match the pinned manifests."
           fi
+      - name: Verify the exact committed demo branch HEAD after provisioning
+        run: |
+          git fetch origin demo-sifo-diary-game
+          local_sha="$(git rev-parse HEAD)"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          test "$local_sha" = "$remote_sha"
+          echo "Verified generated demo HEAD: $local_sha"
+          python tools/check_project_content.py
+          python tools/check_offline_game.py
+          node --check game/game.js
+          node --check game/runtime/main.js
+          node --check game/runtime/story-state.js
+          node --check game/runtime/vrm-mesh-guard.js
+          node tools/test_vrm_mesh_guard.mjs
+          node tools/test_story_state.mjs
+          test ! -d dist
       - name: Confirm this is source-only
         run: |
           test ! -d dist

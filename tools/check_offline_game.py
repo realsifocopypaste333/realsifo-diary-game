@@ -97,6 +97,8 @@ require('normalizeSavedProgress' in runtime and 'resolveDisplayLine' in runtime 
         "choice speaker attribution and pending reply must survive local save/reload")
 require('voiceSynthesisQueue' in runtime and 'requestId !== voiceRequestId' in runtime,
         "Piper synthesis must serialize speaker selection and discard stale line audio")
+require('clearTimeout(voiceAutoTimer);' in runtime and 'function pauseVoice()' in runtime,
+        "manual play and pause must cancel pending automatic voice timers")
 require('export function normalizeSavedProgress' in story_state and
         'return ["Shila", progress.pendingReply]' in story_state and
         'resolveDisplayLine' in story_state_test,

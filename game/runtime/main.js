@@ -857,6 +857,8 @@ function stopVoice() {
 }
 async function playCurrentVoice() {
   if (!currentText()) return;
+  clearTimeout(voiceAutoTimer);
+  voiceAutoTimer = null;
   const requestId = ++voiceRequestId;
   const speaker = currentSpeaker();
   const text = currentText();
@@ -910,6 +912,8 @@ function playSfx(kind) {
   audio.play().catch(() => {});
 }
 function pauseVoice() {
+  clearTimeout(voiceAutoTimer);
+  voiceAutoTimer = null;
   voiceRequestId += 1;
   if (audioPlayer) {
     audioPlayer.pause();
