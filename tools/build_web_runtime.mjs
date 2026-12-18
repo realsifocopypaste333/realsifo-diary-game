@@ -18,8 +18,8 @@ async function walk(dir) {
 // Patch pristine Piper builds, and accept the exact already-patched form.
 let patched = 0;
 let alreadyPatched = 0;
-const legacyPattern = /(?:const|let|var)\\s+speakerId\\s*=\\s*0\\s*;/g;
-const dynamicPattern = /(?:const|let|var)\\s+speakerId\\s*=\\s*Number\\(this\\.speakerId\\s*\\?\\?\\s*0\\)\\s*;/g;
+const legacyPattern = /(?:const|let|var)\s+speakerId\s*=\s*0\s*;/g;
+const dynamicPattern = /(?:const|let|var)\s+speakerId\s*=\s*Number\(this\.speakerId\s*\?\?\s*0\)\s*;/g;
 
 for (const file of await walk(piperDist)) {
   if (!file.endsWith(".js")) continue;
