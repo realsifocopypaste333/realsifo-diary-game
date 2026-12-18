@@ -1178,6 +1178,7 @@ async function main() {
     $("load-error").textContent = "3D TITLE MENU READY · GAMEPLAY LOCKED: " + String(error.message || error).slice(0, 240);
     if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "STARTUP VALIDATION FAILED";
     // Keep the real 3D title menu visible for preview; never bypass the VRM/Piper gameplay gate.
+    // No primitive-character fallback is allowed when a real model fails validation.
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
     $("voice-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 100);
