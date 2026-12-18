@@ -525,6 +525,8 @@ let titleMenuPointerObserver = null;
 let titleMenuNewGameButton = null;
 let titleMenuContinueButton = null;
 const titleMenuPickActions = new Map();
+const titleMenuCharacterCards = new Map();
+const titleMenuCharacterBaseZ = new Map();
 
 function createTitleTexture(name, text, options = {}) {
   const texture = new BABYLON.DynamicTexture(name + "-texture", { width: 1024, height: 256 }, scene, false);
@@ -545,6 +547,7 @@ function createTitleTexture(name, text, options = {}) {
   }, scene);
   plane.parent = titleMenuRoot;
   plane.rotation.y = Math.PI;
+  plane.isPickable = false;
   const material = new BABYLON.StandardMaterial(name + "-material", scene);
   material.diffuseTexture = texture;
   material.emissiveTexture = texture;
@@ -554,30 +557,127 @@ function createTitleTexture(name, text, options = {}) {
   plane.material = material;
   return plane;
 }
-function createTitleButton(action, label, x, y, color) {
+function createTitleText(name, text, x, y, z, options = {}) {
+  const plane = createTitleTexture(name, text, options);
+  plane.position.set(x, y, z);
+  return plane;
+}
+function createTitlePanel(name, x, y, width, height, accent = "#78bfff") {
+  const frame = BABYLON.MeshBuilder.CreateBox(name + "-frame", {
+    width: width + 0.12, height: height + 0.12, depth: 0.2
+  }, scene);
+  frame.parent = titleMenuRoot;
+  frame.position.set(x, y, 0.12);
+  const frameMaterial = new BABYLON.StandardMaterial(name + "-frame-material", scene);
+  frameMaterial.diffuseColor = BABYLON.Color3.FromHexString(accent);
+  frameMaterial.emissiveColor = BABYLON.Color3.FromHexString(accent).scale(0.2);
+  frameMaterial.specularColor = BABYLON.Color3.FromHexString("#ffffff");
+  frameMaterial.roughness = 0.26;
+  frame.material = frameMaterial;
+  const face = BABYLON.MeshBuilder.CreateBox(name + "-face", {
+    width, height, depth: 0.16
+  }, scene);
+  face.parent = titleMenuRoot;
+  face.position.set(x, y, -0.035);
+  const faceMaterial = new BABYLON.StandardMaterial(name + "-face-material", scene);
+  faceMaterial.diffuseColor = BABYLON.Color3.FromHexString("#101a35");
+  faceMaterial.emissiveColor = BABYLON.Color3.FromHexString("#101a35").scale(0.48);
+  faceMaterial.specularColor = BABYLON.Color3.FromHexString("#8dbfff");
+  faceMaterial.roughness = 0.32;
+  face.material = faceMaterial;
+  return face;
+}
+function createTitleButton(action, label, x, y, color, width = 3.78, height = 0.54) {
   const button = BABYLON.MeshBuilder.CreateBox("title-button-" + action, {
-    width: 3.35, height: 0.68, depth: 0.24
+    width, height, depth: 0.2
   }, scene);
   button.parent = titleMenuRoot;
-  button.position.set(x, y, -0.08);
+  button.position.set(x, y, -0.29);
   const material = new BABYLON.StandardMaterial(button.name + "-material", scene);
   material.diffuseColor = BABYLON.Color3.FromHexString(color);
-  material.emissiveColor = material.diffuseColor.scale(0.22);
-  material.specularColor = new BABYLON.Color3(0.8, 0.72, 0.52);
-  material.roughness = 0.28;
+  material.emissiveColor = material.diffuseColor.scale(0.28);
+  material.specularColor = new BABYLON.Color3(0.8, 0.84, 0.92);
+  material.roughness = 0.24;
   button.material = material;
   button.metadata = { titleMenuAction: action, idleColor: color };
   titleMenuPickActions.set(button, action);
-
   const face = createTitleTexture(button.name + "-face", label, {
-    width: 3.08, height: 0.48, font: "900 74px sans-serif",
-    color: "#fff1d0", glow: "#f0cb7c"
+    width: width - 0.16, height: height - 0.09,
+    font: width < 2 ? "900 48px sans-serif" : "900 58px sans-serif",
+    color: "#fff5df", glow: "#8dbfff"
   });
   face.parent = button;
-  face.position.set(0, 0, -0.135);
+  face.position.set(0, 0, -0.108);
+  face.isPickable = true;
   face.metadata = { titleMenuAction: action };
   titleMenuPickActions.set(face, action);
   return button;
+}
+function addTitleStageMesh(name, mesh, position, color, glow = 0) {
+  mesh.name = name;
+  mesh.parent = titleMenuRoot;
+  mesh.position.set(position[0], position[1], position[2]);
+  const material = new BABYLON.StandardMaterial(name + "-material", scene);
+  material.diffuseColor = BABYLON.Color3.FromHexString(color);
+  material.emissiveColor = BABYLON.Color3.FromHexString(color).scale(glow);
+  material.specularColor = BABYLON.Color3.FromHexString("#ffffff").scale(0.28);
+  material.roughness = 0.7;
+  mesh.material = material;
+  return mesh;
+}
+function buildTitleStage() {
+  const platform = BABYLON.MeshBuilder.CreateCylinder("title-stage-platform", {
+    diameter: 9.6, height: 0.18, tessellation: 96
+  }, scene);
+  addTitleStageMesh("title-stage-platform", platform, [2.35, 0.13, 0.3], "#263d65", 0.18);
+  const lightRing = BABYLON.MeshBuilder.CreateTorus("title-stage-neon-ring", {
+    diameter: 9.75, thickness: 0.075, tessellation: 96
+  }, scene);
+  addTitleStageMesh("title-stage-neon-ring", lightRing, [2.35, 0.24, 0.3], "#69caff", 0.95);
+  const goldRing = BABYLON.MeshBuilder.CreateTorus("title-stage-gold-ring", {
+    diameter: 8.75, thickness: 0.035, tessellation: 96
+  }, scene);
+  addTitleStageMesh("title-stage-gold-ring", goldRing, [2.35, 0.245, 0.3], "#f2ca7c", 0.85);
+
+  const facade = BABYLON.MeshBuilder.CreateBox("title-school-facade", {
+    width: 13.5, height: 3.25, depth: 0.42
+  }, scene);
+  addTitleStageMesh("title-school-facade", facade, [2.55, 2.8, 4.6], "#aebbd0", 0.06);
+  for (let row = 0; row < 2; row++) for (let column = 0; column < 8; column++) {
+    const windowMesh = BABYLON.MeshBuilder.CreateBox("title-school-window-" + row + "-" + column, {
+      width: 0.92, height: 0.82, depth: 0.055
+    }, scene);
+    addTitleStageMesh("title-school-window-" + row + "-" + column, windowMesh,
+      [-3.15 + column * 1.62, 2.25 + row * 1.25, 4.35], row === 0 ? "#34577e" : "#426b90", 0.12);
+  }
+  const tower = BABYLON.MeshBuilder.CreateBox("title-school-clock-tower", {
+    width: 1.65, height: 2.1, depth: 0.52
+  }, scene);
+  addTitleStageMesh("title-school-clock-tower", tower, [2.55, 5.45, 4.6], "#c9d3df", 0.08);
+  createTitleText("title-school-clock", "◷", 2.55, 5.55, 4.3, {
+    width: 0.9, height: 0.9, font: "900 170px sans-serif", color: "#fff0cb", glow: "#77c8ff"
+  });
+  createTitleText("title-school-sign", "KOMPUTEK SCHOOL", 2.55, 3.35, 4.3, {
+    width: 5.8, height: 0.38, font: "900 46px sans-serif", color: "#fff0cb", glow: "#7ecaff"
+  });
+
+  const addSakuraTree = (name, x, z, scale) => {
+    const trunk = BABYLON.MeshBuilder.CreateCylinder(name + "-trunk", {
+      height: 2.65 * scale, diameterTop: 0.09 * scale, diameterBottom: 0.24 * scale
+    }, scene);
+    addTitleStageMesh(name + "-trunk", trunk, [x, 1.3 * scale, z], "#735746");
+    const clusters = [[-0.52,2,0],[0.18,2.35,0.08],[0.7,1.95,-0.06],[-0.18,2.75,-0.12],[0.43,2.8,0.12]];
+    clusters.forEach((offset, index) => {
+      const blossom = BABYLON.MeshBuilder.CreateSphere(name + "-blossom-" + index, {
+        diameter: 0.9 * scale, segments: 12
+      }, scene);
+      blossom.scaling.set(1.15, 0.84, 0.8);
+      addTitleStageMesh(name + "-blossom-" + index, blossom,
+        [x + offset[0] * scale, offset[1] * scale, z + offset[2]], index % 2 ? "#f6b6d4" : "#e991c1", 0.12);
+    });
+  };
+  addSakuraTree("title-sakura-left", -4.9, 3.8, 1.0);
+  addSakuraTree("title-sakura-right", 7.5, 3.7, 1.18);
 }
 function disposeTitleMenu() {
   if (titleMenuPointerObserver && scene) {
@@ -589,81 +689,128 @@ function disposeTitleMenu() {
   titleMenuNewGameButton = null;
   titleMenuContinueButton = null;
   titleMenuPickActions.clear();
+  titleMenuCharacterCards.clear();
+  titleMenuCharacterBaseZ.clear();
+}
+function selectTitleCharacter(id) {
+  for (const [characterId, actor] of vrmActors) {
+    const baseZ = titleMenuCharacterBaseZ.get(characterId);
+    if (Number.isFinite(baseZ)) actor.root.position.z = characterId === id ? baseZ - 0.55 : baseZ;
+  }
+  for (const [characterId, card] of titleMenuCharacterCards) {
+    const tint = characterId === id ? "#f5c86f" : card.metadata.idleColor;
+    card.material.diffuseColor = BABYLON.Color3.FromHexString(tint);
+    card.material.emissiveColor = BABYLON.Color3.FromHexString(tint).scale(characterId === id ? 0.65 : 0.24);
+  }
 }
 function buildTitleMenu() {
   disposeTitleMenu();
-  titleMenuRoot = new BABYLON.TransformNode("idol-pinguin-world-title-menu", scene);
+  titleMenuRoot = new BABYLON.TransformNode("idol-pinguin-3d-title-menu", scene);
+  document.body.classList.add("title-menu-open");
+  buildTitleStage();
 
-  const plaque = BABYLON.MeshBuilder.CreateBox("title-menu-plaque", {
-    width: 5.1, height: 4.35, depth: 0.34
+  createTitlePanel("title-main-panel", -4.95, 1.18, 4.5, 6.0, "#e6bd73");
+  createTitleText("title-menu-logo-main", "IDOL", -4.95, 3.4, -0.22, {
+    width: 3.6, height: 0.62, font: "900 136px Georgia, serif", color: "#f4f8ff", glow: "#75bbff"
+  });
+  createTitleText("title-menu-logo-sub", "PINGUIN", -4.95, 2.8, -0.22, {
+    width: 4.0, height: 0.58, font: "900 112px Georgia, serif", color: "#ffe2a0", glow: "#f1bd60"
+  });
+  createTitleText("title-menu-subtitle", "3D ANIME VISUAL NOVEL", -4.95, 2.25, -0.22, {
+    width: 3.8, height: 0.28, font: "700 34px sans-serif", color: "#d9eaff", glow: "#75bbff"
+  });
+
+  const penguin = BABYLON.MeshBuilder.CreateSphere("title-penguin-emblem-body", { diameter: 0.68, segments: 20 }, scene);
+  penguin.scaling.set(0.78, 1.05, 0.36);
+  addTitleStageMesh("title-penguin-emblem-body", penguin, [-6.55, 3.18, -0.32], "#15223d", 0.12);
+  const face = BABYLON.MeshBuilder.CreateSphere("title-penguin-emblem-face", { diameter: 0.43, segments: 20 }, scene);
+  face.scaling.set(0.82, 0.95, 0.32);
+  addTitleStageMesh("title-penguin-emblem-face", face, [-6.55, 3.2, -0.52], "#fff4df", 0.05);
+  const beak = BABYLON.MeshBuilder.CreateCylinder("title-penguin-emblem-beak", {
+    height: 0.16, diameterTop: 0.015, diameterBottom: 0.18, tessellation: 12
   }, scene);
-  plaque.parent = titleMenuRoot;
-  plaque.position.set(-3.65, 2.12, 0.05);
-  const plaqueMaterial = new BABYLON.StandardMaterial("title-menu-plaque-material", scene);
-  plaqueMaterial.diffuseColor = BABYLON.Color3.FromHexString("#101b35");
-  plaqueMaterial.emissiveColor = BABYLON.Color3.FromHexString("#101b35").scale(0.42);
-  plaqueMaterial.specularColor = BABYLON.Color3.FromHexString("#d8b878");
-  plaqueMaterial.roughness = 0.3;
-  plaque.material = plaqueMaterial;
-
-  const trim = BABYLON.MeshBuilder.CreateBox("title-menu-gold-trim", {
-    width: 5.18, height: 4.43, depth: 0.12
+  beak.rotation.x = Math.PI / 2;
+  addTitleStageMesh("title-penguin-emblem-beak", beak, [-6.55, 3.13, -0.71], "#ffbf4e", 0.24);
+  for (const eyeX of [-6.66, -6.44]) {
+    const eye = BABYLON.MeshBuilder.CreateSphere("title-penguin-emblem-eye-" + eyeX, { diameter: 0.055 }, scene);
+    addTitleStageMesh("title-penguin-emblem-eye-" + eyeX, eye, [eyeX, 3.27, -0.72], "#17213a", 0.05);
+  }
+  const crown = BABYLON.MeshBuilder.CreateCylinder("title-penguin-emblem-crown", {
+    height: 0.2, diameterTop: 0.36, diameterBottom: 0.23, tessellation: 5
   }, scene);
-  trim.parent = titleMenuRoot;
-  trim.position.set(-3.65, 2.12, 0.25);
-  const trimMaterial = new BABYLON.StandardMaterial("title-menu-gold-trim-material", scene);
-  trimMaterial.diffuseColor = BABYLON.Color3.FromHexString("#d4ad67");
-  trimMaterial.emissiveColor = BABYLON.Color3.FromHexString("#9b7135").scale(0.4);
-  trimMaterial.alpha = 0.92;
-  trim.material = trimMaterial;
+  crown.parent = titleMenuRoot;
+  crown.position.set(-6.55, 3.69, -0.32);
+  crown.rotation.y = Math.PI / 5;
+  crown.material = makeMaterial("title-penguin-emblem-crown-material", "#f2c46b");
 
-  const title = createTitleTexture("title-menu-logo", "IDOL PINGUIN", {
-    width: 4.55, height: 0.92, font: "900 112px Georgia, serif",
-    color: "#ffe1a0", glow: "#e9bd66"
+  createTitleText("title-menu-chapter", "CHAPTER 01  /  THE SIGNAL", -4.95, 1.83, -0.23, {
+    width: 4.0, height: 0.28, font: "700 31px monospace", color: "#c8e7ff", glow: "#65b7e5"
   });
-  title.position.set(-3.65, 3.25, -0.19);
-  const chapter = createTitleTexture("title-menu-chapter", "CHAPTER 01  /  THE SIGNAL", {
-    width: 4.25, height: 0.36, font: "700 42px monospace",
-    color: "#c8e7ff", glow: "#65b7e5"
-  });
-  chapter.position.set(-3.65, 2.55, -0.19);
-
-  const story = createTitleTexture("title-menu-story", "FIVE FRIENDS · ONE MESSAGE · TWO ENDINGS", {
-    width: 4.25, height: 0.35, font: "600 30px sans-serif",
-    color: "#dce8f8"
-  });
-  story.position.set(-3.65, 2.12, -0.19);
-
-  titleMenuNewGameButton = createTitleButton("new-game", "▶  NEW GAME", -3.65, 1.35, "#a87536");
+  titleMenuNewGameButton = createTitleButton("new-game", "▶   NEW GAME", -4.95, 1.12, "#d2a44e");
   titleMenuNewGameButton.setEnabled(false);
-  let hasSave = false;
-  try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
-  titleMenuContinueButton = createTitleButton("continue", "CONTINUE  →", -3.65, 0.48, "#315f83");
-  titleMenuContinueButton.setEnabled(false && hasSave);
+  titleMenuContinueButton = createTitleButton("continue", "▣   CONTINUE", -4.95, 0.4, "#315f83");
+  titleMenuContinueButton.setEnabled(false);
+  createTitleButton("settings", "⚙   SETTINGS", -4.95, -0.32, "#355b82", 3.78, 0.5);
+  createTitleButton("credits", "✦   CREDITS", -4.95, -1.04, "#594b79", 3.78, 0.5);
 
-  const ornament = BABYLON.MeshBuilder.CreateTorus("title-menu-orbit", {
-    diameter: 2.1, thickness: 0.035, tessellation: 72
-  }, scene);
-  ornament.parent = titleMenuRoot;
-  ornament.position.set(-0.35, 2.25, 0.15);
-  ornament.rotation.x = Math.PI / 2.4;
-  const ornamentMaterial = new BABYLON.StandardMaterial("title-menu-orbit-material", scene);
-  ornamentMaterial.emissiveColor = BABYLON.Color3.FromHexString("#8ad9f2");
-  ornamentMaterial.alpha = 0.72;
-  ornament.material = ornamentMaterial;
+  createTitlePanel("title-chapter-card", 6.35, 3.3, 2.5, 1.18, "#77c8ff");
+  createTitleText("title-chapter-kicker", "NOW PLAYING · CHAPTER 01", 6.35, 3.64, -0.22, {
+    width: 2.32, height: 0.2, font: "800 22px monospace", color: "#a8deff", glow: "#6abaff"
+  });
+  createTitleText("title-chapter-name", "THE SIGNAL", 6.35, 3.2, -0.22, {
+    width: 2.3, height: 0.38, font: "900 55px Georgia, serif", color: "#fff1d0", glow: "#f1c97d"
+  });
+  createTitleText("title-chapter-meta", "ONE CHAPTER · FOUR LOCATIONS", 6.35, 2.84, -0.22, {
+    width: 2.32, height: 0.17, font: "700 18px monospace", color: "#cae8ff"
+  });
+  createTitlePanel("title-story-card", 6.35, 0.35, 2.5, 2.05, "#77c8ff");
+  createTitleText("title-story-heading", "✧  STORY", 6.35, 1.0, -0.22, {
+    width: 2.25, height: 0.28, font: "900 43px Georgia, serif", color: "#eff7ff", glow: "#6abaff"
+  });
+  createTitleText("title-story-line-1", "A mysterious message", 6.35, 0.56, -0.22, {
+    width: 2.3, height: 0.2, font: "600 25px sans-serif", color: "#e7f0ff"
+  });
+  createTitleText("title-story-line-2", "reaches Komputek School.", 6.35, 0.25, -0.22, {
+    width: 2.3, height: 0.2, font: "600 25px sans-serif", color: "#e7f0ff"
+  });
+  createTitleText("title-story-line-3", "Five friends face it together.", 6.35, -0.06, -0.22, {
+    width: 2.3, height: 0.2, font: "600 23px sans-serif", color: "#e7f0ff"
+  });
+
+  const roster = [
+    ["shila", "SHILA", "#b85f91"], ["realsifo", "REAL SIFO", "#368bb5"],
+    ["silvia", "SILVIA", "#7967b4"], ["handoko", "HANDOKO", "#b77c4c"],
+    ["penguin", "IDOL PINGUIN", "#4a9e9c"]
+  ];
+  const rosterX = [-0.1, 1.25, 2.6, 3.95, 5.3];
+  roster.forEach(([id, label, color], index) => {
+    const card = createTitleButton("character:" + id, label, rosterX[index], -2.35, color, 1.2, 0.46);
+    card.metadata.idleColor = color;
+    card.setEnabled(false);
+    titleMenuCharacterCards.set(id, card);
+  });
+  createTitleText("title-menu-footer-left", "✧  IDOL PINGUIN", -4.9, -1.92, -0.2, {
+    width: 3.7, height: 0.18, font: "800 22px monospace", color: "#ffe2a0"
+  });
+  createTitleText("title-menu-footer-right", "BABYLON.JS · REAL VRM · LOCAL PIPER", 2.65, -3.05, -0.2, {
+    width: 6.9, height: 0.18, font: "700 20px monospace", color: "#d7eaff"
+  });
 
   titleMenuPointerObserver = scene.onPointerObservable.add(pointer => {
     if (pointer.type !== BABYLON.PointerEventTypes.POINTERPICK || !pointer.pickInfo?.hit) return;
     const action = titleMenuPickActions.get(pointer.pickInfo.pickedMesh);
-    if (action === "new-game" && titleMenuNewGameButton?.isEnabled()) startGame(false);
-    if (action === "continue" && titleMenuContinueButton?.isEnabled()) startGame(true);
+    if (action === "new-game" && titleMenuNewGameButton?.isEnabled()) $("start-btn").click();
+    else if (action === "continue" && titleMenuContinueButton?.isEnabled()) $("continue-btn").click();
+    else if (action === "settings") openModal("settings-modal");
+    else if (action === "credits") openModal("credits-modal");
+    else if (typeof action === "string" && action.startsWith("character:")) {
+      const id = action.slice("character:".length);
+      if (vrmActors.has(id)) selectTitleCharacter(id);
+    }
   }, BABYLON.PointerEventTypes.POINTERPICK);
-
-  $("start-screen").classList.add("hidden");
   const canvas = $("world");
   if (canvas) canvas.style.cursor = "pointer";
 }
-
 function setSceneForLine(index) {
   let chosen = 0;
   for (let i = 0; i < SCENES.length; i++) if (index >= SCENES[i].at) chosen = i;
@@ -678,8 +825,8 @@ function setSceneForLine(index) {
   }
 }
 function initBabylon() {
-  // Never show the former flat HTML title card; the title screen is built in Babylon below.
-  $("start-screen").classList.add("hidden");
+  // The title screen is built entirely from Babylon.js meshes and text planes.
+  document.body.classList.add("title-menu-open");
   const canvas = $("world");
   engine = new BABYLON.Engine(canvas, true, {
     antialias: true, stencil: true, preserveDrawingBuffer: false,
@@ -728,11 +875,24 @@ async function loadAllVrm() {
     await loadVrm(id, filename);
   }
   setSceneForLine(0);
-  // Show the complete real VRM cast on the title screen; gameplay restores scene-specific casts.
-  arrangeCast(Object.keys(MODEL_FILES));
-  for (const actor of vrmActors.values()) actor.root.position.x += 3.25;
-  camera.setTarget(new BABYLON.Vector3(1.15, 1.35, 0));
-  camera.radius = 13.4;
+  // Stage the five validated VRM actors as the title-screen cast.
+  const allActors = Object.keys(MODEL_FILES);
+  arrangeCast(allActors);
+  const titlePositions = { shila: -0.1, realsifo: 1.25, silvia: 2.6, handoko: 3.95, penguin: 5.3 };
+  for (const [id, actor] of vrmActors) {
+    actor.root.position.x = titlePositions[id] ?? actor.root.position.x;
+    actor.root.position.z = id === "penguin" ? -0.95 : 0.08;
+    titleMenuCharacterBaseZ.set(id, actor.root.position.z);
+    actor.root.computeWorldMatrix(true);
+  }
+  verifyVisibleCast(allActors);
+  camera.setTarget(new BABYLON.Vector3(0.35, 1.5, 0));
+  camera.radius = 11.4;
+  if (titleMenuNewGameButton) titleMenuNewGameButton.setEnabled(true);
+  let hasSave = false;
+  try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
+  if (titleMenuContinueButton) titleMenuContinueButton.setEnabled(hasSave);
+  for (const card of titleMenuCharacterCards.values()) card.setEnabled(true);
   currentSceneIndex = -1;
   $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PREPARING LOCAL PIPER";
 }
@@ -862,7 +1022,7 @@ function startGame(continueSaved) {
   state.started = true;
   state.ended = false;
   disposeTitleMenu();
-  $("start-screen").classList.add("hidden");
+  document.body.classList.remove("title-menu-open");
   renderLine();
   saveProgress();
 }
@@ -1150,10 +1310,10 @@ async function main() {
   loadSettings();
   setupEvents();
   try {
-    await prepareOfflineSupport();
-    await loadAudioIndex();
     initBabylon();
     buildTitleMenu();
+    await prepareOfflineSupport();
+    await loadAudioIndex();
     await loadAllVrm();
     const piper = await preparePiper();
     piper.speakerId = defaultSpeakerId("Narrator");
