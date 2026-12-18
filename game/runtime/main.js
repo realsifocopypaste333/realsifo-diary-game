@@ -522,6 +522,8 @@ function arrangeCast(characterIds) {
 
 let titleMenuRoot = null;
 let titleMenuPointerObserver = null;
+let titleMenuNewGameButton = null;
+let titleMenuContinueButton = null;
 const titleMenuPickActions = new Map();
 
 function createTitleTexture(name, text, options = {}) {
@@ -584,6 +586,8 @@ function disposeTitleMenu() {
   }
   if (titleMenuRoot) titleMenuRoot.dispose(false, true);
   titleMenuRoot = null;
+  titleMenuNewGameButton = null;
+  titleMenuContinueButton = null;
   titleMenuPickActions.clear();
 }
 function buildTitleMenu() {
@@ -630,11 +634,12 @@ function buildTitleMenu() {
   });
   story.position.set(-3.65, 2.12, -0.19);
 
-  createTitleButton("new-game", "▶  NEW GAME", -3.65, 1.35, "#a87536");
+  titleMenuNewGameButton = createTitleButton("new-game", "▶  NEW GAME", -3.65, 1.35, "#a87536");
+  titleMenuNewGameButton.setEnabled(false);
   let hasSave = false;
   try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
-  const continueButton = createTitleButton("continue", "CONTINUE  →", -3.65, 0.48, "#315f83");
-  continueButton.setEnabled(hasSave);
+  titleMenuContinueButton = createTitleButton("continue", "CONTINUE  →", -3.65, 0.48, "#315f83");
+  titleMenuContinueButton.setEnabled(false && hasSave);
 
   const ornament = BABYLON.MeshBuilder.CreateTorus("title-menu-orbit", {
     diameter: 2.1, thickness: 0.035, tessellation: 72
@@ -650,8 +655,8 @@ function buildTitleMenu() {
   titleMenuPointerObserver = scene.onPointerObservable.add(pointer => {
     if (pointer.type !== BABYLON.PointerEventTypes.POINTERPICK || !pointer.pickInfo?.hit) return;
     const action = titleMenuPickActions.get(pointer.pickInfo.pickedMesh);
-    if (action === "new-game") startGame(false);
-    if (action === "continue" && continueButton.isEnabled()) startGame(true);
+    if (action === "new-game" && titleMenuNewGameButton?.isEnabled()) startGame(false);
+    if (action === "continue" && titleMenuContinueButton?.isEnabled()) startGame(true);
   }, BABYLON.PointerEventTypes.POINTERPICK);
 
   $("start-screen").classList.add("hidden");
@@ -1148,6 +1153,7 @@ async function main() {
     await prepareOfflineSupport();
     await loadAudioIndex();
     initBabylon();
+    buildTitleMenu();
     await loadAllVrm();
     const piper = await preparePiper();
     piper.speakerId = defaultSpeakerId("Narrator");
@@ -1158,15 +1164,20 @@ async function main() {
     }
     $("start-btn").disabled = false;
     $("continue-btn").disabled = false;
-    buildTitleMenu();
+    if (titleMenuNewGameButton) titleMenuNewGameButton.setEnabled(true);
+    if (titleMenuContinueButton) {
+      let hasSave = false;
+      try { hasSave = !!localStorage.getItem(SAVE_KEY); } catch {}
+      titleMenuContinueButton.setEnabled(hasSave);
+    }
     $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER NEURAL READY" +
       (offlineStoragePersistent ? "" : " · BROWSER MAY EVICT STORAGE");
   } catch (error) {
     console.error("IDOL PINGUIN initialization failed:", error);
     $("load-error").classList.remove("hidden");
+    $("load-error").textContent = "3D TITLE MENU READY · GAMEPLAY LOCKED: " + String(error.message || error).slice(0, 240);
     if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "STARTUP VALIDATION FAILED";
-    $("load-error").textContent = "The game is locked until offline storage, all five real VRM models, and local Piper neural speech pass startup validation. " + error.message +
-      " No primitive-character fallback is available.";
+    // Keep the real 3D title menu visible for preview; never bypass the VRM/Piper gameplay gate.
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
     $("voice-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 100);
