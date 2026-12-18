@@ -190,6 +190,7 @@ async function prepareOfflineSupport() {
   navigator.serviceWorker.addEventListener("message", onOfflineMessage);
   try {
     const registration = await navigator.serviceWorker.register("./offline-service-worker.js", { scope: "./" });
+    await registration.update();
     const installingWorker = registration.installing;
     let readyTimeout = null;
     let stateChangeHandler = null;
@@ -232,6 +233,32 @@ async function prepareOfflineSupport() {
         if (navigator.serviceWorker.controller) onControl();
       });
     }
+
+    const repairWorker = registration.active || navigator.serviceWorker.controller;
+    if (!repairWorker) throw new Error("No active offline service worker is available. Reload and retry.");
+    const requestId = "offline-repair-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    const repairResult = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        navigator.serviceWorker.removeEventListener("message", onRepairMessage);
+        reject(new Error("Offline cache repair timed out after 10 minutes. Keep internet enabled, check browser storage, and reload."));
+      }, 10 * 60 * 1000);
+      const onRepairMessage = event => {
+        const data = event.data || {};
+        if (data.requestId !== requestId) return;
+        if (data.type === "OFFLINE_CACHE_REPAIR_COMPLETE") {
+          clearTimeout(timeout);
+          navigator.serviceWorker.removeEventListener("message", onRepairMessage);
+          resolve();
+        } else if (data.type === "OFFLINE_CACHE_REPAIR_FAILED") {
+          clearTimeout(timeout);
+          navigator.serviceWorker.removeEventListener("message", onRepairMessage);
+          reject(new Error("Offline cache repair failed: " + String(data.message || "unknown error")));
+        }
+      };
+      navigator.serviceWorker.addEventListener("message", onRepairMessage);
+    });
+    repairWorker.postMessage({ type: "OFFLINE_CACHE_REPAIR", requestId });
+    await repairResult;
 
     const verifiedCache = await caches.open(manifest.cacheName);
     const missing = [];

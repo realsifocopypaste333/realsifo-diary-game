@@ -2,52 +2,116 @@
 const CACHE_NAME = "idol-pinguin-offline-v2";
 const MANIFEST_URL = new URL("./offline-assets.json", self.registration.scope).href;
 const PRECACHE_BATCH_SIZE = 3;
+let cacheRepairPromise = null;
 
 async function notifyClients(message) {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   for (const client of windows) client.postMessage(message);
 }
 
+async function ensureOfflineCache() {
+  if (cacheRepairPromise) return cacheRepairPromise;
+  cacheRepairPromise = (async () => {
+    const response = await fetch(MANIFEST_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("Offline manifest unavailable: " + response.status);
+    const manifest = await response.clone().json();
+    if (manifest.schema !== 1 || manifest.cacheName !== CACHE_NAME ||
+        !Array.isArray(manifest.assets) || manifest.assets.length < 160 ||
+        manifest.assetCount !== manifest.assets.length ||
+        !manifest.assetSizes || typeof manifest.assetSizes !== "object") {
+      throw new Error("Offline manifest is incomplete or incompatible.");
+    }
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(MANIFEST_URL, response.clone());
+    const urls = manifest.assets.map(path => {
+      if (typeof path !== "string" || !path.startsWith("./") || path.includes("..") || path.includes("://")) {
+        throw new Error("Unsafe non-local path in offline manifest: " + path);
+      }
+      const url = new URL(path, self.registration.scope);
+      if (url.origin !== self.location.origin) throw new Error("Offline asset is not same-origin: " + path);
+      if (!Number.isSafeInteger(manifest.assetSizes[path]) || manifest.assetSizes[path] <= 0) {
+        throw new Error("Offline manifest has no valid byte size for: " + path);
+      }
+      return url.href;
+    });
+    let completed = 0;
+    await notifyClients({ type: "OFFLINE_CACHE_PROGRESS", completed, total: urls.length });
+    for (let offset = 0; offset < urls.length; offset += PRECACHE_BATCH_SIZE) {
+      const batch = urls.slice(offset, offset + PRECACHE_BATCH_SIZE);
+      await Promise.all(batch.map(async url => {
+        if (await cache.match(url)) {
+          completed += 1;
+          return;
+        }
+        let lastError;
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            const assetResponse = await fetch(url, { cache: "reload" });
+            if (!assetResponse.ok || assetResponse.type === "opaque") {
+              throw new Error("HTTP " + assetResponse.status + " for " + url);
+            }
+            await cache.put(url, assetResponse);
+            completed += 1;
+            return;
+          } catch (error) {
+            lastError = error;
+            if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 400 * attempt));
+          }
+        }
+        throw new Error("Could not cache " + url + " after 3 attempts: " +
+          String(lastError && lastError.message || lastError));
+      }));
+      await notifyClients({
+        type: "OFFLINE_CACHE_PROGRESS",
+        completed,
+        total: urls.length,
+        lastAsset: batch[batch.length - 1]
+      });
+    }
+    const missing = [];
+    for (const url of urls) if (!(await cache.match(url))) missing.push(url);
+    if (missing.length) throw new Error("Offline cache verification failed for " + missing.length + " assets.");
+    await notifyClients({ type: "OFFLINE_CACHE_COMPLETE", completed: urls.length, total: urls.length });
+    return { total: urls.length };
+  })();
+  try {
+    return await cacheRepairPromise;
+  } finally {
+    cacheRepairPromise = null;
+  }
+}
+
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     try {
-      const response = await fetch(MANIFEST_URL, { cache: "no-store" });
-      if (!response.ok) throw new Error("Offline manifest unavailable: " + response.status);
-      const manifest = await response.json();
-      if (manifest.schema !== 1 || manifest.cacheName !== CACHE_NAME ||
-          !Array.isArray(manifest.assets) || manifest.assets.length < 160 ||
-          manifest.assetCount !== manifest.assets.length) {
-        throw new Error("Offline manifest is incomplete or incompatible.");
-      }
-      const cache = await caches.open(CACHE_NAME);
-      await cache.add(MANIFEST_URL);
-      const urls = manifest.assets.map(path => {
-        if (typeof path !== "string" || !path.startsWith("./") || path.includes("..") || path.includes("://")) {
-          throw new Error("Unsafe non-local path in offline manifest: " + path);
-        }
-        const url = new URL(path, self.registration.scope);
-        if (url.origin !== self.location.origin) throw new Error("Offline asset is not same-origin: " + path);
-        return url.href;
-      });
-      await notifyClients({ type: "OFFLINE_CACHE_PROGRESS", completed: 0, total: urls.length });
-      for (let offset = 0; offset < urls.length; offset += PRECACHE_BATCH_SIZE) {
-        const batch = urls.slice(offset, offset + PRECACHE_BATCH_SIZE);
-        await cache.addAll(batch);
-        await notifyClients({
-          type: "OFFLINE_CACHE_PROGRESS",
-          completed: Math.min(offset + batch.length, urls.length),
-          total: urls.length,
-          lastAsset: batch[batch.length - 1]
-        });
-      }
-      const missing = [];
-      for (const url of urls) if (!(await cache.match(url))) missing.push(url);
-      if (missing.length) throw new Error("Offline cache verification failed for " + missing.length + " assets.");
-      await notifyClients({ type: "OFFLINE_CACHE_COMPLETE", completed: urls.length, total: urls.length });
+      await ensureOfflineCache();
       await self.skipWaiting();
     } catch (error) {
       await notifyClients({ type: "OFFLINE_CACHE_FAILED", message: String(error && error.message || error) });
       throw error;
+    }
+  })());
+});
+
+self.addEventListener("message", event => {
+  const data = event.data || {};
+  if (data.type !== "OFFLINE_CACHE_REPAIR") return;
+  event.waitUntil((async () => {
+    try {
+      const result = await ensureOfflineCache();
+      if (event.source) event.source.postMessage({
+        type: "OFFLINE_CACHE_REPAIR_COMPLETE",
+        requestId: data.requestId,
+        total: result.total
+      });
+    } catch (error) {
+      const message = String(error && error.message || error);
+      if (event.source) event.source.postMessage({
+        type: "OFFLINE_CACHE_REPAIR_FAILED",
+        requestId: data.requestId,
+        message
+      });
+      await notifyClients({ type: "OFFLINE_CACHE_FAILED", message });
     }
   })());
 });

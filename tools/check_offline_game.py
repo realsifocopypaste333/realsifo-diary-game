@@ -49,15 +49,21 @@ require('src="./assets/vendor/game-runtime.js"' in html and 'type="module"' in h
         "browser must load its committed local ES module bundle")
 require('id="world"' in html, "Babylon canvas is missing")
 require('serviceWorker.register("./offline-service-worker.js"' in runtime and
+        'await registration.update();' in runtime and
+        'OFFLINE_CACHE_REPAIR' in runtime and
+        'OFFLINE_CACHE_REPAIR_COMPLETE' in runtime and
         'await prepareOfflineSupport();' in runtime,
-        "offline service worker must be verified before game assets load")
+        "offline service worker must update, explicitly repair its cache, and verify it before game assets load")
 require('PRECACHE_BATCH_SIZE = 3' in offline_worker and
-        'await cache.addAll(batch);' in offline_worker and
+        'await cache.put(url, assetResponse);' in offline_worker and
+        'OFFLINE_CACHE_REPAIR' in offline_worker and
+        'OFFLINE_CACHE_REPAIR_COMPLETE' in offline_worker and
         'OFFLINE_CACHE_PROGRESS' in offline_worker and
         'OFFLINE_CACHE_FAILED' in offline_worker and
+        'attempt <= 3' in offline_worker and
         'self.clients.claim()' in offline_worker and
         'request.headers.get("range")' in offline_worker,
-        "offline worker must batch/report cache progress, claim Firefox clients, and support media byte ranges")
+        "offline worker must repair missing assets with retries, report progress, claim Firefox clients, and support media byte ranges")
 require('manifest.assetBytes' in runtime and
         'manifest.piperOpfsBytes' in runtime and
         'manifest.requiredStorageBytes' in runtime and

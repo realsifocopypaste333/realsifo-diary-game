@@ -2,16 +2,16 @@ name: Demo Branch — Babylon, VRM and Piper Validation
 
 on:
   push:
-    branches: [demo-sifo-diary-game]
+    branches: [demo-sifo-diary-game, demo-test]
   pull_request:
-    branches: [demo-sifo-diary-game]
+    branches: [demo-sifo-diary-game, demo-test]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: demo-branch-source-runtime
+  group: demo-branch-source-runtime-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -63,13 +63,13 @@ jobs:
           git add package-lock.json game/offline-service-worker.js game/offline-assets.json game/assets/avatars game/assets/voices game/assets/piper-runtime game/assets/vendor/game-runtime.js game/assets/audio
           if ! git diff --cached --quiet; then
             git commit -m "build(demo): include Babylon VRM and local Piper assets"
-            git push origin HEAD:demo-sifo-diary-game
+            git push origin HEAD:${GITHUB_REF_NAME}
           else
             echo "All provisioned demo assets already match the pinned manifests."
           fi
       - name: Verify the exact committed demo branch HEAD after provisioning
         run: |
-          git fetch origin demo-sifo-diary-game
+          git fetch origin "${GITHUB_REF_NAME}"
           local_sha="$(git rev-parse HEAD)"
           remote_sha="$(git rev-parse FETCH_HEAD)"
           test "$local_sha" = "$remote_sha"
