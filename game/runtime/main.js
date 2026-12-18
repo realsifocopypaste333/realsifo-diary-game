@@ -99,6 +99,7 @@ let audioPlayer = null, lastObjectUrl = null;
 let piperSession = null, piperReadyPromise = null, piperSpeakerIds = [];
 let voiceCache = new Map(), currentAudioKey = "";
 let audioIndex = null;
+let voiceAutoTimer = null;
 
 async function prepareOfflineSupport() {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) {
@@ -535,6 +536,7 @@ function showEnding() {
   state.ended = true;
   state.started = false;
   clearTimeout(state.autoTimer);
+  stopVoice();
   const ending = ENDINGS[state.flags["sharing-plan"]] || ENDINGS["public-checklist"];
   currentLine = ["Narrator", ending];
   $("speaker-label").textContent = "CHAPTER ENDING";
@@ -564,8 +566,10 @@ function renderLine() {
   if (choice) renderChoices(choice);
   stopVoice();
   if (state.settings.voiceAuto) {
-    clearTimeout(state.autoTimer);
-    state.autoTimer = setTimeout(() => playCurrentVoice(), state.line === 0 ? 700 : 280);
+    voiceAutoTimer = setTimeout(() => {
+      voiceAutoTimer = null;
+      void playCurrentVoice();
+    }, state.line === 0 ? 700 : 280);
   }
   if (state.auto) scheduleAuto();
 }
@@ -705,6 +709,8 @@ function selectedSpeakerId(speaker) {
   return selected === "auto" ? defaultSpeakerId(speaker) : Number(selected);
 }
 function stopVoice() {
+  clearTimeout(voiceAutoTimer);
+  voiceAutoTimer = null;
   if (audioPlayer) {
     audioPlayer.pause();
     audioPlayer.currentTime = 0;

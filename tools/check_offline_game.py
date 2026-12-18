@@ -101,6 +101,11 @@ require('id="avatar-stage-status"' in html and
 require('.avatar-stage-status' in css and
         'backdrop-filter:none' in css,
         "the title overlay must not obscure the real 3D avatar preview")
+require('let voiceAutoTimer = null;' in runtime and
+        'clearTimeout(voiceAutoTimer);' in runtime and
+        'voiceAutoTimer = setTimeout(() =>' in runtime and
+        'state.autoTimer = setTimeout(advance, delay);' in runtime,
+        "Piper auto-play and dialogue auto-advance must use independent timers")
 require('TtsSession.create' in runtime and 'session.predict(text)' in runtime,
         "direct browser Piper neural inference is not wired")
 startup = runtime[runtime.index("async function main()"):]
