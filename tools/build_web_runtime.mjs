@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, readdir, copyFile, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, copyFile, readFile, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -92,10 +92,26 @@ console.log("PASS: copied local Piper phonemizer WASM/data.");
 const gameRoot = path.join(root, "game");
 const offlineManifestPath = path.join(gameRoot, "offline-assets.json");
 const offlineFiles = (await walk(gameRoot)).filter(file => file !== offlineManifestPath).sort();
+const offlineStats = await Promise.all(offlineFiles.map(file => stat(file)));
 const offlineAssets = offlineFiles.map(file => "./" + path.relative(gameRoot, file).split(path.sep).join("/"));
+const assetBytes = offlineStats.reduce((total, item) => total + item.size, 0);
+const piperOpfsBytes = offlineFiles.reduce((total, file, index) => {
+  const name = path.basename(file);
+  return total + (name === "en_US-libritts_r-medium.onnx" ||
+    name === "en_US-libritts_r-medium.onnx.json" ? offlineStats[index].size : 0);
+}, 0);
+const requiredStorageBytes = assetBytes + piperOpfsBytes + (32 * 1024 * 1024);
+const assetSizes = Object.fromEntries(offlineAssets.map((asset, index) => [asset, offlineStats[index].size]));
 await writeFile(offlineManifestPath, JSON.stringify({
-  schema: 1, cacheName: "idol-pinguin-offline-v1",
-  assetCount: offlineAssets.length, assets: offlineAssets
+  schema: 1, cacheName: "idol-pinguin-offline-v2",
+  assetCount: offlineAssets.length, assetBytes, piperOpfsBytes,
+  requiredStorageBytes, assetSizes, assets: offlineAssets
 }, null, 2) + "\n");
-if (offlineAssets.length < 160) throw new Error("Offline manifest incomplete: only " + offlineAssets.length + " files.");
-console.log("PASS: generated offline precache manifest with " + offlineAssets.length + " local files.");
+if (offlineAssets.length < 160 || assetBytes <= 100_000_000 ||
+    piperOpfsBytes <= 70_000_000 || requiredStorageBytes <= assetBytes + piperOpfsBytes) {
+  throw new Error("Offline manifest incomplete or storage estimate invalid.");
+}
+console.log("PASS: generated offline precache manifest with " + offlineAssets.length +
+  " local files (" + (assetBytes / 1048576).toFixed(1) + " MiB cache; " +
+  (piperOpfsBytes / 1048576).toFixed(1) + " MiB OPFS; " +
+  (requiredStorageBytes / 1048576).toFixed(1) + " MiB estimated total).");

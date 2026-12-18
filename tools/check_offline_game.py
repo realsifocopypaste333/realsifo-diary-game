@@ -46,14 +46,33 @@ require('id="world"' in html, "Babylon canvas is missing")
 require('serviceWorker.register("./offline-service-worker.js"' in runtime and
         'await prepareOfflineSupport();' in runtime,
         "offline service worker must be verified before game assets load")
-require('await cache.addAll(urls);' in offline_worker and
+require('PRECACHE_BATCH_SIZE = 3' in offline_worker and
+        'await cache.addAll(batch);' in offline_worker and
+        'OFFLINE_CACHE_PROGRESS' in offline_worker and
+        'OFFLINE_CACHE_FAILED' in offline_worker and
         'self.clients.claim()' in offline_worker and
         'request.headers.get("range")' in offline_worker,
-        "offline worker must precache assets, claim Firefox clients and support media byte ranges")
+        "offline worker must batch/report cache progress, claim Firefox clients, and support media byte ranges")
+require('manifest.assetBytes' in runtime and
+        'manifest.piperOpfsBytes' in runtime and
+        'manifest.requiredStorageBytes' in runtime and
+        'navigator.storage.estimate()' in runtime,
+        "offline startup must preflight Cache API and Piper OPFS storage capacity")
+require('10 * 60 * 1000' in runtime and
+        'Offline asset installation timed out' in runtime and
+        'installingWorker.state === "redundant"' in runtime,
+        "failed or stalled Firefox service worker installation must exit with a clear timeout/error")
 require(offline_manifest.get("schema") == 1 and
-        offline_manifest.get("cacheName") == "idol-pinguin-offline-v1" and
-        len(offline_manifest.get("assets", [])) >= 160,
-        "complete offline precache manifest missing or incomplete")
+        offline_manifest.get("cacheName") == "idol-pinguin-offline-v2" and
+        len(offline_manifest.get("assets", [])) >= 160 and
+        offline_manifest.get("assetCount") == len(offline_manifest.get("assets", [])) and
+        offline_manifest.get("assetBytes", 0) > 100_000_000 and
+        offline_manifest.get("piperOpfsBytes", 0) > 70_000_000 and
+        offline_manifest.get("requiredStorageBytes", 0) >=
+        offline_manifest.get("assetBytes", 0) + offline_manifest.get("piperOpfsBytes", 0) and
+        isinstance(offline_manifest.get("assetSizes"), dict) and
+        set(offline_manifest["assetSizes"]) == set(offline_manifest["assets"]),
+        "complete offline manifest and Cache/OPFS storage metadata is missing or incomplete")
 for relative in offline_manifest["assets"]:
     require(relative.startswith("./") and "://" not in relative and (GAME / relative[2:]).is_file(),
             "offline manifest contains a missing or non-local asset: " + relative)

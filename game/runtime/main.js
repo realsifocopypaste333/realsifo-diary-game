@@ -105,40 +105,131 @@ async function prepareOfflineSupport() {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) {
     throw new Error("Firefox offline mode requires Service Worker support on localhost or HTTPS.");
   }
-  $("voice-status").textContent = "OFFLINE · INSTALLING LOCAL ASSET CACHE";
-  await navigator.serviceWorker.register("./offline-service-worker.js", { scope: "./" });
-  await navigator.serviceWorker.ready;
-  if (!navigator.serviceWorker.controller) {
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        navigator.serviceWorker.removeEventListener("controllerchange", onControl);
-        reject(new Error("Offline service worker did not take control of this page. Reload and retry."));
-      }, 15000);
-      const onControl = () => {
-        clearTimeout(timeout);
-        navigator.serviceWorker.removeEventListener("controllerchange", onControl);
-        resolve();
-      };
-      navigator.serviceWorker.addEventListener("controllerchange", onControl, { once: true });
-      if (navigator.serviceWorker.controller) onControl();
-    });
-  }
+  $("voice-status").textContent = "OFFLINE · CHECKING LOCAL STORAGE";
   const response = await fetch("./offline-assets.json", { cache: "no-store" });
-  if (!response.ok) throw new Error("Offline manifest missing. Run npm run build first.");
+  if (!response.ok) throw new Error("Offline manifest missing. Run npm install, provision assets, and npm run build first.");
   const manifest = await response.json();
-  if (manifest.schema !== 1 || manifest.cacheName !== "idol-pinguin-offline-v1" ||
-      !Array.isArray(manifest.assets) || manifest.assets.length < 160) {
-    throw new Error("Offline manifest failed its completeness check.");
+  if (manifest.schema !== 1 || manifest.cacheName !== "idol-pinguin-offline-v2" ||
+      !Array.isArray(manifest.assets) || manifest.assets.length < 160 ||
+      manifest.assetCount !== manifest.assets.length ||
+      !Number.isFinite(manifest.assetBytes) || !Number.isFinite(manifest.piperOpfsBytes) ||
+      !Number.isFinite(manifest.requiredStorageBytes) ||
+      manifest.requiredStorageBytes < manifest.assetBytes + manifest.piperOpfsBytes ||
+      !manifest.assetSizes || typeof manifest.assetSizes !== "object") {
+    throw new Error("Offline manifest failed file-count or storage-size validation. Run npm run build again.");
   }
+
   const cache = await caches.open(manifest.cacheName);
-  const missing = [];
+  const cacheMissing = [];
   for (const asset of ["./offline-assets.json", ...manifest.assets]) {
-    if (!(await cache.match(new URL(asset, document.baseURI).href))) missing.push(asset);
+    if (!(await cache.match(new URL(asset, document.baseURI).href))) cacheMissing.push(asset);
   }
-  if (missing.length) throw new Error("Offline cache incomplete (" + missing.length +
-    " missing files). Keep the connection enabled and reload to finish installation.");
-  $("voice-status").textContent = "OFFLINE READY · " + manifest.assets.length + " LOCAL FILES CACHED";
-  if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "OFFLINE READY · LOADING 5 REAL VRM CHARACTERS";
+  let missingCacheBytes = cacheMissing.reduce((total, asset) =>
+    total + (manifest.assetSizes[asset] || 0), 0);
+
+  let missingPiperBytes = manifest.piperOpfsBytes;
+  if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+    try {
+      const root = await navigator.storage.getDirectory();
+      const folder = await root.getDirectoryHandle("piper");
+      const model = await folder.getFileHandle("en_US-libritts_r-medium.onnx");
+      const config = await folder.getFileHandle("en_US-libritts_r-medium.onnx.json");
+      const [modelFile, configFile] = await Promise.all([model.getFile(), config.getFile()]);
+      missingPiperBytes = 0;
+      if (modelFile.size === 0) missingPiperBytes += manifest.piperOpfsBytes * 0.999;
+      if (configFile.size === 0) missingPiperBytes += manifest.piperOpfsBytes * 0.001;
+    } catch {
+      missingPiperBytes = manifest.piperOpfsBytes;
+    }
+  }
+
+  if ((cacheMissing.length || missingPiperBytes) &&
+      navigator.storage && typeof navigator.storage.estimate === "function") {
+    const estimate = await navigator.storage.estimate();
+    if (Number.isFinite(estimate.quota)) {
+      const available = Math.max(0, estimate.quota - (estimate.usage || 0));
+      const requiredAdditional = missingCacheBytes + missingPiperBytes + (32 * 1024 * 1024);
+      if (available < requiredAdditional) {
+        throw new Error("Firefox site storage may be too small for offline mode: about " +
+          (available / 1048576).toFixed(1) + " MiB available, " +
+          (requiredAdditional / 1048576).toFixed(1) + " MiB needed including safety margin. " +
+          "Free browser site storage and reload.");
+      }
+    }
+  }
+
+  $("voice-status").textContent = "OFFLINE · INSTALLING " + manifest.assets.length + " LOCAL FILES";
+  const onOfflineMessage = event => {
+    const data = event.data || {};
+    if (data.type === "OFFLINE_CACHE_PROGRESS") {
+      const completed = Number(data.completed) || 0;
+      const total = Number(data.total) || manifest.assets.length;
+      const percent = total ? Math.round(completed / total * 100) : 0;
+      $("voice-status").textContent = "OFFLINE CACHE · " + completed + "/" + total + " (" + percent + "%)";
+    } else if (data.type === "OFFLINE_CACHE_FAILED") {
+      $("voice-status").textContent = "OFFLINE CACHE FAILED · " + String(data.message || "Unknown error").slice(0, 100);
+    } else if (data.type === "OFFLINE_CACHE_COMPLETE") {
+      $("voice-status").textContent = "OFFLINE CACHE COMPLETE · VERIFYING";
+    }
+  };
+  navigator.serviceWorker.addEventListener("message", onOfflineMessage);
+  try {
+    const registration = await navigator.serviceWorker.register("./offline-service-worker.js", { scope: "./" });
+    const installingWorker = registration.installing;
+    let readyTimeout = null;
+    let stateChangeHandler = null;
+    const failedInstall = installingWorker ? new Promise((resolve, reject) => {
+      stateChangeHandler = () => {
+        if (installingWorker.state === "redundant") {
+          reject(new Error("Firefox could not install the offline cache. Check network access and available site storage, then reload."));
+        }
+      };
+      installingWorker.addEventListener("statechange", stateChangeHandler);
+      stateChangeHandler();
+    }) : new Promise(() => {});
+    try {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        failedInstall,
+        new Promise((resolve, reject) => {
+          readyTimeout = setTimeout(() => reject(new Error(
+            "Offline asset installation timed out after 10 minutes. Check available site storage and reload."
+          )), 10 * 60 * 1000);
+        })
+      ]);
+    } finally {
+      clearTimeout(readyTimeout);
+      if (installingWorker && stateChangeHandler) installingWorker.removeEventListener("statechange", stateChangeHandler);
+    }
+
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          navigator.serviceWorker.removeEventListener("controllerchange", onControl);
+          reject(new Error("Offline service worker did not take control of this page. Reload and retry."));
+        }, 15000);
+        const onControl = () => {
+          clearTimeout(timeout);
+          navigator.serviceWorker.removeEventListener("controllerchange", onControl);
+          resolve();
+        };
+        navigator.serviceWorker.addEventListener("controllerchange", onControl, { once: true });
+        if (navigator.serviceWorker.controller) onControl();
+      });
+    }
+
+    const verifiedCache = await caches.open(manifest.cacheName);
+    const missing = [];
+    for (const asset of ["./offline-assets.json", ...manifest.assets]) {
+      if (!(await verifiedCache.match(new URL(asset, document.baseURI).href))) missing.push(asset);
+    }
+    if (missing.length) throw new Error("Offline cache incomplete (" + missing.length +
+      " files missing). Keep internet enabled and reload to finish installation.");
+    $("voice-status").textContent = "OFFLINE READY · " + manifest.assets.length + " LOCAL FILES CACHED";
+    if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "OFFLINE READY · LOADING 5 REAL VRM CHARACTERS";
+  } finally {
+    navigator.serviceWorker.removeEventListener("message", onOfflineMessage);
+  }
 }
 
 function localAssetUrl(relativePath) {
