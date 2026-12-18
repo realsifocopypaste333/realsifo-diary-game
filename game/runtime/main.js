@@ -689,8 +689,8 @@ function initBabylon() {
   scene.clearColor = new BABYLON.Color4(0.76, 0.85, 0.82, 1);
   scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.008;
-  camera = new BABYLON.ArcRotateCamera("story-camera", -Math.PI / 2, 1.18, 5.8,
-    new BABYLON.Vector3(0, 0.92, 0), scene);
+  camera = new BABYLON.ArcRotateCamera("story-camera", -Math.PI / 2, 1.18, 13.4,
+    new BABYLON.Vector3(1.15, 1.35, 0), scene);
   camera.fov = 0.74;
   camera.lowerRadiusLimit = 9.5;
   camera.upperRadiusLimit = 15.5;
