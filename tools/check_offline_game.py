@@ -91,6 +91,9 @@ require('function localAssetUrl(relativePath)' in runtime and
         'new URL(relativePath, document.baseURI).href' in runtime and
         'await verifyLocalPiperRuntimeAssets();' in runtime,
         "Piper and ONNX runtime assets must resolve absolutely from the served game page")
+require('mjs: localAssetUrl("./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.mjs")' in runtime and
+        'wasm: localAssetUrl("./assets/piper-runtime/onnx/ort-wasm-simd-threaded.jsep.wasm")' in runtime,
+        "ONNX Runtime JSEP module and WASM must use explicit absolute local URLs, not a bundle-relative prefix")
 require('mimetypes.add_type("text/javascript", ".mjs")' in server_script,
         "local server must serve dynamically imported ONNX .mjs modules with a JavaScript MIME type")
 required_onnx_assets = (
