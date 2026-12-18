@@ -79,7 +79,7 @@ require('10 * 60 * 1000' in runtime and
         'registration.waiting' in runtime,
         "Firefox must wait for the updated service worker to activate, not only for an older ready worker")
 require(offline_manifest.get("schema") == 1 and
-        offline_manifest.get("cacheName") == "idol-pinguin-offline-v2" and
+        offline_manifest.get("cacheName") == "idol-pinguin-offline-v3" and
         len(offline_manifest.get("assets", [])) >= 160 and
         offline_manifest.get("assetCount") == len(offline_manifest.get("assets", [])) and
         offline_manifest.get("assetBytes", 0) > 100_000_000 and

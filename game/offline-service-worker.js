@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME = "idol-pinguin-offline-v2";
+const CACHE_NAME = "idol-pinguin-offline-v3";
 const MANIFEST_URL = new URL("./offline-assets.json", self.registration.scope).href;
 const PRECACHE_BATCH_SIZE = 3;
 let cacheRepairPromise = null;

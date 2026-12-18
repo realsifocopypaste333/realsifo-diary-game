@@ -103,7 +103,7 @@ const piperOpfsBytes = offlineFiles.reduce((total, file, index) => {
 const requiredStorageBytes = assetBytes + piperOpfsBytes + (32 * 1024 * 1024);
 const assetSizes = Object.fromEntries(offlineAssets.map((asset, index) => [asset, offlineStats[index].size]));
 await writeFile(offlineManifestPath, JSON.stringify({
-  schema: 1, cacheName: "idol-pinguin-offline-v2",
+  schema: 1, cacheName: "idol-pinguin-offline-v3",
   assetCount: offlineAssets.length, assetBytes, piperOpfsBytes,
   requiredStorageBytes, assetSizes, assets: offlineAssets
 }, null, 2) + "\n");

@@ -114,7 +114,7 @@ async function prepareOfflineSupport() {
   const response = await fetch("./offline-assets.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Offline manifest missing. Run npm install, provision assets, and npm run build first.");
   const manifest = await response.json();
-  if (manifest.schema !== 1 || manifest.cacheName !== "idol-pinguin-offline-v2" ||
+  if (manifest.schema !== 1 || manifest.cacheName !== "idol-pinguin-offline-v3" ||
       !Array.isArray(manifest.assets) || manifest.assets.length < 160 ||
       manifest.assetCount !== manifest.assets.length ||
       !Number.isFinite(manifest.assetBytes) || !Number.isFinite(manifest.piperOpfsBytes) ||

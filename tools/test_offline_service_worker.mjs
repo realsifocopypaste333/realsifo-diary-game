@@ -5,7 +5,7 @@ const source = await readFile(new URL("../game/offline-service-worker.js", impor
 const scope = "https://example.test/game/";
 const manifestUrl = new URL("./offline-assets.json", scope).href;
 const assets = Array.from({ length: 160 }, (_, i) => "./assets/test-" + i + ".bin");
-const manifest = { schema: 1, cacheName: "idol-pinguin-offline-v2", assetCount: assets.length, assets,
+const manifest = { schema: 1, cacheName: "idol-pinguin-offline-v3", assetCount: assets.length, assets,
   assetSizes: Object.fromEntries(assets.map(path => [path, 12])) };
 const store = new Map();
 const key = value => typeof value === "string" ? value : value.url;
@@ -24,7 +24,7 @@ async function fakeFetch(input) {
   if (assets.some(path => new URL(path, scope).href === url)) { assetFetches += 1; return new Response("repaired", { status: 200 }); }
   throw new Error("Unexpected network request: " + url);
 }
-const context = { self: fakeSelf, caches: { async open() { return cache; }, async keys() { return ["idol-pinguin-offline-v2"]; } },
+const context = { self: fakeSelf, caches: { async open() { return cache; }, async keys() { return ["idol-pinguin-offline-v3"]; } },
   fetch: fakeFetch, URL, Request, Response, Headers, Promise, setTimeout, clearTimeout, console };
 vm.runInNewContext(source, context, { filename: "offline-service-worker.js" });
 const install = { waitUntil(promise) { this.promise = promise; } };
