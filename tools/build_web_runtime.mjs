@@ -87,3 +87,15 @@ await build({
 
 console.log("PASS: bundled local Babylon.js + VRM loader + browser Piper ONNX runtime.");
 console.log("PASS: copied local Piper phonemizer WASM/data.");
+
+// Generate a same-origin precache list after all provisioned runtime assets exist.
+const gameRoot = path.join(root, "game");
+const offlineManifestPath = path.join(gameRoot, "offline-assets.json");
+const offlineFiles = (await walk(gameRoot)).filter(file => file !== offlineManifestPath).sort();
+const offlineAssets = offlineFiles.map(file => "./" + path.relative(gameRoot, file).split(path.sep).join("/"));
+await writeFile(offlineManifestPath, JSON.stringify({
+  schema: 1, cacheName: "idol-pinguin-offline-v1",
+  assetCount: offlineAssets.length, assets: offlineAssets
+}, null, 2) + "\n");
+if (offlineAssets.length < 160) throw new Error("Offline manifest incomplete: only " + offlineAssets.length + " files.");
+console.log("PASS: generated offline precache manifest with " + offlineAssets.length + " local files.");
