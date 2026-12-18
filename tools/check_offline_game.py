@@ -21,12 +21,14 @@ OFFLINE_MANIFEST = GAME / "offline-assets.json"
 SERVER_SCRIPT = ROOT / "tools" / "serve_demo.py"
 MESH_GUARD = GAME / "runtime" / "vrm-mesh-guard.js"
 MESH_GUARD_TEST = ROOT / "tools" / "test_vrm_mesh_guard.mjs"
+STORY_STATE = GAME / "runtime" / "story-state.js"
+STORY_STATE_TEST = ROOT / "tools" / "test_story_state.mjs"
 
 def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST, OFFLINE_WORKER, OFFLINE_MANIFEST):
+for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST, OFFLINE_WORKER, OFFLINE_MANIFEST, STORY_STATE, STORY_STATE_TEST):
     require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
@@ -37,6 +39,8 @@ build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
 server_script = SERVER_SCRIPT.read_text(encoding="utf-8")
 mesh_guard = MESH_GUARD.read_text(encoding="utf-8")
 mesh_guard_test = MESH_GUARD_TEST.read_text(encoding="utf-8")
+story_state = STORY_STATE.read_text(encoding="utf-8")
+story_state_test = STORY_STATE_TEST.read_text(encoding="utf-8")
 offline_worker = OFFLINE_WORKER.read_text(encoding="utf-8")
 offline_manifest = json.loads(OFFLINE_MANIFEST.read_text(encoding="utf-8"))
 
@@ -82,6 +86,21 @@ require("./offline-service-worker.js" in offline_manifest["assets"] and
         "offline manifest must include service worker, app shell and browser bundle")
 require('OFFLINE READY' in runtime and 'offline-assets.json' in runtime,
         "game must verify complete offline cache before enabling play")
+require("connect-src 'self'" in html and "connect-src 'self'" in server_script and
+        "Content-Security-Policy" in server_script,
+        "browser runtime must be restricted to same-origin network access")
+require('await verifyOpfsFile(name, expectedSize);' in runtime and
+        'blob.size !== expectedSize' in runtime,
+        "Piper model and config must be read back and size-verified in OPFS before TTS initialization")
+require('normalizeSavedProgress' in runtime and 'resolveDisplayLine' in runtime and
+        'pendingReply: state.pendingReply' in runtime and 'currentLine = ["Shila", option.reply]' in runtime,
+        "choice speaker attribution and pending reply must survive local save/reload")
+require('voiceSynthesisQueue' in runtime and 'requestId !== voiceRequestId' in runtime,
+        "Piper synthesis must serialize speaker selection and discard stale line audio")
+require('export function normalizeSavedProgress' in story_state and
+        'return ["Shila", progress.pendingReply]' in story_state and
+        'resolveDisplayLine' in story_state_test,
+        "story-state save/resume regression tests are missing")
 
 require('babylon-vrm-loader' in runtime and 'SceneLoader.AppendAsync' in runtime,
         "real VRM loader is not called")
@@ -218,7 +237,8 @@ for relative in audio_index["files"]:
 
 require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.txt").exists(),
         "Three.js vendor files must be deleted")
-print("PASS: complete offline cache manifest and Firefox Service Worker startup gate.")
+print("PASS: complete offline cache manifest, local-only CSP and Firefox Service Worker startup gate.")
+print("PASS: Piper OPFS read-back validation, serialized speaker-safe inference, and story save/resume regression coverage.")
 print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
 print("PASS: five real CC0 VRM models are installed, geometry-checked, SHA-256 locked and staged for visibility.")

@@ -3,6 +3,7 @@ import "@babylonjs/loaders";
 import "babylon-vrm-loader";
 import { TtsSession } from "@realtimex/piper-tts-web";
 import { isRenderableVrmMesh, measureRenderableVrmBounds } from "./vrm-mesh-guard.js";
+import { normalizeSavedProgress, resolveDisplayLine } from "./story-state.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "idol-pinguin-demo-babylon-vrm-v2";
@@ -100,6 +101,10 @@ let piperSession = null, piperReadyPromise = null, piperSpeakerIds = [];
 let voiceCache = new Map(), currentAudioKey = "";
 let audioIndex = null;
 let voiceAutoTimer = null;
+let offlineManifest = null;
+let offlineStoragePersistent = false;
+let voiceRequestId = 0;
+let voiceSynthesisQueue = Promise.resolve();
 
 async function prepareOfflineSupport() {
   if (!("serviceWorker" in navigator) || !window.isSecureContext) {
@@ -117,6 +122,11 @@ async function prepareOfflineSupport() {
       manifest.requiredStorageBytes < manifest.assetBytes + manifest.piperOpfsBytes ||
       !manifest.assetSizes || typeof manifest.assetSizes !== "object") {
     throw new Error("Offline manifest failed file-count or storage-size validation. Run npm run build again.");
+  }
+
+  offlineManifest = manifest;
+  if (navigator.storage && typeof navigator.storage.persist === "function") {
+    try { offlineStoragePersistent = await navigator.storage.persist(); } catch {}
   }
 
   const cache = await caches.open(manifest.cacheName);
@@ -225,7 +235,8 @@ async function prepareOfflineSupport() {
     }
     if (missing.length) throw new Error("Offline cache incomplete (" + missing.length +
       " files missing). Keep internet enabled and reload to finish installation.");
-    $("voice-status").textContent = "OFFLINE READY · " + manifest.assets.length + " LOCAL FILES CACHED";
+    $("voice-status").textContent = "OFFLINE READY · " + manifest.assets.length + " LOCAL FILES CACHED" +
+    (offlineStoragePersistent ? " · PERSISTENT STORAGE" : " · BROWSER MAY EVICT STORAGE");
     if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "OFFLINE READY · LOADING 5 REAL VRM CHARACTERS";
   } finally {
     navigator.serviceWorker.removeEventListener("message", onOfflineMessage);
@@ -571,6 +582,8 @@ async function loadAllVrm() {
 function currentSpeaker() { return currentLine && currentLine[0] ? currentLine[0] : "Narrator"; }
 function currentText() { return currentLine && currentLine[1] ? currentLine[1] : ""; }
 function addBacklog(speaker, text) {
+  const last = state.backlog[state.backlog.length - 1];
+  if (last && last.speaker === speaker && last.text === text) return;
   state.backlog.push({ speaker, text });
   if (state.backlog.length > 100) state.backlog.shift();
 }
@@ -613,7 +626,9 @@ function renderChoices(choice) {
       state.choicePending = false;
       list.classList.add("hidden");
       addBacklog("CHOICE", option.label);
-      currentLine = [currentSpeaker(), option.reply];
+      addBacklog("Shila", option.reply);
+      currentLine = ["Shila", option.reply];
+      $("speaker-label").textContent = "SHILA";
       $("dialogue-text").textContent = option.reply;
       $("dialogue-hint").textContent = "PRESS NEXT TO CONTINUE";
       playCurrentVoice();
@@ -643,7 +658,7 @@ function showEnding() {
 }
 function renderLine() {
   if (state.line >= LINES.length) return showEnding();
-  currentLine = LINES[state.line];
+  currentLine = resolveDisplayLine(LINES, state);
   setSceneForLine(state.line);
   $("speaker-label").textContent = currentLine[0].toUpperCase();
   $("line-count").textContent = "LINE " + String(state.line + 1).padStart(2, "0") + " / " + LINES.length;
@@ -669,9 +684,13 @@ function startGame(continueSaved) {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
       if (saved && Number.isInteger(saved.line)) {
-        state.line = Math.min(Math.max(saved.line, 0), LINES.length);
-        state.flags = saved.flags || {};
-        state.backlog = Array.isArray(saved.backlog) ? saved.backlog : [];
+        const progress = normalizeSavedProgress(saved, LINES.length);
+        if (progress) {
+          state.line = progress.line;
+          state.flags = progress.flags;
+          state.backlog = progress.backlog;
+          state.pendingReply = progress.pendingReply;
+        }
       }
     } catch {}
   } else {
@@ -679,6 +698,7 @@ function startGame(continueSaved) {
     state.flags = {};
     state.backlog = [];
     state.pendingReply = "";
+    state.choicePending = false;
     state.ended = false;
   }
   state.started = true;
@@ -698,7 +718,7 @@ function advance() {
 }
 function saveProgress() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ line: state.line, flags: state.flags, backlog: state.backlog, version: 2 }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ line: state.line, flags: state.flags, backlog: state.backlog, pendingReply: state.pendingReply, version: 3 }));
     $("save-indicator").textContent = "SAVED LOCALLY";
   } catch { $("save-indicator").textContent = "SAVE UNAVAILABLE"; }
 }
@@ -728,6 +748,20 @@ function toggleSkip() {
 }
 function openModal(id) { $(id).classList.remove("hidden"); }
 function closeModal(id) { $(id).classList.add("hidden"); }
+async function verifyOpfsFile(name, expectedSize) {
+  if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+    throw new Error("Firefox OPFS is unavailable; local Piper cannot be guaranteed offline.");
+  }
+  const root = await navigator.storage.getDirectory();
+  const folder = await root.getDirectoryHandle("piper");
+  const file = await folder.getFileHandle(name);
+  const stored = await file.getFile();
+  if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 || stored.size !== expectedSize) {
+    throw new Error("Piper OPFS verification failed for " + name + ": expected " +
+      expectedSize + " bytes, found " + stored.size + ".");
+  }
+  return stored;
+}
 async function opfsWrite(name, blob) {
   if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
     throw new Error("This browser does not support the Origin Private File System needed for local Piper model caching.");
@@ -752,7 +786,15 @@ async function preparePiper() {
     for (const [name, localPath] of files) {
       const response = await fetch(localPath, { cache: "no-store" });
       if (!response.ok) throw new Error("Missing local Piper model file: " + localPath);
-      await opfsWrite(name, await response.blob());
+      const blob = await response.blob();
+      const manifestPath = "./assets/voices/en/" + name;
+      const expectedSize = offlineManifest && offlineManifest.assetSizes[manifestPath];
+      if (!Number.isSafeInteger(expectedSize) || blob.size !== expectedSize) {
+        throw new Error("Local Piper asset size mismatch for " + name + ": expected " +
+          expectedSize + " bytes, received " + blob.size + ".");
+      }
+      await opfsWrite(name, blob);
+      await verifyOpfsFile(name, expectedSize);
     }
     const configResponse = await fetch(VOICE_PATH + ".onnx.json", { cache: "no-store" });
     if (!configResponse.ok) throw new Error("Local Piper voice configuration is missing.");
@@ -800,6 +842,7 @@ function selectedSpeakerId(speaker) {
   return selected === "auto" ? defaultSpeakerId(speaker) : Number(selected);
 }
 function stopVoice() {
+  voiceRequestId += 1;
   clearTimeout(voiceAutoTimer);
   voiceAutoTimer = null;
   if (audioPlayer) {
@@ -814,29 +857,41 @@ function stopVoice() {
 }
 async function playCurrentVoice() {
   if (!currentText()) return;
+  const requestId = ++voiceRequestId;
   const speaker = currentSpeaker();
   const text = currentText();
   const speakerId = selectedSpeakerId(speaker);
   const key = speakerId + ":" + text;
   $("voice-status").textContent = "PIPER · GENERATING NEURAL SPEECH";
+  if (audioPlayer) audioPlayer.pause();
   try {
     const session = await preparePiper();
-    session.speakerId = speakerId;
+    if (requestId !== voiceRequestId) return;
     let blob = voiceCache.get(key);
     if (!blob) {
-      blob = await session.predict(text);
+      const synthesis = voiceSynthesisQueue.then(async () => {
+        if (requestId !== voiceRequestId) return null;
+        session.speakerId = speakerId;
+        return session.predict(text);
+      });
+      voiceSynthesisQueue = synthesis.then(() => undefined, () => undefined);
+      blob = await synthesis;
+      if (!blob || requestId !== voiceRequestId) return;
       voiceCache.set(key, blob);
     }
+    if (requestId !== voiceRequestId) return;
     if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
     lastObjectUrl = URL.createObjectURL(blob);
     currentAudioKey = key;
-    if (audioPlayer) audioPlayer.pause();
     audioPlayer = new Audio(lastObjectUrl);
     audioPlayer.preload = "auto";
-    audioPlayer.onended = () => { $("voice-status").textContent = "PIPER NEURAL TTS · READY"; };
+    audioPlayer.onended = () => {
+      if (requestId === voiceRequestId) $("voice-status").textContent = "PIPER NEURAL TTS · READY";
+    };
     await audioPlayer.play();
-    $("voice-status").textContent = "PIPER PLAYING · " + speaker.toUpperCase();
+    if (requestId === voiceRequestId) $("voice-status").textContent = "PIPER PLAYING · " + speaker.toUpperCase();
   } catch (error) {
+    if (requestId !== voiceRequestId) return;
     console.error("Piper browser TTS:", error);
     $("voice-status").textContent = "PIPER ERROR · " + error.message;
     toast("Piper could not generate speech. Check the local model and WASM files.");
@@ -855,6 +910,7 @@ function playSfx(kind) {
   audio.play().catch(() => {});
 }
 function pauseVoice() {
+  voiceRequestId += 1;
   if (audioPlayer) {
     audioPlayer.pause();
     $("voice-status").textContent = "PIPER SPEECH PAUSED";
@@ -915,7 +971,8 @@ function setupEvents() {
     }
     if (event.key === "ArrowRight" && !state.choicePending) advance();
   });
-  $("continue-btn").hidden = !localStorage.getItem(SAVE_KEY);
+  try { $("continue-btn").hidden = !localStorage.getItem(SAVE_KEY); }
+  catch { $("continue-btn").hidden = true; }
 }
 async function main() {
   loadSettings();

@@ -49,9 +49,13 @@ jobs:
           node --check game/runtime/main.js
           node --check game/runtime/vrm-mesh-guard.js
           node --check tools/test_vrm_mesh_guard.mjs
+          node --check game/runtime/story-state.js
+          node --check tools/test_story_state.mjs
           node --check tools/build_web_runtime.mjs
       - name: Regression-test Babylon VRM bounds and empty GLB root sentinels
         run: node tools/test_vrm_mesh_guard.mjs
+      - name: Regression-test saved story choices and resume state
+        run: node tools/test_story_state.mjs
       - name: Save provisioned runtime and assets directly in demo source branch
         run: |
           git config user.name "github-actions[bot]"

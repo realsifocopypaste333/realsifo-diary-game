@@ -18,6 +18,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cache-Control", "no-store")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; "
+            "worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; "
+            "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        )
         super().end_headers()
 
 if __name__ == "__main__":
