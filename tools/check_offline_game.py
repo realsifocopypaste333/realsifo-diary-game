@@ -3,6 +3,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,11 +87,19 @@ require("./offline-service-worker.js" in offline_manifest["assets"] and
         "offline manifest must include service worker, app shell and browser bundle")
 require('OFFLINE READY' in runtime and 'offline-assets.json' in runtime,
         "game must verify complete offline cache before enabling play")
+html_ids = re.findall(r'\\bid="([^"]+)"', html)
+runtime_ids = set(re.findall(r'\\$\\(["\\']([^"\\']+)["\\']\\)', runtime))
+missing_dom_ids = sorted(runtime_ids - set(html_ids))
+require(len(html_ids) == len(set(html_ids)), "HTML contains duplicate element IDs")
+require(not missing_dom_ids, "runtime references missing HTML IDs: " + ", ".join(missing_dom_ids))
+require(not re.search(r"https?://", runtime),
+        "game runtime contains a remote URL and violates offline-only runtime policy")
 require("connect-src 'self'" in html and "connect-src 'self'" in server_script and
         "Content-Security-Policy" in server_script,
         "browser runtime must be restricted to same-origin network access")
 require('await verifyOpfsFile(name, expectedSize);' in runtime and
-        'blob.size !== expectedSize' in runtime,
+        'modelFile.size !== modelExpected' in runtime and
+        'continue;' in runtime and 'blob.size !== expectedSize' in runtime,
         "Piper model and config must be read back and size-verified in OPFS before TTS initialization")
 require('normalizeSavedProgress' in runtime and 'resolveDisplayLine' in runtime and
         'pendingReply: state.pendingReply' in runtime and 'currentLine = ["Shila", option.reply]' in runtime,

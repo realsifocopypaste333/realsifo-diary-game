@@ -145,9 +145,14 @@ async function prepareOfflineSupport() {
       const model = await folder.getFileHandle("en_US-libritts_r-medium.onnx");
       const config = await folder.getFileHandle("en_US-libritts_r-medium.onnx.json");
       const [modelFile, configFile] = await Promise.all([model.getFile(), config.getFile()]);
+      const modelExpected = manifest.assetSizes["./assets/voices/en/en_US-libritts_r-medium.onnx"];
+      const configExpected = manifest.assetSizes["./assets/voices/en/en_US-libritts_r-medium.onnx.json"];
+      if (!Number.isSafeInteger(modelExpected) || !Number.isSafeInteger(configExpected)) {
+        throw new Error("Offline manifest is missing exact Piper OPFS file sizes.");
+      }
       missingPiperBytes = 0;
-      if (modelFile.size === 0) missingPiperBytes += manifest.piperOpfsBytes * 0.999;
-      if (configFile.size === 0) missingPiperBytes += manifest.piperOpfsBytes * 0.001;
+      if (modelFile.size !== modelExpected) missingPiperBytes += modelExpected;
+      if (configFile.size !== configExpected) missingPiperBytes += configExpected;
     } catch {
       missingPiperBytes = manifest.piperOpfsBytes;
     }
@@ -784,12 +789,21 @@ async function preparePiper() {
       ["en_US-libritts_r-medium.onnx.json", VOICE_PATH + ".onnx.json"]
     ];
     for (const [name, localPath] of files) {
+      const manifestPath = "./assets/voices/en/" + name;
+      const expectedSize = offlineManifest && offlineManifest.assetSizes[manifestPath];
+      if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0) {
+        throw new Error("Offline manifest has no valid size for Piper asset " + name + ".");
+      }
+      try {
+        await verifyOpfsFile(name, expectedSize);
+        continue;
+      } catch {
+        // Missing or partial OPFS entries are repaired from the verified local cache below.
+      }
       const response = await fetch(localPath, { cache: "no-store" });
       if (!response.ok) throw new Error("Missing local Piper model file: " + localPath);
       const blob = await response.blob();
-      const manifestPath = "./assets/voices/en/" + name;
-      const expectedSize = offlineManifest && offlineManifest.assetSizes[manifestPath];
-      if (!Number.isSafeInteger(expectedSize) || blob.size !== expectedSize) {
+      if (blob.size !== expectedSize) {
         throw new Error("Local Piper asset size mismatch for " + name + ": expected " +
           expectedSize + " bytes, received " + blob.size + ".");
       }
@@ -995,16 +1009,17 @@ async function main() {
     }
     $("start-btn").disabled = false;
     $("continue-btn").disabled = false;
-    $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER NEURAL READY";
+    $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER NEURAL READY" +
+      (offlineStoragePersistent ? "" : " · BROWSER MAY EVICT STORAGE");
   } catch (error) {
     console.error("IDOL PINGUIN initialization failed:", error);
     $("load-error").classList.remove("hidden");
-    if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "VRM DISPLAY VALIDATION FAILED";
-    $("load-error").textContent = "The game is locked until all five real VRM models load and local Piper neural speech passes its preflight. " + error.message +
-      " Run asset provisioning and build. No primitive-character fallback is available.";
+    if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "STARTUP VALIDATION FAILED";
+    $("load-error").textContent = "The game is locked until offline storage, all five real VRM models, and local Piper neural speech pass startup validation. " + error.message +
+      " No primitive-character fallback is available.";
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
-    $("voice-status").textContent = "VRM ASSET VALIDATION FAILED";
+    $("voice-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 100);
   }
 }
 main();
