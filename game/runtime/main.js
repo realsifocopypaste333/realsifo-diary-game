@@ -100,6 +100,46 @@ let piperSession = null, piperReadyPromise = null, piperSpeakerIds = [];
 let voiceCache = new Map(), currentAudioKey = "";
 let audioIndex = null;
 
+async function prepareOfflineSupport() {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) {
+    throw new Error("Firefox offline mode requires Service Worker support on localhost or HTTPS.");
+  }
+  $("voice-status").textContent = "OFFLINE · INSTALLING LOCAL ASSET CACHE";
+  await navigator.serviceWorker.register("./offline-service-worker.js", { scope: "./" });
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControl);
+        reject(new Error("Offline service worker did not take control of this page. Reload and retry."));
+      }, 15000);
+      const onControl = () => {
+        clearTimeout(timeout);
+        navigator.serviceWorker.removeEventListener("controllerchange", onControl);
+        resolve();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControl, { once: true });
+      if (navigator.serviceWorker.controller) onControl();
+    });
+  }
+  const response = await fetch("./offline-assets.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Offline manifest missing. Run npm run build first.");
+  const manifest = await response.json();
+  if (manifest.schema !== 1 || manifest.cacheName !== "idol-pinguin-offline-v1" ||
+      !Array.isArray(manifest.assets) || manifest.assets.length < 160) {
+    throw new Error("Offline manifest failed its completeness check.");
+  }
+  const cache = await caches.open(manifest.cacheName);
+  const missing = [];
+  for (const asset of ["./offline-assets.json", ...manifest.assets]) {
+    if (!(await cache.match(new URL(asset, document.baseURI).href))) missing.push(asset);
+  }
+  if (missing.length) throw new Error("Offline cache incomplete (" + missing.length +
+    " missing files). Keep the connection enabled and reload to finish installation.");
+  $("voice-status").textContent = "OFFLINE READY · " + manifest.assets.length + " LOCAL FILES CACHED";
+  if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "OFFLINE READY · LOADING 5 REAL VRM CHARACTERS";
+}
+
 function localAssetUrl(relativePath) {
   // Resolve against the page, never against assets/vendor/game-runtime.js.
   return new URL(relativePath, document.baseURI).href;
@@ -783,8 +823,9 @@ function setupEvents() {
 async function main() {
   loadSettings();
   setupEvents();
-  loadAudioIndex();
   try {
+    await prepareOfflineSupport();
+    await loadAudioIndex();
     initBabylon();
     await loadAllVrm();
     const piper = await preparePiper();
