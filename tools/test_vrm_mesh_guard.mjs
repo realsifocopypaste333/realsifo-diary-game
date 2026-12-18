@@ -45,6 +45,29 @@ try {
   assert.ok(height < 10,
     "measured height must not inherit the +/-3.2e38 root container box");
 
+  // Recover from stale/non-finite world bounds using the real local geometry AABB.
+  const staleRoot = new Mesh("stale-world-root", scene);
+  const staleGeometry = MeshBuilder.CreateBox("stale-world-bounds-probe", { size: 1 }, scene);
+  staleGeometry.parent = staleRoot;
+  staleGeometry.position.set(2, 3, -1);
+  staleRoot.computeWorldMatrix(true);
+  staleGeometry.computeWorldMatrix(true);
+  const originalGetBoundingInfo = staleGeometry.getBoundingInfo.bind(staleGeometry);
+  staleGeometry.getBoundingInfo = () => {
+    const original = originalGetBoundingInfo();
+    return { boundingBox: {
+      minimum: original.boundingBox.minimum,
+      maximum: original.boundingBox.maximum,
+      minimumWorld: new Vector3(NaN, NaN, NaN),
+      maximumWorld: new Vector3(Infinity, Infinity, Infinity)
+    } };
+  };
+  const repaired = measureRenderableVrmBounds(staleRoot);
+  assert.equal(repaired.meshCount, 1, "local geometry AABB must recover stale world bounds");
+  assert.ok(Math.abs(repaired.bounds.min.x - 1.5) < 1e-6);
+  assert.ok(Math.abs(repaired.bounds.max.y - 3.5) < 1e-6);
+  assert.ok(Math.abs((repaired.bounds.max.y - repaired.bounds.min.y) - 1) < 1e-6);
+
   const malformed = { getBoundingInfo() { return {}; } };
   assert.equal(isRenderableVrmMesh(malformed), false,
     "partial mesh-like objects must be rejected safely");
