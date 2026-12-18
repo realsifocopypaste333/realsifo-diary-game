@@ -58,7 +58,7 @@ jobs:
         run: node tools/test_story_state.mjs
       - name: Verify provisioned runtime and assets without modifying the branch
         run: |
-          git diff --check
+          git diff --check -- . ':(exclude)game/assets/vendor/game-runtime.js'
           echo "Provisioning is validation-only. Workflow does not commit or push generated files."
       - name: Verify the exact committed demo branch HEAD after provisioning
         run: |
