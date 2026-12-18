@@ -38,3 +38,59 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:760px){.tts-toolbar{gap:5px}.tts-engine{width:100%;margin:0 0 3px}.voice-picker select{max-width:112px}.voice-btn{padding:8px 7px;font-size:8px}.load-error{font-size:11px}}
 
 .avatar-stage-status{position:absolute;z-index:8;left:20px;bottom:16px;max-width:calc(100% - 40px);padding:8px 11px;border:1px solid #ffffff55;border-radius:999px;background:#10182dd9;color:#baf4e5;font:9px ui-monospace,monospace;letter-spacing:.09em;box-shadow:0 4px 20px #0006;pointer-events:none;white-space:normal}
+
+
+/* Cinematic 3D title experience */
+html,body{width:100%;min-height:100%;overflow-x:hidden}
+.app-shell.title-mode{display:block;width:100%;height:100vh;height:100dvh;min-height:560px;max-height:none}
+.app-shell.title-mode .stage-wrap{position:fixed;inset:0;z-index:0;display:block;min-height:0;border:0;background:#080f20}
+.app-shell.title-mode .stage{position:absolute;inset:0;min-height:0;height:100%;background:radial-gradient(ellipse at 72% 40%,#4a617c 0%,#1c2b47 42%,#081120 100%)}
+.app-shell.title-mode #world{position:absolute;inset:0;width:100%;height:100%;filter:saturate(1.08) contrast(1.04)}
+.app-shell.title-mode .stage-grain{opacity:.16;mix-blend-mode:soft-light}
+.app-shell.title-mode .stage-vignette{background:linear-gradient(90deg,#07101af2 0%,#0a1224df 31%,#0b142b70 58%,#07101c30 100%),linear-gradient(0deg,#060c18d9 0%,transparent 34%,#07101c30 100%),radial-gradient(ellipse at 70% 44%,transparent 24%,#060b17a8 100%)}
+.app-shell.title-mode .scene-caption,.app-shell.title-mode .scene-tag,.app-shell.title-mode .progress-rail,.app-shell.title-mode .stage-footer,.app-shell.title-mode .dialogue-panel,.app-shell.title-mode .bottom-bar{display:none!important}
+.app-shell.title-mode .topbar{position:fixed;z-index:10;top:0;left:0;right:0;height:78px;padding:0 clamp(20px,5vw,76px);border:0;border-radius:0;background:linear-gradient(180deg,#07101de8,#07101d00);backdrop-filter:none}
+.app-shell.title-mode .brand-mark{border-radius:50%;width:40px;height:40px;border-color:#e6c58c8c;color:#f0d5a5;background:#ffffff08}
+.app-shell.title-mode .brand b{font-size:13px;letter-spacing:.25em}
+.app-shell.title-mode .brand small{font-size:8px;letter-spacing:.24em}
+.app-shell.title-mode .chapter-indicator{font-size:9px;color:#d9e5f4;letter-spacing:.24em}
+.app-shell.title-mode .icon-btn{width:38px;height:38px;border-radius:50%;background:#07111d70;border-color:#ffffff30}
+.app-shell.title-mode .start-screen{position:fixed;inset:0;z-index:8;display:grid;grid-template-columns:minmax(340px,1fr) minmax(250px,.58fr);align-items:center;gap:clamp(24px,5vw,80px);padding:104px clamp(24px,7vw,112px) 74px;background:linear-gradient(90deg,#07101aee 0%,#091323d9 34%,#0a15265c 66%,#09111d36 100%);text-align:left;backdrop-filter:none}
+.app-shell.title-mode .start-screen.hidden{display:none}
+.title-copy{position:relative;z-index:2;width:min(680px,100%);animation:titleReveal .9s both}
+.title-kicker{display:flex;align-items:center;gap:11px;color:#b9d8d1;font:9px ui-monospace,monospace;letter-spacing:.22em}
+.title-kicker-line{display:block;width:28px;height:1px;background:#b5d8ce80}
+.title-mark{margin-top:36px;color:#f1d5a1;font:11px ui-monospace,monospace;letter-spacing:.3em}
+.title-mark span{color:#a8cfc7}
+.title-copy .eyebrow{margin:20px 0 0;color:#9fd9cd;font-size:9px;letter-spacing:.3em}
+.title-copy h1{margin:14px 0 0;font-size:clamp(62px,9vw,124px);line-height:.78;letter-spacing:.035em;font-weight:900;color:#fff;text-shadow:0 12px 55px #000a}
+.title-copy h1 em{display:inline-block;margin-top:12px;color:#efd29b;font-style:normal;text-shadow:0 0 34px #d9b77d40}
+.title-subtitle{margin:24px 0 0;color:#d9e6ed;font:11px ui-monospace,monospace;letter-spacing:.34em}
+.title-copy .start-copy{max-width:470px;margin:15px 0 0;color:#c1ccdc;font:italic 17px/1.65 Georgia,serif}
+.title-chapter{display:flex;align-items:center;gap:14px;margin-top:28px;padding:13px 0;border-top:1px solid #ffffff24;border-bottom:1px solid #ffffff24;max-width:450px}
+.title-chapter-number{color:#e9c78e;font:34px Georgia,serif}
+.title-chapter b,.title-chapter small{display:block}
+.title-chapter b{color:#f4ead7;font:10px ui-monospace,monospace;letter-spacing:.2em}
+.title-chapter small{margin-top:6px;color:#93a6bf;font:8px ui-monospace,monospace;letter-spacing:.1em}
+.app-shell.title-mode .start-actions{display:flex;flex-direction:row;gap:12px;margin-top:24px}
+.app-shell.title-mode .start-actions .primary-btn{display:flex;align-items:center;gap:13px;min-width:205px;padding:15px 18px;border-radius:2px;background:linear-gradient(110deg,#f2d8a8,#d8b97f);box-shadow:0 10px 32px #cba76826;font:10px ui-monospace,monospace;letter-spacing:.16em}
+.button-index{font-size:9px;opacity:.6}.button-arrow{margin-left:auto;font-size:16px}
+.app-shell.title-mode .start-actions .soft-btn{min-width:190px;padding:14px 17px;border-radius:2px;background:#071321a8;border-color:#ffffff55;font:9px ui-monospace,monospace;letter-spacing:.14em}
+.app-shell.title-mode .start-actions .soft-btn span{margin-left:12px;color:#f0d39e}
+.app-shell.title-mode .start-actions button:disabled{opacity:.38;filter:grayscale(.5)}
+.title-system-line{display:flex;align-items:center;gap:9px;margin-top:27px;color:#a7c1c2;font:8px ui-monospace,monospace;letter-spacing:.12em}
+.title-system-dot{width:6px;height:6px;border-radius:50%;background:#89ddc8;box-shadow:0 0 13px #89ddc8;animation:systemPulse 1.8s infinite}
+.title-side{align-self:center;justify-self:end;width:min(350px,100%);margin-top:48px;padding:18px 18px 14px;border-left:1px solid #d9e8e566;background:linear-gradient(135deg,#0a142c5c,#08111f20);backdrop-filter:blur(7px);animation:titleReveal 1.1s .15s both}
+.title-side-head,.title-side-foot{display:flex;justify-content:space-between;align-items:center;color:#e5d2ad;font:8px ui-monospace,monospace;letter-spacing:.2em}
+.title-side-head i{color:#9eb4c5;font-style:normal}.title-roster{margin-top:16px;border-top:1px solid #ffffff25}
+.roster-entry{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:9px;min-height:48px;border-bottom:1px solid #ffffff1c}
+.roster-number{color:#e4c38c;font:10px ui-monospace,monospace}.roster-name{color:#f2f4f7;font:10px ui-monospace,monospace;letter-spacing:.14em}
+.roster-entry small{color:#8fa5b8;font:7px ui-monospace,monospace;letter-spacing:.1em}
+.title-side-foot{margin-top:14px;color:#8ca7b5;font-size:7px;letter-spacing:.12em}
+.title-bottomline{position:absolute;left:clamp(24px,7vw,112px);right:clamp(24px,7vw,112px);bottom:24px;display:flex;justify-content:space-between;gap:20px;color:#91a4b8;font:7px ui-monospace,monospace;letter-spacing:.16em}
+.title-bottomline b{margin-left:8px;color:#e8c98f}
+.app-shell.title-mode .load-error{position:fixed;z-index:20;top:auto;bottom:68px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 36px));max-height:26vh;overflow:auto;background:#311821f2;border-color:#e79b9b;font:11px/1.55 ui-monospace,monospace}
+@keyframes titleReveal{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes systemPulse{50%{opacity:.35;box-shadow:0 0 3px #89ddc8}}
+@media(max-width:900px){.app-shell.title-mode .start-screen{grid-template-columns:minmax(0,1fr) minmax(210px,.62fr);gap:18px;padding:100px 28px 70px}.title-copy h1{font-size:clamp(58px,10vw,88px)}.title-side{width:100%;padding:14px;margin-top:55px}.roster-entry{min-height:42px}.title-bottomline{left:28px;right:28px}}
+@media(max-width:650px){.app-shell.title-mode{min-height:620px}.app-shell.title-mode .topbar{height:64px;padding:0 15px}.app-shell.title-mode .brand small,.app-shell.title-mode .chapter-indicator{display:none}.app-shell.title-mode .top-actions{gap:4px}.app-shell.title-mode .icon-btn{width:31px;height:31px}.app-shell.title-mode .start-screen{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:20px;padding:84px 22px 72px;background:linear-gradient(90deg,#07101af2,#091323d9 65%,#0a15269c)}.title-mark{margin-top:18px}.title-copy .eyebrow{margin-top:13px}.title-copy h1{font-size:clamp(58px,17vw,84px)}.title-subtitle{margin-top:18px;font-size:9px}.title-copy .start-copy{font-size:14px;line-height:1.5}.title-chapter{margin-top:18px;padding:9px 0}.app-shell.title-mode .start-actions{margin-top:16px}.app-shell.title-mode .start-actions .primary-btn,.app-shell.title-mode .start-actions .soft-btn{min-width:0;flex:1;padding:13px 10px;font-size:8px}.title-side{display:none}.title-bottomline{left:22px;right:22px;bottom:15px;font-size:6px;line-height:1.5}.title-bottomline span:last-child{display:none}.title-system-line{margin-top:18px;font-size:7px}}

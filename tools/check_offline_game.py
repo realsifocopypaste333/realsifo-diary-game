@@ -24,12 +24,13 @@ MESH_GUARD = GAME / "runtime" / "vrm-mesh-guard.js"
 MESH_GUARD_TEST = ROOT / "tools" / "test_vrm_mesh_guard.mjs"
 STORY_STATE = GAME / "runtime" / "story-state.js"
 STORY_STATE_TEST = ROOT / "tools" / "test_story_state.mjs"
+OFFLINE_SW_TEST = ROOT / "tools" / "test_offline_service_worker.mjs"
 
 def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST, OFFLINE_WORKER, OFFLINE_MANIFEST, STORY_STATE, STORY_STATE_TEST):
+for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST, OFFLINE_WORKER, OFFLINE_MANIFEST, STORY_STATE, STORY_STATE_TEST, OFFLINE_SW_TEST):
     require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
@@ -42,6 +43,7 @@ mesh_guard = MESH_GUARD.read_text(encoding="utf-8")
 mesh_guard_test = MESH_GUARD_TEST.read_text(encoding="utf-8")
 story_state = STORY_STATE.read_text(encoding="utf-8")
 story_state_test = STORY_STATE_TEST.read_text(encoding="utf-8")
+offline_sw_test = OFFLINE_SW_TEST.read_text(encoding="utf-8")
 offline_worker = OFFLINE_WORKER.read_text(encoding="utf-8")
 offline_manifest = json.loads(OFFLINE_MANIFEST.read_text(encoding="utf-8"))
 
@@ -61,6 +63,7 @@ require('PRECACHE_BATCH_SIZE = 3' in offline_worker and
         'OFFLINE_CACHE_PROGRESS' in offline_worker and
         'OFFLINE_CACHE_FAILED' in offline_worker and
         'attempt <= 3' in offline_worker and
+        'let completed = 0, reused = 0, downloaded = 0' in offline_worker and
         'self.clients.claim()' in offline_worker and
         'request.headers.get("range")' in offline_worker,
         "offline worker must repair missing assets with retries, report progress, claim Firefox clients, and support media byte ranges")
@@ -134,17 +137,26 @@ require('import { isRenderableVrmMesh, measureRenderableVrmBounds } from "./vrm-
         'getHierarchyBoundingVectors(' not in mesh_guard.split('*/', 1)[-1],
         "VRM world bounds must be calculated from real mesh AABBs, never from the GLB root/container")
 require('MAX_ABS_WORLD_COORDINATE = 1_000_000' in mesh_guard and
+        'boundsFromVertexPositions(mesh)' in mesh_guard and
+        'recoveredBoundsCount' in mesh_guard and
         'Empty GLB container bounds are intentionally excluded.' in mesh_guard,
         "VRM measurement must reject sentinel/non-finite world bounds explicitly")
 require('TransformNode' in mesh_guard_test and
         '3.2398628e38' in mesh_guard_test and
         'measureRenderableVrmBounds(root)' in mesh_guard_test and
-        'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test,
+        'isRenderableVrmMesh(skeletonNode)' in mesh_guard_test and
+        'stale-vrm-bounds' in mesh_guard_test and
+        'recoveredBoundsCount' in mesh_guard_test,
         "Babylon TransformNode and empty GLB sentinel regression test is missing")
 require('measureRenderableVrmBounds(root)' in runtime and
         'root.getChildMeshes(false)' in mesh_guard and
         'no usable finite world bounds from renderable geometry meshes' in mesh_guard,
         "each VRM must contain real finite geometry bounds, not only a GLB container/manager")
+require('arrangeCast(Object.keys(MODEL_FILES))' in runtime and
+        'class="app-shell title-mode"' in html and
+        'id="title-status"' in html and
+        'title-roster' in html,
+        "the title screen must show the five real 3D VRM characters, not a static starter menu")
 require('function frameCameraToCast(activeIds)' in runtime and
         'camera.radius = Math.min(9.8, radius);' in runtime,
         "the camera must automatically frame the loaded VRM cast at a visible size")
@@ -163,6 +175,9 @@ require('let voiceAutoTimer = null;' in runtime and
         'voiceAutoTimer = setTimeout(() =>' in runtime and
         'state.autoTimer = setTimeout(advance, delay);' in runtime,
         "Piper auto-play and dialogue auto-advance must use independent timers")
+require('assetFetches, 1' in offline_sw_test and
+        'OFFLINE_CACHE_REPAIR_COMPLETE' in offline_sw_test,
+        "offline cache reuse regression test must prove that cached files are not downloaded again")
 require('TtsSession.create' in runtime and 'session.predict(text)' in runtime,
         "direct browser Piper neural inference is not wired")
 startup = runtime[runtime.index("async function main()"):]

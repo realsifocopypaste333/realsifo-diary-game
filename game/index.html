@@ -11,7 +11,7 @@
   <script type="module" src="./assets/vendor/game-runtime.js"></script>
 </head>
 <body>
-  <main id="app" class="app-shell">
+  <main id="app" class="app-shell title-mode">
     <header class="topbar">
       <a class="brand" href="#" aria-label="IDOL PINGUIN home"><span class="brand-mark">✦</span><span><b>IDOL PINGUIN</b><small>OFFLINE 3D ANIME VISUAL NOVEL</small></span></a>
       <div class="chapter-indicator"><span class="live-dot"></span><span id="chapter-label">CHAPTER 01 · THE SIGNAL</span></div>
@@ -33,15 +33,32 @@
         <div class="avatar-stage-status" id="avatar-stage-status" role="status" aria-live="polite">VRM · LOADING 5 REAL CHARACTERS</div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
         <div class="start-screen" id="start-screen">
-          <div class="start-emblem">✦</div>
-          <p class="eyebrow">ONE COMPLETE PLAYABLE CHAPTER</p>
-          <h1>IDOL<br><em>PINGUIN</em></h1>
-          <p class="start-copy">One unsettling message. Two important choices. One complete story about protecting each other.</p>
-          <div class="start-actions">
-            <button class="primary-btn" id="start-btn" disabled>BEGIN CHAPTER 01 <span>↗</span></button>
-            <button class="soft-btn" id="continue-btn" disabled>CONTINUE CHAPTER 01</button>
+          <div class="title-copy">
+            <div class="title-kicker"><span class="title-kicker-line"></span> AN ORIGINAL 3D ANIME VISUAL NOVEL <span class="title-kicker-line"></span></div>
+            <div class="title-mark">IP<span> / </span>01</div>
+            <p class="eyebrow">THE STORY BEGINS AT 08:13</p>
+            <h1>IDOL<br><em>PINGUIN</em></h1>
+            <p class="title-subtitle">THE MESSAGE AT 08:13</p>
+            <p class="start-copy">A quiet morning. An unfamiliar message. Five lives connected by one choice.</p>
+            <div class="title-chapter"><span class="title-chapter-number">01</span><span><b>THE SIGNAL</b><small>ONE CHAPTER · FOUR LOCATIONS · TWO ENDINGS</small></span></div>
+            <div class="start-actions">
+              <button class="primary-btn" id="start-btn" disabled><span class="button-index">01</span> NEW GAME <span class="button-arrow">↗</span></button>
+              <button class="soft-btn" id="continue-btn" disabled>CONTINUE STORY <span>→</span></button>
+            </div>
+            <div class="title-system-line"><span class="title-system-dot"></span><span id="title-status">INITIALIZING OFFLINE WORLD · PLEASE WAIT</span></div>
           </div>
-          <p class="offline-note">BABYLON.JS · 5 LOCAL VRM MODELS · PIPER NEURAL TTS</p>
+          <div class="title-side">
+            <div class="title-side-head"><span>THE CAST</span><i>01 — 05</i></div>
+            <div class="title-roster" aria-label="Five real 3D VRM characters">
+              <div class="roster-entry"><span class="roster-number">01</span><span class="roster-name">SHILA</span><small>THE HEART</small></div>
+              <div class="roster-entry"><span class="roster-number">02</span><span class="roster-name">REALSIFO</span><small>THE ANCHOR</small></div>
+              <div class="roster-entry"><span class="roster-number">03</span><span class="roster-name">SILVIA</span><small>THE GUIDE</small></div>
+              <div class="roster-entry"><span class="roster-number">04</span><span class="roster-name">HANDOKO</span><small>THE SPARK</small></div>
+              <div class="roster-entry"><span class="roster-number">05</span><span class="roster-name">IDOL PENGUIN</span><small>THE MASCOT</small></div>
+            </div>
+            <div class="title-side-foot"><span>REAL VRM CHARACTERS</span><span>BABYLON.JS / LOCAL RENDER</span></div>
+          </div>
+          <div class="title-bottomline"><span>AN INTERACTIVE STORY ABOUT TRUST, PRIVACY &amp; COURAGE</span><span>PLAY AT YOUR OWN PACE <b>◆</b> ONE CHAPTER</span></div>
         </div>
         <div id="load-error" class="load-error hidden" role="alert"></div>
       </div>
