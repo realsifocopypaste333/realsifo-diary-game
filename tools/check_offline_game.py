@@ -16,6 +16,8 @@ VOICES = GAME / "assets" / "voices" / "en"
 PIPER = GAME / "assets" / "piper-runtime"
 VENDOR = GAME / "assets" / "vendor"
 BUILD_SCRIPT = ROOT / "tools" / "build_web_runtime.mjs"
+OFFLINE_WORKER = GAME / "offline-service-worker.js"
+OFFLINE_MANIFEST = GAME / "offline-assets.json"
 SERVER_SCRIPT = ROOT / "tools" / "serve_demo.py"
 MESH_GUARD = GAME / "runtime" / "vrm-mesh-guard.js"
 MESH_GUARD_TEST = ROOT / "tools" / "test_vrm_mesh_guard.mjs"
@@ -24,7 +26,7 @@ def require(condition: bool, message: str):
     if not condition:
         raise SystemExit("FAIL: " + message)
 
-for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST):
+for file in (HTML, JS, RUNTIME, CSS, BUILD_SCRIPT, SERVER_SCRIPT, MESH_GUARD, MESH_GUARD_TEST, OFFLINE_WORKER, OFFLINE_MANIFEST):
     require(file.is_file(), "missing " + str(file.relative_to(ROOT)))
 
 html = HTML.read_text(encoding="utf-8")
@@ -35,10 +37,33 @@ build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
 server_script = SERVER_SCRIPT.read_text(encoding="utf-8")
 mesh_guard = MESH_GUARD.read_text(encoding="utf-8")
 mesh_guard_test = MESH_GUARD_TEST.read_text(encoding="utf-8")
+offline_worker = OFFLINE_WORKER.read_text(encoding="utf-8")
+offline_manifest = json.loads(OFFLINE_MANIFEST.read_text(encoding="utf-8"))
 
 require('src="./assets/vendor/game-runtime.js"' in html and 'type="module"' in html,
         "browser must load its committed local ES module bundle")
 require('id="world"' in html, "Babylon canvas is missing")
+require('serviceWorker.register("./offline-service-worker.js"' in runtime and
+        'await prepareOfflineSupport();' in runtime,
+        "offline service worker must be verified before game assets load")
+require('await cache.addAll(urls);' in offline_worker and
+        'self.clients.claim()' in offline_worker and
+        'request.headers.get("range")' in offline_worker,
+        "offline worker must precache assets, claim Firefox clients and support media byte ranges")
+require(offline_manifest.get("schema") == 1 and
+        offline_manifest.get("cacheName") == "idol-pinguin-offline-v1" and
+        len(offline_manifest.get("assets", [])) >= 160,
+        "complete offline precache manifest missing or incomplete")
+for relative in offline_manifest["assets"]:
+    require(relative.startswith("./") and "://" not in relative and (GAME / relative[2:]).is_file(),
+            "offline manifest contains a missing or non-local asset: " + relative)
+require("./offline-service-worker.js" in offline_manifest["assets"] and
+        "./index.html" in offline_manifest["assets"] and
+        "./assets/vendor/game-runtime.js" in offline_manifest["assets"],
+        "offline manifest must include service worker, app shell and browser bundle")
+require('OFFLINE READY' in runtime and 'offline-assets.json' in runtime,
+        "game must verify complete offline cache before enabling play")
+
 require('babylon-vrm-loader' in runtime and 'SceneLoader.AppendAsync' in runtime,
         "real VRM loader is not called")
 require('vrmManagers' in runtime and 'manager.update' in runtime,
@@ -169,6 +194,7 @@ for relative in audio_index["files"]:
 
 require(not (VENDOR / "three.min.js").exists() and not (VENDOR / "THREE-LICENSE.txt").exists(),
         "Three.js vendor files must be deleted")
+print("PASS: complete offline cache manifest and Firefox Service Worker startup gate.")
 print("PASS: one chapter, two choices, two endings, local saves and four cinematic locations.")
 print("PASS: Babylon.js only, no Three.js and no primitive-mesh humanoid fallback.")
 print("PASS: five real CC0 VRM models are installed, geometry-checked, SHA-256 locked and staged for visibility.")
