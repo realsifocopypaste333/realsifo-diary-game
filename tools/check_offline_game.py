@@ -45,7 +45,7 @@ require('vrmManagers' in runtime and 'manager.update' in runtime,
         "VRM manager and spring-bone update are required")
 require('BABYLON.Engine' in runtime and 'BABYLON.Scene' in runtime,
         "Babylon.js must be the only canvas 3D engine")
-require('import { isRenderableVrmMesh } from "./vrm-mesh-guard.js";' in runtime and
+require('import { isRenderableVrmMesh, measureRenderableVrmBounds } from "./vrm-mesh-guard.js";' in runtime and
         'export function measureRenderableVrmBounds(root)' in mesh_guard and
         'mesh.getBoundingInfo()' in mesh_guard and
         'root.getHierarchyBoundingVectors' not in runtime and
