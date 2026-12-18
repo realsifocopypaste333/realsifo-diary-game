@@ -1,0 +1,29 @@
+name: Demo menu build
+on:
+  push:
+    branches: [demo-sifo-diary-game]
+  pull_request:
+    branches: [demo-sifo-diary-game]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install local dependencies
+        run: npm install
+      - name: Bundle Babylon.js menu
+        run: npm run build
+      - name: Check source syntax
+        run: node --check src/main.js && node --check tools/build.mjs && node --check tools/serve.mjs
+      - name: Ensure no Three.js renderer
+        run: |
+          if grep -R -nE 'from ["'"'"']three|three\.js' src package.json; then
+            echo "Three.js is forbidden in this Babylon.js demo"
+            exit 1
+          fi
