@@ -1,28 +1,56 @@
-# IDOL PINGUIN — Chapter 01 Offline 3D Anime Visual Novel Demo
+# IDOL PINGUIN — Babylon.js 3D Anime Visual Novel
 
-**One complete 3D Anime Visual Novel chapter**, built with Babylon.js, real VRM VTuber models and direct browser Piper neural TTS.
+**An offline-first, story-driven 3D anime visual novel** about friendship, digital privacy, GNU/Linux, Free Software, and creative freedom.
 
-The playable chapter is **The Message at 08:13**. Shila receives an unsettling message at Komputek School and learns to preserve evidence, verify account activity through official settings, remove public location clues, and ask trusted people for help. Two player choices lead to two endings. The full Indonesian source and English adaptation remain preserved in story/MAIN_STORY_IDOL_PINGUIN_ID.md and story/MAIN_STORY_IDOL_PINGUIN_EN.md.
+IDOL PINGUIN follows Shila and her friends at Komputek School. A suspicious sign-in notification and an unexpected photo leak lead them to learn about account security, privacy, GNU/Linux, free software, creativity, and community.
 
-> **Scope:** exactly one playable chapter, 35 dialogue lines, four scene changes, five real VRM models, two player choices and two endings. This is a focused demo and is **not yet a finished or production-ready commercial game**. Generic CC0 VRM models are stable demo candidates, not approved custom likenesses; human visual review is still required.
+This repository is being migrated to a **Babylon.js-only runtime**. Babylon.js is the sole approved 3D renderer for the canonical game. Three.js is not an alternative, fallback, or supported dependency.
 
-## Strict engine, avatar and voice rules
+> **Project status — migration in progress:** the `demo-sifo-diary-game` branch contains a playable one-chapter Babylon.js demo with local VRM candidate models and browser-side Piper ONNX speech. The `babylon-master-overhaul` branch is the integration/work branch for bringing the Babylon.js architecture and its validation rules toward the canonical game. The full 24-chapter experience, final approved character identities, complete dialogue voice coverage, and release-grade offline verification must not be considered complete until their acceptance tests pass.
 
-- **Babylon.js is the only canvas 3D engine** (pinned 5.19.0).
-- Three.js is prohibited: no dependency, renderer, runtime, fallback or vendor file.
-- Humanoid characters may only be imported real .vrm models. Primitive-mesh humanoids, generated figures, silhouettes, emojis and placeholder avatars are prohibited.
-- Five original, unmodified public CC0 VRM files are provisioned and committed: Jenny, Kiba, Juanita, Bruno and the dedicated ChillPenguin model. Exact model paths and SHA-256 values live in game/assets/avatars/manifest.json.
-- **Piper neural TTS runs directly in the browser.** The pinned LibriTTS-R ONNX weights, matching JSON, MODEL_CARD, local Piper phonemizer WASM/data and ONNX Runtime Web WASM are shipped as local game assets.
-- Voice is generated from dialogue text by local ONNX inference. Play, Pause, Stop and Replay are available. Character speaker IDs are distinct and selectable.
-- No browser speechSynthesis, microphone, recording, oscillator/beep or network voice API is used.
-- The 151 Kenney UI/interface sound effects are real local OGG files under CC0 1.0.
-- Once provisioned, all story, 3D models, voice weights, browser runtime, WASM and sound effects are local. Runtime has no CDN or remote asset requirement.
+## Branch guide
 
-## Run on GNU/Linux
+| Branch | Purpose | Status |
+|---|---|---|
+| `demo-sifo-diary-game` | Playable Babylon.js proof-of-concept: Chapter 01 | Demo; one chapter |
+| `babylon-master-overhaul` | Integrate the Babylon.js architecture into the canonical project | Work in progress |
+| `master` | Canonical project branch | Do not assume Babylon.js migration is complete until the migration is merged and verified |
 
-Requirements for first checkout and provisioning: Git, Python 3.11+, Node.js 22+, npm, and internet access to fetch the pinned open assets. The game itself runs locally after setup.
+Use the demo branch to try the current chapter. Use the overhaul branch to follow the migration work.
 
-~~~bash
+## Engine and runtime architecture
+
+- **Babylon.js only** for the HTML5 canvas 3D renderer. The exact Babylon.js version and loader versions are pinned in the package manifest.
+- **No Three.js:** no dependency, import, renderer, fallback, vendor bundle, or build-time download.
+- **Local-first assets:** game runtime libraries, models, textures, audio, fonts, and voice assets must be bundled locally. No CDN or remote API is required during gameplay.
+- **Node.js + npm** provide the JavaScript toolchain, bundling, local development server, and any local runtime services required by the canonical build.
+- **Real character assets:** recurring cast members must use actual imported and reviewed VRM/model files. Procedural primitive humanoids, emoji, silhouettes, and random avatar substitutions are not acceptable character implementations.
+- **Stable character identity:** one reviewed model, rig mapping, proportions, materials, outfit/accessory identity, and voice mapping per canonical character. Record provenance and SHA-256 in the character lock manifest.
+- **Piper neural TTS:** dialogue speech must use local Piper ONNX voice weights with matching configuration, model card, dataset notices, phonemizer/runtime dependencies, and stable speaker mapping. Browser `speechSynthesis`, beeps, oscillators, and remote TTS APIs are not substitutes.
+- **Offline runtime:** after setup/provisioning, gameplay must work with external network access blocked. Loopback calls to a local service are allowed where documented.
+
+The binding requirements are documented in [docs/ENGINE_AVATAR_TTS_RULES.md](docs/ENGINE_AVATAR_TTS_RULES.md).
+
+## Current playable demo
+
+The current demo is on [`demo-sifo-diary-game`](https://github.com/realsifocopypaste333/realsifo-diary-game/tree/demo-sifo-diary-game).
+
+It currently contains:
+
+- One playable chapter: **The Message at 08:13**.
+- 35 dialogue lines, four scene changes, two player choices, and two alternate endings.
+- Four locations: courtyard, garden, computer lab, and auditorium.
+- Five imported VRM demo candidates and local browser Piper ONNX speech assets.
+- Dialogue history, local save/continue, settings, skip/auto-read, and voice playback controls.
+- Local Kenney CC0 interface sound effects.
+
+**Character caveat:** the five generic CC0 VRM models are demo candidates. They are not yet approved canonical likenesses for Shila, Realsifo, Silvia, Handoko, or Idol Penguin. Final assignment requires visual review, rig/import validation, provenance, licensing checks, and recorded hashes.
+
+### Try the demo on GNU/Linux
+
+Requirements for initial setup: Git, Python 3.11+, Node.js 22+, npm, and internet access to install dependencies and provision pinned assets.
+
+```bash
 git clone --single-branch --branch demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
 cd realsifo-diary-game
 
@@ -33,48 +61,96 @@ python3 tools/check_project_content.py
 python3 tools/check_offline_game.py
 
 npm run serve
-~~~
+```
 
-Open http://127.0.0.1:8000/ in a modern Firefox or Chromium browser. Use Play for any dialogue line, or enable Automatic Piper voice playback in Settings. The local server adds cross-origin isolation headers needed by browser WASM. Do not open index.html with file://; use the included loopback server.
+Open http://127.0.0.1:8000/ in a modern Firefox or Chromium browser. Use the local server rather than opening the HTML file with `file://`; the server supplies the cross-origin isolation headers required by browser WASM.
 
-The Demo Branch — Babylon, VRM and Piper Validation workflow provisions and verifies these assets on pushes. It commits resulting model, voice, WASM and bundled runtime files directly into this branch. A later clone therefore does not need a build-time network connection. The workflow creates **no GitHub Release, ZIP archive or Actions artifact**.
+Initial dependency installation and asset provisioning may need internet access. Offline gameplay is a separate acceptance test and must be verified with external networking blocked.
 
-## Included in this one-chapter demo
+## Canonical game target
 
-- Four 3D locations: courtyard, garden, computer lab and auditorium.
-- Five distinct VRM files, loaded through babylon-vrm-loader and reused across scene transitions.
-- Four human cast bases and a separate penguin mascot.
-- One English Piper multi-speaker model (LibriTTS-R, 904 speaker IDs), local configuration and model card.
-- Browser-side Piper phonemization and ONNX inference, voice speaker selection and Play/Pause/Stop/Replay.
-- 151 authentic Kenney CC0 OGG interface/sound effects.
-- Two meaningful choices, two alternate endings, dialogue history, local save/continue, auto-read, skip, settings and credits.
+The Babylon.js migration must preserve the complete story and established visual-novel behavior while replacing the old renderer and runtime architecture.
 
-## Asset provenance
+### Story and player experience
 
-| Asset | Source and license | Local record |
-|---|---|---|
-| Jenny #281, Kiba #213, Juanita #252, Bruno #233 | Polygonal-Mind 100Avatars R3; public CC0 project | game/assets/avatars/manifest.json |
-| ChillPenguin #160 | Polygonal-Mind 100Avatars R2; public CC0 project | game/assets/avatars/manifest.json |
-| Piper en_US-libritts_r-medium | rhasspy/piper-voices v1.0.0; MIT model repository with LibriTTS-R dataset terms | game/assets/voices/en/ |
-| Browser Piper phonemizer | @diffusionstudio/piper-wasm 1.0.0 | game/assets/piper-runtime/ |
-| ONNX Runtime Web | onnxruntime-web 1.22.0 | game/assets/piper-runtime/onnx/ |
-| Kenney sound effects | Interface Sounds + UI Audio, CC0 1.0 | game/assets/audio/ |
+- Preserve all 24 English story chapters and the Indonesian source text.
+- Keep the four named friends and the distinct Idol Penguin mascot.
+- Preserve dialogue progression, choices, flags, chapter navigation, backlog/history, save/load, settings, skip, and auto-advance behavior.
+- Keep the English edition as the default in-game language.
+- Do not silently remove scenes, dialogue, player choices, or story characters to make the migration easier.
 
-The VRM library consists of generic source models, not canonical official likenesses. Exact hashes, source URLs and import records remain in the manifest. Do not silently replace the model assigned to a character. Keep model cards, license and dataset notices with voice data.
+Primary story files:
+- English script: [story/MAIN_STORY_IDOL_PINGUIN_EN.md](story/MAIN_STORY_IDOL_PINGUIN_EN.md)
+- Indonesian source: [story/MAIN_STORY_IDOL_PINGUIN_ID.md](story/MAIN_STORY_IDOL_PINGUIN_ID.md)
 
-## Music and media policy
+### Canonical characters and 3D scenes
 
-No procedural or oscillator-generated music is used as a substitute for a real recording. NCS tracks are excluded unless a separate game/media redistribution license is obtained. Additional CC0 or CC BY music may be added only after the exact recording, creator, license, source, hash and loop suitability have been checked. The game does not claim to include music that has not been downloaded and verified.
+The five principal identities are Shila, Realsifo, Silvia, Handoko, and Idol Penguin. Each must have a reviewed, stable model assignment. Idol Penguin must remain a distinct penguin model, not a humanoid avatar.
 
-## Story and project documents
+The planned reusable locations include the school entrance and courtyard, classroom and corridors, computer laboratory, home/study desk, creative workshop, recording studio, auditorium, FOSS community booth, and rooftop.
 
-- English in-game script: story/MAIN_STORY_IDOL_PINGUIN_EN.md
-- Preserved Indonesian source: story/MAIN_STORY_IDOL_PINGUIN_ID.md
-- Ten-stage production roadmap: docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md
-- Character design and model locks: docs/CHARACTER_AND_VISUAL_BIBLE.md
-- Engine, avatar and TTS policy: docs/ENGINE_AVATAR_TTS_RULES.md
-- Third-party license guide: docs/THIRD_PARTY_ASSET_LICENSES.md
-- GNU/Linux sourcebook: docs/GNU_LINUX_SOURCEBOOK.md
-- Third-party package notices: third_party_notices.md and the attribution files beside the assets.
+A model found in an asset bank is only a candidate. Downloading or importing it does not mean it has been visually approved or assigned to a canonical character.
 
-This is an **offline 3d anime visual novel** one-chapter source demo. The repository retains source scripts and licensing records while making Chapter 01 runnable from local assets.
+### Voice and audio
+
+- Use real local Piper neural inference with actual ONNX weights.
+- Provide Play, Pause, Stop, Replay, voice selection/mapping, speed, and volume controls.
+- Every playable dialogue line, including narration, must be eligible for speech playback.
+- Keep voice, music, ambience, and sound effects on separate audio buses.
+- Keep model cards, dataset terms, source URLs, licenses, and hashes with redistributed voice assets.
+- Do not bundle NCS music without a separate license that explicitly permits game/media redistribution.
+
+### Offline and reproducible distribution
+
+The target release is a self-contained offline package built from the same Babylon.js source and dependency lock used by CI. It must include all runtime libraries, models, textures, audio, fonts, voice weights/configuration, WASM/native dependencies where applicable, license notices, and attribution records.
+
+The release pipeline must generate an inventory and SHA-256 checksums from the actual packaged files. A clean extracted copy must launch and complete gameplay tests with external network access disabled.
+
+No release ZIP or production-ready claim should be made merely because documentation, static checks, or a demo workflow succeeds.
+
+## Migration acceptance gates
+
+The canonical migration is complete only when all applicable gates pass:
+
+1. **Engine exclusivity:** Babylon.js is the only renderer. No Three.js dependency, source import, vendor file, build reference, or fallback remains in source, dependencies, or packaged output.
+2. **Babylon runtime:** the canonical game canvas initializes Babylon.js and loads local scene assets through the pinned loaders.
+3. **Story preservation:** all 24 chapters, Indonesian source files, dialogue, choices, and save/continue behavior are preserved and regression-tested.
+4. **Character approval:** all five canonical characters have reviewed model assignments, exact file hashes, source/license records, and stable identities across scenes.
+5. **Piper integration:** actual local ONNX inference produces audible speech for every playable dialogue line, with working playback controls and stable voice mappings.
+6. **Offline operation:** a clean setup can run the game with external networking blocked; no CDN, remote asset, or remote speech request is needed during play.
+7. **Runtime QA:** browser tests cover scene loading, dialogue, choices, save/load, VRM import, audio playback, and error handling.
+8. **Linux QA:** test results identify the actual Linux distribution, browser, and hardware used. Do not claim hardware compatibility without measurements.
+9. **Licensing:** every distributed asset has verified provenance, license, attribution where required, and hash.
+10. **Release integrity:** the official offline package is built from the validated Babylon.js source, passes clean-extraction tests, and includes checksums and third-party notices.
+
+Static checks, CI builds, browser visual/audio tests, and offline network-blocked tests are separate evidence categories. Report each accurately; one does not imply the others passed.
+
+## Build, test, and development
+
+Use the package scripts and validation tools present on the branch being tested. The demo branch currently provides:
+
+- `npm run build` — bundle the browser runtime.
+- `npm run serve` — serve the demo locally with the required headers.
+- `tools/check_project_content.py` — validate expected project/story content.
+- `tools/check_offline_game.py` — validate demo runtime and offline asset expectations.
+
+The canonical overhaul may evolve its scripts as the full 24-chapter runtime is integrated. Do not copy demo-only commands into the canonical release instructions unless they exist and pass on that branch.
+
+GitHub Actions results are evidence for the specific workflow and commit tested. A green CI run does not by itself prove browser rendering, audible speech, or operation with external networking blocked.
+
+## Project documentation
+
+- [Engine, avatar, and TTS rules](docs/ENGINE_AVATAR_TTS_RULES.md)
+- [10-stage production roadmap](docs/3D_ANIME_VISUAL_NOVEL_ROADMAP.md)
+- [Character and visual bible](docs/CHARACTER_AND_VISUAL_BIBLE.md)
+- [Third-party asset licenses](docs/THIRD_PARTY_ASSET_LICENSES.md)
+- [GNU/Linux sourcebook](docs/GNU_LINUX_SOURCEBOOK.md)
+- [Third-party notices](third_party_notices.md)
+
+## License and asset provenance
+
+The game does not have one blanket license for every component. Story, original code, engine, models, voice weights, sound effects, screenshots, and other third-party assets retain their own licenses and conditions.
+
+Every distributed asset must retain its source, creator/attribution, exact license, modification notes where relevant, and SHA-256 record. See [LICENSE-CODE.md](LICENSE-CODE.md), [docs/PROJECT_CONTENT_LICENSES.md](docs/PROJECT_CONTENT_LICENSES.md), and [docs/THIRD_PARTY_ASSET_LICENSES.md](docs/THIRD_PARTY_ASSET_LICENSES.md).
+
+**Project principle:** preserve the complete story, keep canonical character identities consistent, use Babylon.js exclusively, ship only verifiably licensed local assets, and never call the game finished until the full build has passed browser, audio, save/load, and network-blocked offline tests.
