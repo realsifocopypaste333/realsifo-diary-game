@@ -71,8 +71,10 @@ require('manifest.assetBytes' in runtime and
         "offline startup must preflight Cache API and Piper OPFS storage capacity")
 require('10 * 60 * 1000' in runtime and
         'Offline asset installation timed out' in runtime and
-        'installingWorker.state === "redundant"' in runtime,
-        "failed or stalled Firefox service worker installation must exit with a clear timeout/error")
+        'installingWorker.state === "redundant"' in runtime and
+        'installingWorker.state === "activated"' in runtime and
+        'registration.waiting' in runtime,
+        "Firefox must wait for the updated service worker to activate, not only for an older ready worker")
 require(offline_manifest.get("schema") == 1 and
         offline_manifest.get("cacheName") == "idol-pinguin-offline-v2" and
         len(offline_manifest.get("assets", [])) >= 160 and

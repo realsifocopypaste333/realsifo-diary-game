@@ -191,7 +191,7 @@ async function prepareOfflineSupport() {
   try {
     const registration = await navigator.serviceWorker.register("./offline-service-worker.js", { scope: "./" });
     await registration.update();
-    const installingWorker = registration.installing;
+    const installingWorker = registration.installing || registration.waiting;
     let readyTimeout = null;
     let stateChangeHandler = null;
     const failedInstall = installingWorker ? new Promise((resolve, reject) => {
@@ -216,6 +216,28 @@ async function prepareOfflineSupport() {
     } finally {
       clearTimeout(readyTimeout);
       if (installingWorker && stateChangeHandler) installingWorker.removeEventListener("statechange", stateChangeHandler);
+    }
+
+    if (installingWorker && installingWorker.state !== "activated") {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          installingWorker.removeEventListener("statechange", onActivation);
+          reject(new Error("Updated offline service worker did not activate. Keep internet enabled and reload."));
+        }, 10 * 60 * 1000);
+        const onActivation = () => {
+          if (installingWorker.state === "activated") {
+            clearTimeout(timeout);
+            installingWorker.removeEventListener("statechange", onActivation);
+            resolve();
+          } else if (installingWorker.state === "redundant") {
+            clearTimeout(timeout);
+            installingWorker.removeEventListener("statechange", onActivation);
+            reject(new Error("Updated offline service worker became redundant before activation."));
+          }
+        };
+        installingWorker.addEventListener("statechange", onActivation);
+        onActivation();
+      });
     }
 
     if (!navigator.serviceWorker.controller) {
