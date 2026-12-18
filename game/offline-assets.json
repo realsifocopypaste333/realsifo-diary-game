@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "cacheName": "idol-pinguin-offline-v2",
-  "assetCount": 179,
-  "assetBytes": 169531468,
+  "assetCount": 180,
+  "assetBytes": 169537191,
   "piperOpfsBytes": 78601037,
-  "requiredStorageBytes": 281686937,
+  "requiredStorageBytes": 281692660,
   "assetSizes": {
     "./assets/audio/LICENSE-AND-ATTRIBUTION.md": 197,
     "./assets/audio/asset-index.js": 172,
@@ -173,16 +173,17 @@
     "./assets/piper-runtime/onnx/ort-wasm-simd-threaded.wasm": 11210254,
     "./assets/piper-runtime/piper_phonemize.data": 18077249,
     "./assets/piper-runtime/piper_phonemize.wasm": 635212,
-    "./assets/vendor/game-runtime.js": 5006696,
+    "./assets/vendor/game-runtime.js": 5008537,
     "./assets/voices/en/LICENSE-AND-ATTRIBUTION.md": 376,
     "./assets/voices/en/en_US-libritts_r-medium.MODEL_CARD": 279,
     "./assets/voices/en/en_US-libritts_r-medium.onnx": 78580914,
     "./assets/voices/en/en_US-libritts_r-medium.onnx.json": 20123,
     "./assets/voices/en/manifest.json": 1169,
     "./game.js": 28,
-    "./index.html": 8595,
+    "./index.html": 8924,
     "./offline-service-worker.js": 4837,
-    "./runtime/main.js": 44950,
+    "./runtime/main.js": 47637,
+    "./runtime/story-state.js": 866,
     "./runtime/vrm-mesh-guard.js": 3507,
     "./style.css": 15480
   },
@@ -364,6 +365,7 @@
     "./index.html",
     "./offline-service-worker.js",
     "./runtime/main.js",
+    "./runtime/story-state.js",
     "./runtime/vrm-mesh-guard.js",
     "./style.css"
   ]
