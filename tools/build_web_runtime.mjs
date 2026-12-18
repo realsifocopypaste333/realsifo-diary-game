@@ -15,51 +15,55 @@ async function walk(dir) {
   return found;
 }
 
-// Upstream pins multi-speaker inference to speaker zero. Enable the real ONNX sid input.
+// Patch pristine Piper builds, and accept the exact already-patched form.
 let patched = 0;
+let alreadyPatched = 0;
+const legacyPattern = /(?:const|let|var)\\s+speakerId\\s*=\\s*0\\s*;/g;
+const dynamicPattern = /(?:const|let|var)\\s+speakerId\\s*=\\s*Number\\(this\\.speakerId\\s*\\?\\?\\s*0\\)\\s*;/g;
+
 for (const file of await walk(piperDist)) {
   if (!file.endsWith(".js")) continue;
   const source = await readFile(file, "utf8");
-  const next = source.replace(/(?:const|let|var)\s+speakerId\s*=\s*0\s*;/g,
-    "const speakerId = Number(this.speakerId ?? 0);");
-  if (next !== source) {
-    await writeFile(file, next);
-    patched += 1;
+  const legacyCount = [...source.matchAll(legacyPattern)].length;
+  const dynamicCount = [...source.matchAll(dynamicPattern)].length;
+  if (legacyCount && dynamicCount) throw new Error("Ambiguous Piper speakerId implementation: " + file);
+  if (legacyCount) {
+    if (legacyCount !== 1) throw new Error("Unexpected Piper speakerId patch count: " + legacyCount);
+    await writeFile(file, source.replace(legacyPattern, "const speakerId = Number(this.speakerId ?? 0);"));
+    patched += legacyCount;
+  } else {
+    alreadyPatched += dynamicCount;
   }
 }
-if (patched !== 1) {
-  throw new Error("Expected exactly one Piper speakerId=0 patch point; found " + patched +
-    ". Review the pinned @realtimex/piper-tts-web package before continuing.");
+if (patched + alreadyPatched !== 1) {
+  throw new Error("Expected exactly one Piper speakerId implementation; patched=" +
+    patched + ", alreadyPatched=" + alreadyPatched);
 }
+console.log("PASS: Piper multi-speaker support verified.");
 
+// Copy both ONNX Runtime ESM modules and their matching WASM binaries.
 const target = path.join(root, "game", "assets", "piper-runtime");
 const onnxTarget = path.join(target, "onnx");
 await mkdir(onnxTarget, { recursive: true });
 await mkdir(path.join(root, "game", "assets", "vendor"), { recursive: true });
 
 const onnxDist = path.join(root, "node_modules", "onnxruntime-web", "dist");
-const onnxFiles = (await walk(onnxDist)).filter(file =>
-  /^ort-wasm.*\.(?:wasm|mjs)$/.test(path.basename(file))
-);
+const onnxFiles = await walk(onnxDist);
 const requiredOnnxFiles = [
   "ort-wasm-simd-threaded.wasm",
   "ort-wasm-simd-threaded.mjs",
   "ort-wasm-simd-threaded.jsep.wasm",
   "ort-wasm-simd-threaded.jsep.mjs"
 ];
-const availableOnnxFiles = new Set(onnxFiles.map(file => path.basename(file)));
 for (const name of requiredOnnxFiles) {
-  if (!availableOnnxFiles.has(name)) {
-    throw new Error("Missing ONNX Runtime Web module/WASM asset: " + name);
-  }
+  const file = onnxFiles.find(candidate => path.basename(candidate) === name);
+  if (!file) throw new Error("Missing ONNX Runtime Web asset: " + name);
+  await copyFile(file, path.join(onnxTarget, name));
 }
-for (const file of onnxFiles) {
-  await copyFile(file, path.join(onnxTarget, path.basename(file)));
-}
+console.log("PASS: all four ONNX Runtime ESM/WASM assets copied.");
 
 const piperPackage = path.join(root, "node_modules", "@diffusionstudio", "piper-wasm");
-const piperFiles = (await walk(piperPackage)).filter(file =>
-  file.endsWith("piper_phonemize.wasm") || file.endsWith("piper_phonemize.data"));
+const piperFiles = await walk(piperPackage);
 for (const suffix of ["piper_phonemize.wasm", "piper_phonemize.data"]) {
   const file = piperFiles.find(candidate => candidate.endsWith(suffix));
   if (!file) throw new Error("Missing local Piper phonemizer asset: " + suffix);
@@ -82,4 +86,4 @@ await build({
 });
 
 console.log("PASS: bundled local Babylon.js + VRM loader + browser Piper ONNX runtime.");
-console.log("PASS: copied ONNX Runtime Web ESM modules + WASM binaries and Piper phonemizer WASM/data locally.");
+console.log("PASS: copied local Piper phonemizer WASM/data.");
