@@ -173,18 +173,23 @@ async function prepareOfflineSupport() {
     }
   }
 
-  $("voice-status").textContent = "OFFLINE · INSTALLING " + manifest.assets.length + " LOCAL FILES";
+  $("voice-status").textContent = "OFFLINE · VERIFYING " + manifest.assets.length + " CACHED FILES";
+  if ($("title-status")) $("title-status").textContent = "VERIFYING LOCAL CACHE · " + manifest.assets.length + " ASSETS";
   const onOfflineMessage = event => {
     const data = event.data || {};
     if (data.type === "OFFLINE_CACHE_PROGRESS") {
       const completed = Number(data.completed) || 0;
       const total = Number(data.total) || manifest.assets.length;
       const percent = total ? Math.round(completed / total * 100) : 0;
-      $("voice-status").textContent = "OFFLINE CACHE · " + completed + "/" + total + " (" + percent + "%)";
+      const reused = Number(data.reused) || 0;
+      const downloaded = Number(data.downloaded) || 0;
+      $("voice-status").textContent = "OFFLINE CACHE · " + reused + " REUSED · " + downloaded + " DOWNLOADED · " + completed + "/" + total + " (" + percent + "%)";
+      if ($("title-status")) $("title-status").textContent = downloaded ? "REPAIRING CACHE · " + downloaded + " NEW FILES · " + reused + " REUSED" : "REUSING LOCAL CACHE · " + reused + "/" + total + " FILES VERIFIED";
     } else if (data.type === "OFFLINE_CACHE_FAILED") {
       $("voice-status").textContent = "OFFLINE CACHE FAILED · " + String(data.message || "Unknown error").slice(0, 100);
     } else if (data.type === "OFFLINE_CACHE_COMPLETE") {
-      $("voice-status").textContent = "OFFLINE CACHE COMPLETE · VERIFYING";
+      $("voice-status").textContent = "OFFLINE CACHE READY · " + (Number(data.reused) || 0) + " REUSED · " + (Number(data.downloaded) || 0) + " DOWNLOADED";
+      if ($("title-status")) $("title-status").textContent = "OFFLINE CACHE READY · " + (Number(data.reused) || 0) + " FILES REUSED";
     }
   };
   navigator.serviceWorker.addEventListener("message", onOfflineMessage);
@@ -626,11 +631,14 @@ function initBabylon() {
 }
 async function loadAllVrm() {
   for (const [id, filename] of Object.entries(MODEL_FILES)) {
-    $("voice-status").textContent = "LOADING VRM · " + id.toUpperCase();
+    $("voice-status").textContent = "LOADING LOCAL VRM · " + id.toUpperCase();
+    if ($("title-status")) $("title-status").textContent = "LOADING REAL VRM CHARACTER · " + id.toUpperCase();
     await loadVrm(id, filename);
   }
   setSceneForLine(0);
+  arrangeCast(Object.keys(MODEL_FILES));
   $("voice-status").textContent = "5 REAL VRM MODELS LOADED · PREPARING LOCAL PIPER";
+  if ($("title-status")) $("title-status").textContent = "FIVE REAL VRM CHARACTERS · PREPARING PIPER";
 }
 
 function currentSpeaker() { return currentLine && currentLine[0] ? currentLine[0] : "Narrator"; }
@@ -758,6 +766,9 @@ function startGame(continueSaved) {
   state.started = true;
   state.ended = false;
   $("start-screen").classList.add("hidden");
+  $("app").classList.remove("title-mode");
+  currentSceneIndex = -1;
+  setSceneForLine(state.line);
   renderLine();
   saveProgress();
 }
@@ -1060,12 +1071,14 @@ async function main() {
     $("continue-btn").disabled = false;
     $("voice-status").textContent = "BABYLON.JS READY · 5 VRM MODELS · PIPER NEURAL READY" +
       (offlineStoragePersistent ? "" : " · BROWSER MAY EVICT STORAGE");
+    if ($("title-status")) $("title-status").textContent = "SYSTEM READY · 5 REAL VRM · LOCAL PIPER · OFFLINE";
   } catch (error) {
     console.error("IDOL PINGUIN initialization failed:", error);
     $("load-error").classList.remove("hidden");
     if ($("avatar-stage-status")) $("avatar-stage-status").textContent = "STARTUP VALIDATION FAILED";
-    $("load-error").textContent = "The game is locked until offline storage, all five real VRM models, and local Piper neural speech pass startup validation. " + error.message +
-      " No primitive-character fallback is available.";
+    $("load-error").textContent = "STARTUP VALIDATION FAILED · " + error.message +
+      " The game will not replace missing VRM characters with primitive stand-ins.";
+    if ($("title-status")) $("title-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 90);
     $("start-btn").disabled = true;
     $("continue-btn").disabled = true;
     $("voice-status").textContent = "STARTUP VALIDATION FAILED · " + String(error.message || error).slice(0, 100);

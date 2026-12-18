@@ -34,13 +34,14 @@ async function ensureOfflineCache() {
       }
       return url.href;
     });
-    let completed = 0;
-    await notifyClients({ type: "OFFLINE_CACHE_PROGRESS", completed, total: urls.length });
+    let completed = 0, reused = 0, downloaded = 0;
+    await notifyClients({ type: "OFFLINE_CACHE_PROGRESS", completed, reused, downloaded, total: urls.length });
     for (let offset = 0; offset < urls.length; offset += PRECACHE_BATCH_SIZE) {
       const batch = urls.slice(offset, offset + PRECACHE_BATCH_SIZE);
       await Promise.all(batch.map(async url => {
         if (await cache.match(url)) {
           completed += 1;
+          reused += 1;
           return;
         }
         let lastError;
@@ -52,6 +53,7 @@ async function ensureOfflineCache() {
             }
             await cache.put(url, assetResponse);
             completed += 1;
+            downloaded += 1;
             return;
           } catch (error) {
             lastError = error;
@@ -64,6 +66,8 @@ async function ensureOfflineCache() {
       await notifyClients({
         type: "OFFLINE_CACHE_PROGRESS",
         completed,
+        reused,
+        downloaded,
         total: urls.length,
         lastAsset: batch[batch.length - 1]
       });
@@ -71,8 +75,8 @@ async function ensureOfflineCache() {
     const missing = [];
     for (const url of urls) if (!(await cache.match(url))) missing.push(url);
     if (missing.length) throw new Error("Offline cache verification failed for " + missing.length + " assets.");
-    await notifyClients({ type: "OFFLINE_CACHE_COMPLETE", completed: urls.length, total: urls.length });
-    return { total: urls.length };
+    await notifyClients({ type: "OFFLINE_CACHE_COMPLETE", completed: urls.length, reused, downloaded, total: urls.length });
+    return { total: urls.length, reused, downloaded };
   })();
   try {
     return await cacheRepairPromise;
