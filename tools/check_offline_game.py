@@ -107,7 +107,8 @@ for name in required_onnx_assets:
     require(asset.is_file() and asset.stat().st_size > 1000,
             "local ONNX Runtime module/WASM asset missing or empty: " + name)
     require(name in build_script, "build script does not require/copy ONNX runtime asset: " + name)
-require('(?:wasm|mjs)' in build_script,
+require('const requiredOnnxFiles = [' in build_script and
+        'await copyFile(file, path.join(onnxTarget, name));' in build_script,
         "build script must copy both ONNX Runtime .wasm binaries and .mjs modules")
 require(all(('id="' + item + '"') in html for item in
             ("voice-play", "voice-pause", "voice-stop", "voice-replay")),
