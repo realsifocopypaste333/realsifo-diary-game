@@ -403,6 +403,20 @@ function createHumanoidMotionController(item, manager) {
   };
 }
 
+function setCardPortrait(item) {
+  const card = document.querySelector('[data-character="' + item.id + '"]');
+  const image = card?.querySelector(".portrait-image");
+  const status = card?.querySelector(".portrait-status");
+  if (!card || !image || !item.thumbnail_file) return;
+  // Preserve the already-approved bottom card artwork while its matching 3D model loads.
+  image.src = "./models/" + item.thumbnail_file;
+  image.hidden = false;
+  if (status) status.textContent = "LOADING TRUE 3D…";
+  image.addEventListener("error", () => {
+    if (status) status.textContent = "CARD IMAGE ERROR";
+  }, { once: true });
+}
+
 async function loadCharacter(item) {
   const card = document.querySelector('[data-character="' + item.id + '"]');
   const status = card?.querySelector(".portrait-status");
