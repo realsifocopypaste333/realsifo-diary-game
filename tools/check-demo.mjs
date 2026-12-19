@@ -74,6 +74,8 @@ function parseVrm(bytes, label) {
 assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
 assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
 assert.ok(html.includes('data-character="idol_penguin"'), "The existing roster card remains selectable");
+assert.ok(html.includes('src="./models/idol_penguin-darkness-portrait.webp"'), "The default penguin card must show the matching Darkness portrait");
+assert.ok(html.includes('class="roster-card violet selected"'), "The penguin card must be selected on first load");
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
