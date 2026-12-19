@@ -5,7 +5,7 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "The Idol Penguin mascot has been replaced with the complete Vita anime-girl VRM 0.x avatar as its new base, then fitted with a redesigned penguin-idol outfit. The previous generic female base VRM and animal-like penguin head details are no longer used. All five main-stage models are real skinned VRM avatars with humanoid bones and facial expressions; matching preview images are restored in all five bottom cards.",
+  "notice": "Idol Penguin Girl now uses the complete Victoria Rubin anime-girl VRM as its new base. It replaces the former Vita model. The official preview image for Victoria Rubin is used by the fifth roster card, so the card portrait and 3D avatar refer to the same source character. Small penguin-themed accessories are added to the 3D avatar without covering her face, side ponytail or frilled dress.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
@@ -14,7 +14,9 @@
     "front-facing stage camera with no automatic yaw",
     "larger title-screen character framing",
     "individual matching portrait previews restored in all five roster cards",
-    "Vita anime-girl base for the penguin-idol mascot"
+    "waist-up close title framing",
+    "relaxed A-pose idle with arms down and slightly bent elbows",
+    "Victoria Rubin anime-girl VRM with matching card portrait"
   ],
   "vtuber_runtime_not_included": [
     "webcam face tracking",
@@ -71,14 +73,14 @@
   "mascot": {
     "id": "idol_penguin",
     "display_name": "Idol Penguin Girl",
-    "preview_model": "Vita (silver-haired anime girl)",
-    "file": "penguin-vita.vrm",
-    "model_url": "https://handy.moe/3d/files/vita.vrm",
-    "thumbnail_url": "https://handy.moe/3d/img/vita.webp",
-    "source_page": "https://handy.moe/3d/vita/",
+    "preview_model": "Victoria Rubin (blonde side ponytail, pink-and-white frilled dress)",
+    "file": "penguin-victoria.vrm",
+    "model_url": "https://handy.moe/3d/files/victoria-rubin.vrm",
+    "thumbnail_url": "https://handy.moe/3d/img/victoria-rubin.webp",
+    "source_page": "https://handy.moe/3d/victoria-rubin/",
     "license": "CC0 1.0",
     "source_project": "VRoid Project (pixiv Inc.)",
-    "format": "VRM 0.x humanoid skeleton; rebuilt penguin-idol outfit attached to humanoid bones"
+    "format": "VRM 0.x humanoid skeleton; original anime-girl face, side ponytail and frilled dress preserved with small penguin-idol accessories"
   },
   "runtime_display": "Five enlarged full-size VRM avatar meshes on the main stage; five separate matching approved preview images in the bottom roster cards"
 }
