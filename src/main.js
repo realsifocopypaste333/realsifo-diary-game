@@ -244,16 +244,20 @@ function attachModel(item, rootNode, meshes, manager) {
   // The model's own material/mesh names and VRM material-property records are
   // combined. Skin tokens are explicit; hair, clothing and eye materials are
   // excluded before a warm skin correction is applied.
-  const skinTint = new BABYLON.Color3(0.82, 0.68, 0.64);
-  const skinShadeTint = new BABYLON.Color3(0.68, 0.54, 0.52);
-  const skinPattern = /skin|face|eyelid|cheek|flesh|ear|nose|mouth|neck|hand|arm|leg|(^|[ _.-])body([ _.-]|$)|肌|顔|皮膚|肌色/i;
-  const nonSkinPattern = /hair|brow|lash|eyeline|eyelash|eye|iris|pupil|coat|dress|shirt|cloth|skirt|shoe|boot|glove|accessory/i;
+  // The raw VRM audit found the actual intended skin slots carry the explicit
+  // _SKIN suffix (Face_00_SKIN / Body_00_SKIN). Do not infer skin from "Face":
+  // that mesh also contains eyes, brow, mouth and lash materials.
+  const skinTint = new BABYLON.Color3(0.62, 0.40, 0.36);
+  const skinShadeTint = new BABYLON.Color3(0.48, 0.32, 0.30);
+  const skinPattern = /(?:^|[_-])SKIN(?:$|[_-])/i;
+  const nonSkinPattern = /hair|brow|lash|eyeline|eyelash|eye|iris|pupil|coat|dress|shirt|cloth|skirt|shoe|boot|glove|accessory|armor|armour|metal/i;
   let skinMaterials = 0;
   let mtoonMaterials = 0;
 
   for (const [material, hints] of avatarMaterials) {
     const descriptor = hints.join(" ").toLowerCase();
-    const isSkin = skinPattern.test(descriptor) && !nonSkinPattern.test(descriptor);
+    const materialName = String(material.name || "");
+    const isSkin = skinPattern.test(materialName) && !nonSkinPattern.test(descriptor);
     const tint = isSkin ? skinTint : neutralTint;
     if (isSkin) skinMaterials += 1;
 
@@ -286,11 +290,11 @@ function attachModel(item, rootNode, meshes, manager) {
       if (material.shadeColor && typeof material.shadeColor.r === "number") {
         material.shadeColor = multiplyColor(material.shadeColor, isSkin ? skinShadeTint : new BABYLON.Color3(0.90, 0.90, 0.91));
       }
-      material.shadeToony = isSkin ? 0.84 : Math.max(0.84, Math.min(material.shadeToony, 0.96));
-      material.shadeShift = isSkin ? -0.12 : Math.min(material.shadeShift, -0.025);
-      material.receiveShadowRate = isSkin ? 0.30 : 0.86;
-      material.lightColorAttenuation = Math.max(material.lightColorAttenuation, 0.48);
-      material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.075);
+      material.shadeToony = isSkin ? 0.86 : Math.max(0.84, Math.min(material.shadeToony, 0.96));
+      material.shadeShift = isSkin ? -0.15 : Math.min(material.shadeShift, -0.025);
+      material.receiveShadowRate = isSkin ? 0.72 : 0.86;
+      material.lightColorAttenuation = Math.max(material.lightColorAttenuation, 0.52);
+      material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.04);
       material.rimColor = BABYLON.Color3.FromHexString("#819fb8");
       material.rimLightingMix = Math.min(material.rimLightingMix, 0.02);
       material.rimFresnelPower = Math.max(material.rimFresnelPower, 3.0);
@@ -312,7 +316,7 @@ function attachModel(item, rootNode, meshes, manager) {
     name: material.name,
     hints: [...new Set(hints)],
     mtoon: typeof material.shadeToony === "number",
-    selectedAsSkin: skinPattern.test(hints.join(" ").toLowerCase()) &&
+    selectedAsSkin: skinPattern.test(String(material.name || "")) &&
       !nonSkinPattern.test(hints.join(" ").toLowerCase())
   }));
   console.info(
