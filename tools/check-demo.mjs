@@ -74,23 +74,24 @@ function parseVrm(bytes, label) {
 assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
 assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
 assert.ok(html.includes('data-character="idol_penguin"'), "The existing roster card remains selectable");
-for (const portrait of ["shila-portrait.webp", "realsifo-portrait.webp", "silvia-portrait.webp", "handoko-portrait.webp", "idol_penguin-victoria-portrait.webp"]) assert.ok(html.includes(portrait), "Every roster card must show its matching model portrait: " + portrait);
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
-assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 6.85, -0.5))"), "The title camera must be close and on the -Z front side of VRM 0.x avatars");
-assert.ok(main.includes("height: 8.2"), "The five main-stage characters must be large enough for waist-up title framing");
-assert.ok(main.includes("camera.fov = 0.54"), "The main title camera must crop the cast to a large waist-up composition");
+assert.ok(main.includes("slot.setEnabled(characterId === id)") && main.includes("slot.setEnabled(item.id === selectedCharacter)"), "Only the selected character may occupy the hero stage");
+assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
+assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, 0))"), "The title camera must face the selected hero from the VRM 0.x front side");
+assert.ok(main.includes("height: 10.8"), "The featured model must be enlarged for a dominant waist-up title composition");
+assert.ok(main.includes("camera.fov = 0.58"), "The fixed camera must tightly frame the half-body hero");
 assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have its portrait restored before loading its live 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("createHumanoidMotionController"), "The live cast must use skeleton-based body animation");
-assert.ok(main.includes('put("leftUpperArm", 0.025, 0, 0.96)') && main.includes('put("rightUpperArm", 0.025, 0, -0.96)'), "Idle arms must rest down beside the body, never in a T-pose");
+assert.ok(main.includes("mascotIdle ? 0.90 : 0.96") && main.includes("mascotIdle ? -0.82 : -0.96"), "Idle arms must rest naturally beside the body, never in a T-pose");
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
 assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
 assert.ok(main.includes("manager.morphing(name, Math.max(0, blink))"), "The runtime must animate authored VRM blink blendshapes");
 assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the redesigned anime-girl idol outfit");
-assert.ok(main.includes("Victoria Rubin"), "The selected anime girl identity must be preserved beneath the penguin-idol accessories");
+assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The selected silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
 assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-idol-soft-hood-back"), "The old animal-like penguin head/hood must be fully removed");
 assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
@@ -102,13 +103,13 @@ assert.equal(manifest.humanoids.length, 4, "Four established story characters mu
 assert.equal(manifest.mascot.id, "idol_penguin");
 assert.equal(manifest.mascot.license, "CC0 1.0");
 assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.model_url.startsWith("https://handy.moe/3d/files/")), "Lead avatars must use their original licensed VRM sources");
-assert.equal(manifest.mascot.file, "penguin-victoria.vrm", "The penguin mascot must use the new Victoria Rubin VRM");
-assert.ok(manifest.mascot.model_url.endsWith("/victoria-rubin.vrm"), "Penguin girl must use the Victoria Rubin anime-girl VRM");
-assert.ok(manifest.mascot.thumbnail_url.endsWith("/victoria-rubin.webp"), "The penguin VTuber card must use its matching Victoria Rubin preview");
-assert.equal(manifest.mascot.thumbnail_file, "idol_penguin-victoria-portrait.webp", "The new penguin card must not reuse a stale old portrait filename");
+assert.equal(manifest.mascot.file, "penguin-darkness.vrm", "The penguin mascot must use the new Darkness VRM");
+assert.ok(manifest.mascot.model_url.endsWith("/darkness.vrm"), "Penguin girl must use the Darkness anime-girl VRM");
+assert.ok(manifest.mascot.thumbnail_url.endsWith("/darkness.webp"), "The penguin VTuber card must use its matching Darkness preview");
+assert.equal(manifest.mascot.thumbnail_file, "idol_penguin-darkness-portrait.webp", "The new penguin card must use its unique Darkness portrait filename");
 assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
 assert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.thumbnail_file ||"), "The provisioner must download the unique penguin girl portrait for the fifth card");
-assert.ok(provisioner.includes("\"penguin-girl-base.vrm\"") && provisioner.includes("\"penguin-vita.vrm\""), "The superseded generic and Vita mascot avatars must be removed from local assets");
+assert.ok(provisioner.includes("penguin-victoria.vrm") && provisioner.includes("idol_penguin-victoria-portrait.webp"), "The superseded Victoria mascot model and portrait must be removed from local assets");
 assert.doesNotMatch(provisioner, /await unlink\\(join\\(publicDir, item\\.file\\)\\)/, "The provisioner must not delete the VRM models after download");
 assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete generated mascot must stay removed");
 assert.doesNotMatch(main, /idol-penguin\\.gltf/, "The old generated penguin animal mesh must not be loaded");
@@ -123,7 +124,7 @@ for (const item of manifest.humanoids) {
   assert.ok(portrait.length > 256 && portrait.toString("ascii", 0, 4) === "RIFF", item.display_name + " card portrait must be restored");
 }
 const mascotPortrait = await readFile(new URL("../public/models/" + manifest.mascot.thumbnail_file, import.meta.url));
-assert.ok(mascotPortrait.length > 256 && mascotPortrait.toString("ascii", 0, 4) === "RIFF", "The penguin card must use the new matching Victoria portrait");
+assert.ok(mascotPortrait.length > 256 && mascotPortrait.toString("ascii", 0, 4) === "RIFF", "The penguin card must use the new matching Darkness portrait");
 
 assert.equal(campusManifest.assets.length, 5, "The grand campus must be assembled from multiple detailed architecture/landscape assets");
 assert.ok(campusManifest.assets.every(asset => asset.license === "CC0 1.0" && asset.triangles >= 18000), "Campus assets must be textured CC0 models with detailed geometry");
@@ -152,4 +153,4 @@ assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded")
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five full-body VRM VTuber avatars with facial blendshapes, fixed facing, detailed penguin-girl costume, and a grand multi-building campus.");
+console.log("Demo checks passed: five selectable CC0 VRM avatars, one large natural half-body hero, matching card portraits and a detailed campus.");
