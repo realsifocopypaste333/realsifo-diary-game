@@ -1,7 +1,6 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import { buildPenguinModel } from "./build-penguin.mjs";
 import { fileURLToPath } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -14,17 +13,14 @@ const userAgent = "IDOL-PINGUIN-Demo-Asset-Provisioner/1.0";
 
 await mkdir(publicDir, { recursive: true });
 
-async function isValidVrm(path) {
+async function isValidImage(path) {
   try {
-    const handle = await readFile(path);
-    if (handle.length < 512 || handle.toString("ascii", 0, 4) !== "glTF") return false;
-    const version = handle.readUInt32LE(4);
-    const declaredLength = handle.readUInt32LE(8);
-    const chunkLength = handle.readUInt32LE(12);
-    if (version !== 2 || declaredLength !== handle.length || handle.toString("ascii", 16, 20) !== "JSON") return false;
-    if (chunkLength <= 0 || 20 + chunkLength > handle.length) return false;
-    const json = JSON.parse(handle.toString("utf8", 20, 20 + chunkLength).replace(/[\\0\\t\\r\n ]+$/g, ""));
-    return Boolean(json.asset && json.asset.version);
+    const bytes = await readFile(path);
+    if (bytes.length < 256) return false;
+    const png = bytes.length > 8 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a";
+    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+    return png || jpeg || webp;
   } catch {
     return false;
   }
@@ -37,7 +33,7 @@ async function download(url, destination, validate, attempts = 5) {
   }
   const temp = destination + ".part";
   let lastError;
-  for (let attempt = 1; attempt <= attempts; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetch(url, {
         headers: { "User-Agent": userAgent },
@@ -62,30 +58,17 @@ async function download(url, destination, validate, attempts = 5) {
   throw new Error("Asset download failed after " + attempts + " attempts: " + url + " — " + lastError?.message);
 }
 
+// One portrait file is downloaded per character and shared by its card and main-screen display.
 for (const item of manifest.humanoids) {
-  const target = join(publicDir, item.file);
-  await download(item.model_url, target, isValidVrm);
+  const filename = item.id + "-portrait.webp";
+  await download(item.thumbnail_url, join(publicDir, filename), isValidImage);
+  item.thumbnail_file = filename;
 
-  try {
-    const thumbnailResponse = await fetch(item.thumbnail_url, {
-      headers: { "User-Agent": userAgent },
-      signal: AbortSignal.timeout(45000)
-    });
-    if (thumbnailResponse.ok) {
-      const type = (thumbnailResponse.headers.get("content-type") || "").toLowerCase();
-      const extension = type.includes("webp") ? ".webp" : type.includes("jpeg") ? ".jpg" : ".png";
-      const filename = item.id + "-portrait" + extension;
-      const destination = join(publicDir, filename);
-      const bytes = Buffer.from(await thumbnailResponse.arrayBuffer());
-      if (bytes.length > 256 && type.startsWith("image/")) {
-        await writeFile(destination, bytes);
-        item.thumbnail_file = filename;
-      }
-    }
-  } catch (error) {
-    console.warn("Portrait thumbnail unavailable for " + item.id + ": " + error.message);
-  }
+  // Remove obsolete low-detail model files so they cannot be used as an accidental fallback.
+  await unlink(join(publicDir, item.file)).catch(() => {});
 }
+await unlink(join(publicDir, manifest.mascot.file)).catch(() => {});
+await unlink(join(publicDir, "idol-penguin.bin")).catch(() => {});
 
 const environmentDir = join(root, "public", "environment");
 const audioDir = join(root, "public", "audio");
@@ -99,7 +82,7 @@ async function isValidGlb(path, minimumMeshes = 1) {
     if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
     const jsonLength = bytes.readUInt32LE(12);
     if (bytes.toString("ascii", 16, 20) !== "JSON" || jsonLength < 20 || 20 + jsonLength > bytes.length) return false;
-    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\n ]+$/g, ""));
+    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
     return document.asset?.version === "2.0" && Array.isArray(document.meshes) && document.meshes.length >= minimumMeshes;
   } catch {
     return false;
@@ -129,28 +112,29 @@ await download(
   path => isValidGlb(path, 1)
 );
 
-// Actual seamless instrumental title BGM, CC0 1.0 (Purple Maple, track PM-19).
+// Brighter Visual Novel Daily title BGM: PM-50, 120 BPM, G major, dialogue-friendly, track-level CC0.
 await download(
-  "https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm/resolve/main/audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg?download=true",
-  join(audioDir, "afterschool-sunbeam-loop.ogg"),
+  "https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm/resolve/main/audio/vn-daily/pm-50-berry-soda-loading-loop.ogg?download=true",
+  join(audioDir, "berry-soda-loading-loop.ogg"),
   isValidOgg
 );
 
 await writeFile(join(audioDir, "MUSIC-CREDITS.txt"),
-  "Afterschool Sunbeam (PM-19) — Purple Maple (AI王紫楓)\n" +
+  "Berry Soda Loading (PM-50) — Purple Maple (AI王紫楓)\n" +
   "Source: https://bgm.ai-purplemaple.com/\n" +
   "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\n" +
-  "Track file: audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg\n" +
+  "Track file: audio/vn-daily/pm-50-berry-soda-loading-loop.ogg\n" +
+  "Genre: Visual Novel Daily · 120 BPM · G Major · dialogue-friendly loop.\n" +
   "Track license: CC0 1.0 Universal (track-level metadata).\n" +
-  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered to approximately -16 LUFS by Purple Maple.\n"
+  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered by Purple Maple.\n"
 );
 
-await buildPenguinModel(join(publicDir, manifest.mascot.file));
-const mascotSource = JSON.parse(await readFile(join(publicDir, manifest.mascot.file), "utf8"));
-if (mascotSource.asset?.version !== "2.0" || !Array.isArray(mascotSource.meshes) || mascotSource.meshes.length < 5) {
-  throw new Error("The generated custom Idol Penguin glTF asset failed validation.");
-}
 await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
-const files = await Promise.all([...manifest.humanoids.map(item => stat(join(publicDir, item.file))), stat(join(publicDir, manifest.mascot.file))]);
-console.log("3D asset provisioning complete:", files.length, "character models plus full campus, anime classroom and CC0 loop music are ready.");
+const readyFiles = await Promise.all([
+  ...manifest.humanoids.map(item => stat(join(publicDir, item.thumbnail_file))),
+  stat(join(environmentDir, "komputek-campus.glb")),
+  stat(join(environmentDir, "anime-classroom.glb")),
+  stat(join(audioDir, "berry-soda-loading-loop.ogg"))
+]);
+console.log("Asset provisioning complete:", readyFiles.length, "shared card portraits, detailed 3D environments and upbeat CC0 title music are ready.");
