@@ -24,6 +24,7 @@ jobs:
       - name: Check source syntax
         run: |
           node --check src/main.js
+          node --check src/vrma.js
           node --check src/environment.js
           node --check src/music.js
           node --check tools/build.mjs

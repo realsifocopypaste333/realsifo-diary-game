@@ -242,7 +242,7 @@ assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.72 : 0.86") && 
 assert.ok(main.includes("texture.gammaSpace = true") && main.includes("texture.gammaSpace = false"), "Colour textures must use sRGB while normal maps remain linear");
 assert.ok(main.includes("VRM texture audit:") && main.includes("skinMaterials"), "The runtime must report the number of materials correctly classified as skin");
 assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity = 0.58") && main.includes("imageProcessing.exposure = 0.72") && main.includes("animePipeline.bloomEnabled = false"), "The scene lighting must prevent washed-out character textures and white bloom");
-assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have its portrait restored before loading its live 3D avatar");
+assert.ok(main.includes("setCardPortrait(combined);"), "Every roster card keeps its matching local portrait without importing its 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("buildMotionLibrary") && main.includes("createVrmMotionDriver"), "The live cast must use retargeted animation clips rather than canned sinusoidal poses");
