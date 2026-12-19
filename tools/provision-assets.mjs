@@ -102,6 +102,53 @@ async function isValidVrm(path) {
   }
 }
 
+async function inspectVrmMaterials(path, label) {
+  const bytes = await readFile(path);
+  if (bytes.toString("ascii", 0, 4) !== "glTF" || bytes.readUInt32LE(4) !== 2) {
+    throw new Error("Cannot inspect materials in an invalid VRM: " + path);
+  }
+  const jsonLength = bytes.readUInt32LE(12);
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+  const vrm = document.extensions?.VRM;
+  const properties = new Map((vrm?.materialProperties || []).map(property => [String(property.name || ""), property]));
+  const usage = new Map();
+  for (const node of document.nodes || []) {
+    if (!Number.isInteger(node.mesh)) continue;
+    const mesh = document.meshes?.[node.mesh];
+    for (const primitive of mesh?.primitives || []) {
+      if (!Number.isInteger(primitive.material)) continue;
+      const names = usage.get(primitive.material) || new Set();
+      names.add(String(node.name || mesh.name || "unnamed mesh"));
+      usage.set(primitive.material, names);
+    }
+  }
+
+  const records = (document.materials || []).map((material, index) => {
+    const vrmProperty = properties.get(String(material.name || ""));
+    const baseColor = material.pbrMetallicRoughness?.baseColorFactor || null;
+    return {
+      index,
+      name: String(material.name || "material-" + index),
+      shader: vrmProperty?.shader || "glTF/PBR",
+      color: vrmProperty?.vectorProperties?._Color || baseColor,
+      shadeColor: vrmProperty?.vectorProperties?._ShadeColor || null,
+      receiveShadow: vrmProperty?.floatProperties?._ReceiveShadowRate ?? null,
+      emission: vrmProperty?.vectorProperties?._EmissionColor || null,
+      usedBy: [...(usage.get(index) || [])]
+    };
+  });
+  const candidates = records.filter(record =>
+    /skin|face|body|flesh|head|hand|neck|肌|顔|皮膚/i.test(record.name + " " + record.usedBy.join(" "))
+  );
+  console.log("[VRM RAW MATERIAL AUDIT]", label, JSON.stringify({
+    materialCount: records.length,
+    mtoonCount: records.filter(record => record.shader === "VRM/MToon").length,
+    candidates,
+    allMaterials: records
+  }));
+  return records;
+}
+
 async function inspectGlb(path) {
   const bytes = await readFile(path);
   if (bytes.length < 500000 || bytes.toString("ascii", 0, 4) !== "glTF") {
@@ -144,7 +191,9 @@ async function isValidDetailedGlb(path, asset) {
 // Four existing lead characters: keep official portrait files for the bottom cards,
 // and restore their corresponding rigged VRM models for the large main 3D stage.
 for (const item of manifest.humanoids) {
-  await download(item.model_url, join(publicDir, item.file), isValidVrm);
+  const modelPath = join(publicDir, item.file);
+  await download(item.model_url, modelPath, isValidVrm);
+  await inspectVrmMaterials(modelPath, item.display_name);
   const filename = item.id + "-portrait.webp";
   await download(item.thumbnail_url, join(publicDir, filename), isValidImage);
   item.thumbnail_file = filename;
@@ -152,7 +201,9 @@ for (const item of manifest.humanoids) {
 
 // The mascot is a different, fully authored feminine anime VRM character
 // (Darkness). Keep the exact matching official model preview for its card.
-await download(manifest.mascot.model_url, join(publicDir, manifest.mascot.file), isValidVrm);
+const mascotModelPath = join(publicDir, manifest.mascot.file);
+await download(manifest.mascot.model_url, mascotModelPath, isValidVrm);
+await inspectVrmMaterials(mascotModelPath, manifest.mascot.display_name);
 const mascotPortrait = manifest.mascot.thumbnail_file || (manifest.mascot.id + "-portrait.webp");
 await download(manifest.mascot.thumbnail_url, join(publicDir, mascotPortrait), isValidImage);
 manifest.mascot.thumbnail_file = mascotPortrait;
