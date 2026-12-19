@@ -150,8 +150,11 @@ const talkState = syntheticDriver.update(7.7, 0.7, 0.1, true);
 assert.equal(talkState.activeClip, "Idle_Talking_Loop", "The authored talking loop must become active after crossfade");
 assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "Pointer gaze must drive the VRM right-look expression");
 assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talking motion must add a restrained A mouth shape");
-assert.equal(syntheticDriver.update(22.0).transitioning, true, "The authored interaction clip must crossfade in");
-assert.equal(syntheticDriver.update(22.7).activeClip, "Interact", "The authored interaction clip must finish its crossfade");
+assert.equal(syntheticDriver.update(17.2).transitioning, true, "The authored interaction clip must crossfade in on its staggered cycle");
+const interactionState = syntheticDriver.update(17.9);
+assert.equal(interactionState.activeClip, "Interact", "The authored interaction clip must finish its crossfade");
+assert.equal(interactionState.interacting, true, "The interaction gesture must report its active state");
+assert.ok(presetCalls.some(([name, value]) => name === "joy" && value >= 0.18), "A natural interaction gesture must produce a subtle friendly expression");
 assert.ok([...Object.values(humanoidBone)].every(node =>
   Number.isFinite(node.rotationQuaternion.x) &&
   Number.isFinite(node.rotationQuaternion.y) &&
@@ -168,22 +171,24 @@ assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./model
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
 assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "All five live VRM characters must remain enabled at their own stage positions");
-assert.ok(main.includes("const bodySilhouetteWidth = Math.max(item.height * 0.18, shoulderSpan * 1.2, 1.72)"), "Each avatar's usable stage width must come from shoulders and head width, not T-pose armspan");
-assert.ok(main.includes("function arrangeCast()") && main.includes("const totalWidth = widths.reduce"), "The cast must be spaced from measured shoulder/head silhouettes");
-assert.ok(main.includes("const gap = Math.max(0.42, widest * 0.20)") && main.includes("slot.position.x = centerX"), "Each character must have a padded silhouette gap on the main screen");
-assert.ok(main.includes("horizontalHalfFov") && main.includes("engine.getAspectRatio(camera)"), "The camera must auto-fit the full cast at the current screen aspect ratio");
+assert.ok(main.includes("const bodySilhouetteWidth = Math.max(item.height * 0.18, shoulderSpan * 1.2, 1.72)"), "Each avatar's usable stage width must come from measured shoulder and head width, not T-pose armspan");
+assert.ok(main.includes("function arrangeCast()") && main.includes('ids: ["shila", "realsifo", "silvia"]') && main.includes('ids: ["handoko", "idol_penguin"]'), "The stage must use the measured 3+2 waist-up group portrait layout");
+assert.ok(main.includes("const gap = Math.max(1.05, widest * 0.42)") && main.includes("slot.position.set(centerX, slot.metadata.baseY + row.lift, row.z)"), "Each character must have a padded silhouette gap and a vertically separated row");
+assert.ok(main.includes("function setUpperBodyClip(slot, enabled, waistY)") && main.includes("new BABYLON.Plane(0, -1, 0, waistY)"), "The upper row must be clipped at the waist using the correctly oriented world plane");
+assert.ok(main.includes("mesh.onBeforeRenderObservable.add") && main.includes("mesh.onAfterRenderObservable.add"), "Per-mesh clip plane state must be enabled only while that avatar is rendered");
+assert.ok(main.includes("shadowGenerator.removeShadowCaster(mesh)") && main.includes("mesh.metadata.idolPenguinShadowCaster"), "Upper-row clipped avatars must not cast full-body floor shadows and duplicate casters must be prevented");
+assert.ok(main.includes("const frameHeight = Math.max(1, upperHeadY - lowerWaistY + verticalPadding)") && main.includes("const targetY = (upperHeadY + lowerWaistY) / 2"), "The camera must frame from the front row waist to the rear row heads");
+assert.ok(main.includes("camera.fov = 0.58") && main.includes("Math.max(8.6, horizontalRadius, verticalRadius)"), "The responsive camera must fit the two-row waist-up lineup from both axes");
 assert.ok(main.includes("texture.anisotropicFilteringLevel = Math.max(texture.anisotropicFilteringLevel || 1, 8)"), "Original VRM textures must use higher-quality filtering");
 assert.doesNotMatch(main, /FEATURED_STAGE_X/, "No stale single-hero coordinate may break avatar loading");
-assert.ok(main.includes("ring.position.set(item.x, 0.09, item.z)"), "Each character attachment must use its own valid stage coordinate");
 assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
-assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, halfBodyTargetY, STAGE_Z - radius))") && main.includes("const halfBodyTargetY = targetYTotal / entries.length"), "The title camera must target the actual waist-to-head midpoint for the imported cast");
-assert.ok(main.includes("const waistUpFrameHeight = Math.max(6.1") && main.includes("const verticalRadius = (waistUpFrameHeight / 2) / Math.tan(camera.fov / 2)"), "The title camera must fit the upper-body height independently of horizontal spacing");
-assert.ok(main.includes("camera.fov = 0.58") && main.includes("Math.max(8.6, horizontalRadius, verticalRadius)"), "The responsive camera must fit five shoulder-spaced waist-up models without using armspan bounds");
 assert.ok(main.includes("const shoulderSpan = leftShoulder && rightShoulder"), "Shoulder world positions must be measured only after VRM scaling is applied");
 assert.ok(main.includes('{ id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -3'), "Realsifo must have a visible main-stage position and be separated from Shila");
 assert.ok(main.includes("material.outlineWidthMode = 2") && main.includes("material.outlineColorMode = 0") && main.includes('FromHexString("#292431")'), "Imported VRM MToon materials must use a restrained anime ink outline");
 assert.ok(main.includes("material.shadeToony = isSkin ? 0.84") && main.includes("material.outlineWidth = 0.16"), "Imported VRM MToon materials must have controlled cel shadows and fine anime ink outlines");
 assert.ok(main.includes("const skinTint = new BABYLON.Color3(0.82, 0.68, 0.64)") && main.includes("const skinPattern = /skin|face|eyelid|cheek"), "Face and skin materials must receive a stronger warm correction using VRM mesh/material metadata");
+assert.ok(main.includes("const skinMaterialAudit = [...avatarMaterials.entries()]") && main.includes("selectedAsSkin:"), "The runtime must log every material and the exact skin classification decision");
+assert.ok(provisioner.includes("async function inspectVrmMaterials(path, label)") && provisioner.includes("vectorProperties?._Color") && provisioner.includes("vectorProperties?._ShadeColor") && provisioner.includes("[VRM RAW MATERIAL AUDIT]"), "CI must expose raw VRM MToon colour metadata and all mesh-to-material usage for every avatar");
 assert.ok(main.includes("const materialPropertyByName = new Map(vrmMaterialProperties.map") && main.includes("const nonSkinPattern = /hair|brow|lash"), "Skin selection must use VRM material-property names while excluding hair, eyes and clothing");
 assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.30 : 0.86") && main.includes("material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.075)"), "Skin shading must be separated from indirect ambient light");
 assert.ok(main.includes("texture.gammaSpace = true") && main.includes("texture.gammaSpace = false"), "Colour textures must use sRGB while normal maps remain linear");
@@ -199,7 +204,11 @@ assert.ok(main.includes("motion?.update(frameTime") && main.includes("manager.up
 assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Talking_Loop") && motionRuntime.includes("Interact"), "The runtime must include authored idle, talking-idle and interaction animations");
 assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motionRuntime.includes("rest.multiply(key.delta)"), "Animation clips must be retargeted relative to each source and destination rest pose");
 assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
-assert.ok(motionRuntime.includes("const blinkEnvelope = start =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
+assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
+assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 24) + 24) % 24"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
+assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0"), "Natural gaze must glance away, pause and return rather than only follow the pointer");
+assert.ok(motionRuntime.includes("const gestureWeight = item.id === \"idol_penguin\" ? 0.64 : 0.70") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, animated, gestureWeight)"), "Large authored interaction gestures must be softened so neighbouring characters retain separate silhouettes");
+assert.ok(motionRuntime.includes("interacting ? 0.18 : 0.045"), "An interaction gesture must layer a friendly facial expression");
 assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
 assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "The former canned gesture controller must be removed");
@@ -293,4 +302,4 @@ await stat(new URL("../dist/motions/universal-animation-library.glb", import.met
 await stat(new URL("../dist/motions/LICENSE-ANIMATIONS.txt", import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five shoulder-spaced waist-up VRM avatars, MToon skin correction, original textures, Quaternius CC0 authored motion retargeting, smooth crossfades, gaze/blinks, spring-bone order and matching portraits.");
+console.log("Demo checks passed: five collision-spaced 3+2 waist-up VRM avatars with rear waist clipping, raw VRM material audits, MToon skin correction, Quaternius CC0 retargeted animation, per-avatar gaze/blinks and spring-bone order.");
