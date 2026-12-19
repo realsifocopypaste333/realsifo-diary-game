@@ -241,7 +241,7 @@ function attachModel(item, rootNode, meshes) {
         texture.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
       }
     }
-    for (const texture of [material.bumpTexture, material.bumpTexture]) {
+    for (const texture of [material.bumpTexture, material.normalTexture]) {
       if (texture) texture.gammaSpace = false;
     }
 
