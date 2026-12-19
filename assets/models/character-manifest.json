@@ -59,7 +59,7 @@
     "display_name": "Idol Penguin",
     "file": "idol-penguin.gltf",
     "license": "Original model for this demo; project-code license applies.",
-    "source": "assets/models/idol-penguin.gltf.gz.b64",
-    "format": "glTF 2.0"
+    "source": "tools/build-penguin.mjs",
+    "format": "glTF 2.0, procedurally generated original mascot geometry"
   }
 }
