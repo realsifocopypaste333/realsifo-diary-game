@@ -107,7 +107,7 @@ assert.ok(manifest.mascot.model_url.endsWith("/victoria-rubin.vrm"), "Penguin gi
 assert.ok(manifest.mascot.thumbnail_url.endsWith("/victoria-rubin.webp"), "The penguin VTuber card must use its matching Victoria Rubin preview");
 assert.equal(manifest.mascot.thumbnail_file, "idol_penguin-victoria-portrait.webp", "The new penguin card must not reuse a stale old portrait filename");
 assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
-assert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.id + \"-portrait.webp\""), "The provisioner must download the penguin girl portrait for the fifth card");
+assert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.thumbnail_file ||"), "The provisioner must download the unique penguin girl portrait for the fifth card");
 assert.ok(provisioner.includes("\"penguin-girl-base.vrm\"") && provisioner.includes("\"penguin-vita.vrm\""), "The superseded generic and Vita mascot avatars must be removed from local assets");
 assert.doesNotMatch(provisioner, /await unlink\\(join\\(publicDir, item\\.file\\)\\)/, "The provisioner must not delete the VRM models after download");
 assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete generated mascot must stay removed");
@@ -118,10 +118,12 @@ for (const item of [...manifest.humanoids, manifest.mascot]) {
   const facts = parseVrm(bytes, item.display_name);
   console.log("VTuber-ready VRM:", item.display_name, facts.triangles, "triangles |", facts.mappedBoneCount, "mapped bones |", facts.blendShapeCount, "facial expressions");
 }
-for (const item of [...manifest.humanoids, manifest.mascot]) {
+for (const item of manifest.humanoids) {
   const portrait = await readFile(new URL("../public/models/" + item.id + "-portrait.webp", import.meta.url));
   assert.ok(portrait.length > 256 && portrait.toString("ascii", 0, 4) === "RIFF", item.display_name + " card portrait must be restored");
 }
+const mascotPortrait = await readFile(new URL("../public/models/" + manifest.mascot.thumbnail_file, import.meta.url));
+assert.ok(mascotPortrait.length > 256 && mascotPortrait.toString("ascii", 0, 4) === "RIFF", "The penguin card must use the new matching Victoria portrait");
 
 assert.equal(campusManifest.assets.length, 5, "The grand campus must be assembled from multiple detailed architecture/landscape assets");
 assert.ok(campusManifest.assets.every(asset => asset.license === "CC0 1.0" && asset.triangles >= 18000), "Campus assets must be textured CC0 models with detailed geometry");
