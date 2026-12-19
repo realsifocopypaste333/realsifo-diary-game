@@ -1,10 +1,10 @@
 export class MenuMusic {
   constructor(onStatus = () => {}) {
     this.onStatus = onStatus;
-    this.audio = new Audio("./audio/afterschool-sunbeam-loop.ogg");
+    this.audio = new Audio("./audio/berry-soda-loading-loop.ogg");
     this.audio.loop = true;
     this.audio.preload = "auto";
-    this.audio.volume = 0.42;
+    this.audio.volume = 0.46;
     this.muted = false;
     this.started = false;
     this.boundUnlock = event => {
@@ -13,24 +13,26 @@ export class MenuMusic {
     };
     this.audio.addEventListener("playing", () => {
       this.started = true;
-      this.onStatus(this.muted ? "♪ MUSIC MUTED" : "♪ AFTERSCHOOL SUNBEAM");
+      this.onStatus(this.muted ? "♪ MUSIC MUTED" : "♪ KOMPUTEK THEME");
+      document.removeEventListener("pointerdown", this.boundUnlock);
+      document.removeEventListener("keydown", this.boundUnlock);
     });
     this.audio.addEventListener("pause", () => {
       if (!this.muted) this.onStatus("♪ MUSIC PAUSED");
     });
     this.audio.addEventListener("error", () => {
       this.onStatus("♪ MUSIC FILE ERROR");
-      console.error("The local Afterschool Sunbeam OGG could not be decoded.", this.audio.error);
+      console.error("The local Berry Soda Loading OGG could not be decoded.", this.audio.error);
     });
   }
 
   async play() {
     if (!this.audio) return false;
     try {
+      this.audio.muted = this.muted;
       await this.audio.play();
       this.started = true;
-      this.audio.muted = this.muted;
-      this.onStatus(this.muted ? "♪ MUSIC MUTED" : "♪ AFTERSCHOOL SUNBEAM");
+      this.onStatus(this.muted ? "♪ MUSIC MUTED" : "♪ KOMPUTEK THEME");
       return true;
     } catch (error) {
       this.onStatus("♪ CLICK TO START MUSIC");
@@ -40,7 +42,7 @@ export class MenuMusic {
   }
 
   async init() {
-    this.onStatus("♪ AFTERSCHOOL SUNBEAM · CC0");
+    this.onStatus("♪ KOMPUTEK THEME · CC0");
     this.audio.load();
     const started = await this.play();
     if (!started) {
@@ -58,11 +60,7 @@ export class MenuMusic {
     }
     this.muted = !this.muted;
     this.audio.muted = this.muted;
-    if (this.muted) {
-      this.onStatus("♪ MUSIC MUTED");
-    } else {
-      this.onStatus("♪ AFTERSCHOOL SUNBEAM");
-    }
+    this.onStatus(this.muted ? "♪ MUSIC MUTED" : "♪ KOMPUTEK THEME");
     return !this.muted;
   }
 
