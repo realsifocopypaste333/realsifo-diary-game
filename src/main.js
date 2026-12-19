@@ -1,5 +1,6 @@
 import * as BABYLON from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
@@ -8,49 +9,75 @@ const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
 const toast = document.querySelector("#toast");
 const engine = new BABYLON.Engine(canvas, true, {
-  preserveDrawingBuffer: false, stencil: true, antialias: true, adaptToDeviceRatio: true
+  preserveDrawingBuffer: false,
+  stencil: true,
+  antialias: true,
+  adaptToDeviceRatio: true
 });
 const scene = new BABYLON.Scene(engine);
-scene.clearColor = new BABYLON.Color4(0.37, 0.64, 0.9, 1);
-scene.ambientColor = new BABYLON.Color3(0.46, 0.5, 0.62);
+scene.clearColor = new BABYLON.Color4(0.46, 0.68, 0.9, 1);
+scene.ambientColor = new BABYLON.Color3(0.42, 0.47, 0.58);
+scene.metadata = scene.metadata || {};
+scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
 const camera = new BABYLON.ArcRotateCamera(
-  "campus-camera", Math.PI / 2, 1.34, 22.2, new BABYLON.Vector3(0, 4.3, 0.4), scene
+  "idol-pinguin-fixed-title-camera",
+  Math.PI / 2,
+  1.34,
+  20.5,
+  new BABYLON.Vector3(0, 3.7, -1.5),
+  scene
 );
-camera.fov = 0.88;
-camera.lowerRadiusLimit = 18.5;
-camera.upperRadiusLimit = 25.5;
-camera.radius = 22.2;
-camera.lowerBetaLimit = 1.05;
-camera.upperBetaLimit = 1.48;
-camera.attachControl(canvas, true);
-camera.inputs.clear();
+camera.fov = 0.72;
+camera.lowerRadiusLimit = 20.5;
+camera.upperRadiusLimit = 20.5;
+camera.lowerBetaLimit = 1.34;
+camera.upperBetaLimit = 1.34;
+// The title camera is deliberately not attached to the pointer and never orbits.
+camera.detachControl();
 
-const hemi = new BABYLON.HemisphericLight("sky-fill", new BABYLON.Vector3(0, 1, 0), scene);
-hemi.intensity = 1.08;
-hemi.groundColor = new BABYLON.Color3(0.25, 0.23, 0.38);
-const sun = new BABYLON.DirectionalLight("morning-sun", new BABYLON.Vector3(-0.42, -1, 0.34), scene);
-sun.position = new BABYLON.Vector3(-12, 20, -14);
-sun.intensity = 1.38;
+const hemi = new BABYLON.HemisphericLight("anime-sky-fill", new BABYLON.Vector3(0, 1, 0), scene);
+hemi.intensity = 0.94;
+hemi.groundColor = new BABYLON.Color3(0.34, 0.35, 0.43);
+const sun = new BABYLON.DirectionalLight("anime-morning-sun", new BABYLON.Vector3(-0.4, -1, 0.38), scene);
+sun.position = new BABYLON.Vector3(-22, 34, 28);
+sun.intensity = 1.52;
+sun.autoUpdateExtends = true;
+sun.shadowEnabled = true;
+const rimLight = new BABYLON.PointLight("character-stage-rim-light", new BABYLON.Vector3(0, 7, 14), scene);
+rimLight.diffuse = BABYLON.Color3.FromHexString("#83dfff");
+rimLight.intensity = 0.42;
 
 scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-scene.fogDensity = 0.0018;
-scene.fogColor = new BABYLON.Color3(0.67, 0.79, 0.94);
+scene.fogDensity = 0.00065;
+scene.fogColor = new BABYLON.Color3(0.61, 0.74, 0.86);
 
-const animePipeline = new BABYLON.DefaultRenderingPipeline("idol-anime-cinematic-pipeline", true, scene, [camera]);
+const animePipeline = new BABYLON.DefaultRenderingPipeline("idol-pinguin-anime-cinematic-pipeline", true, scene, [camera]);
 animePipeline.fxaaEnabled = true;
 animePipeline.bloomEnabled = true;
-animePipeline.bloomThreshold = 0.68;
-animePipeline.bloomWeight = 0.28;
-animePipeline.bloomKernel = 64;
+animePipeline.bloomThreshold = 0.74;
+animePipeline.bloomWeight = 0.2;
+animePipeline.bloomKernel = 72;
 animePipeline.imageProcessingEnabled = true;
-animePipeline.imageProcessing.contrast = 1.16;
-animePipeline.imageProcessing.exposure = 1.08;
+animePipeline.imageProcessing.contrast = 1.12;
+animePipeline.imageProcessing.exposure = 1.06;
+
+const roster = [
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -5.8, z: 8.5, height: 5.0, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.9, z: 8.5, height: 5.0, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 5.0, role: "SECURITY CLUB", phase: 4.8 },
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.9, z: 8.5, height: 5.0, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-girl-base.vrm", x: 5.8, z: 8.5, height: 5.0, role: "PENGUIN IDOL", phase: 9.6, mascot: true }
+];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
 const characterCards = [...document.querySelectorAll(".roster-card")];
-const stageCharacters = [...document.querySelectorAll(".main-cast-member")];
 const musicButton = document.querySelector("#music-toggle");
+const avatarSlots = new Map();
+const avatarMotions = new Map();
+const avatarManagers = new Map();
+const avatarStageRings = new Map();
+let selectedCharacter = "shila";
 let selectedMenuIndex = 0;
 let toastTimer = null;
 let frameTime = 0;
@@ -60,121 +87,366 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
 }
 
 function selectMenu(index) {
   selectedMenuIndex = (index + menuButtons.length) % menuButtons.length;
   menuButtons.forEach((button, i) => button.classList.toggle("active", i === selectedMenuIndex));
 }
-
 function activateMenu() {
   const key = menuButtons[selectedMenuIndex]?.dataset.menu;
   const messages = {
-    "new-game": "NEW GAME selected. The matching character portraits and anime campus are ready.",
+    "new-game": "NEW GAME selected. The live 3D cast and grand Komputek campus are ready.",
     "continue": "No local save exists in this title-menu demo yet.",
     "chapter": "Chapter 01 — The Signal",
     "gallery": "Gallery menu selected.",
     "settings": "Settings menu selected.",
-    "credits": "IDOL PINGUIN · Babylon.js · shared character portraits · licensed BGM",
+    "credits": "IDOL PINGUIN · Babylon.js · CC0 VRM cast · detailed CC0 campus assets",
     "exit": "Close this browser tab to exit the demo."
   };
   showToast(messages[key] || "Menu selected.");
 }
-
 menuButtons.forEach((button, index) => button.addEventListener("click", () => {
   selectMenu(index);
   activateMenu();
 }));
 
 function selectCharacter(id) {
+  selectedCharacter = id;
   characterCards.forEach(card => card.classList.toggle("selected", card.dataset.character === id));
-  stageCharacters.forEach(character => {
-    character.classList.toggle("selected", character.dataset.stageCharacter === id);
-  });
-  const card = characterCards.find(item => item.dataset.character === id);
-  if (card) showToast(card.querySelector("strong")?.textContent + " selected.");
+  for (const [characterId, ring] of avatarStageRings) {
+    ring.visibility = characterId === id ? 1 : 0.24;
+    ring.scaling.setAll(characterId === id ? 1.16 : 1);
+  }
+  const character = roster.find(item => item.id === id);
+  if (character) showToast(character.name + " selected.");
 }
-
 characterCards.forEach(card => card.addEventListener("click", () => {
   selectCharacter(card.dataset.character);
 }));
 
-function setCharacterPortrait(item) {
-  const card = document.querySelector('[data-character="' + item.id + '"]');
-  const stageCharacter = document.querySelector('[data-stage-character="' + item.id + '"]');
-  const cardImage = card?.querySelector(".portrait-image");
-  const stageImage = stageCharacter?.querySelector(".main-cast-image");
-  const status = card?.querySelector(".portrait-status");
+function modelBounds(meshes) {
+  const visible = (meshes || []).filter(mesh => mesh?.getTotalVertices?.() > 0);
+  let minY = Infinity, maxY = -Infinity;
+  let minX = Infinity, maxX = -Infinity;
+  for (const mesh of visible) {
+    mesh.computeWorldMatrix(true);
+    const bounds = mesh.getBoundingInfo().boundingBox;
+    minY = Math.min(minY, bounds.minimumWorld.y);
+    maxY = Math.max(maxY, bounds.maximumWorld.y);
+    minX = Math.min(minX, bounds.minimumWorld.x);
+    maxX = Math.max(maxX, bounds.maximumWorld.x);
+  }
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY - minY < 0.1) {
+    throw new Error("Imported VRM has no measurable humanoid geometry.");
+  }
+  return { minY, maxY, height: maxY - minY, width: maxX - minX };
+}
 
-  if (!card || !stageCharacter || !cardImage || !stageImage || !item.thumbnail_file) {
-    throw new Error("The shared card/main portrait is missing for " + item.id + ".");
+function attachModel(item, rootNode, meshes) {
+  const bounds = modelBounds(meshes);
+  const slot = new BABYLON.TransformNode("live-3d-slot-" + item.id, scene);
+  rootNode.parent = slot;
+  const scale = item.height / bounds.height;
+  slot.scaling.setAll(scale);
+  const baseY = -bounds.minY * scale;
+  slot.position.set(item.x, baseY, item.z);
+  // Keep the imported model facing the camera. No automatic yaw or turning.
+  slot.rotation.set(0, 0, 0);
+  slot.metadata = { characterId: item.id, baseY, baseScale: scale };
+  avatarSlots.set(item.id, slot);
+
+  const ring = BABYLON.MeshBuilder.CreateTorus("character-selection-ring-" + item.id, {
+    diameter: 1.72, thickness: 0.042, tessellation: 96
+  }, scene);
+  ring.position.set(item.x, 0.09, item.z);
+  const ringMaterial = new BABYLON.StandardMaterial("character-ring-material-" + item.id, scene);
+  ringMaterial.diffuseColor = BABYLON.Color3.FromHexString(item.id === "idol_penguin" ? "#ffe18b" : "#71dcff");
+  ringMaterial.emissiveColor = ringMaterial.diffuseColor.scale(0.68);
+  ringMaterial.specularColor = BABYLON.Color3.White();
+  ring.material = ringMaterial;
+  ring.visibility = item.id === selectedCharacter ? 1 : 0.24;
+  avatarStageRings.set(item.id, ring);
+
+  for (const mesh of meshes || []) {
+    if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
+    mesh.isPickable = false;
+    mesh.receiveShadows = true;
+  }
+  return slot;
+}
+
+function makeMaterial(name, hex, roughness = 0.72, metallic = 0) {
+  const material = new BABYLON.PBRMaterial(name, scene);
+  material.albedoColor = BABYLON.Color3.FromHexString(hex);
+  material.roughness = roughness;
+  material.metallic = metallic;
+  material.environmentIntensity = 0.54;
+  return material;
+}
+
+function addPenguinGirlCostume(manager) {
+  const bones = manager.humanoidBone;
+  const head = bones.head;
+  const chest = bones.chest || bones.spine;
+  const hips = bones.hips;
+  if (!head || !chest || !hips) throw new Error("Penguin-girl base VRM is missing head/chest/hip bones.");
+
+  const navy = makeMaterial("penguin-hood-midnight", "#101b3c", 0.42, 0.08);
+  const snow = makeMaterial("penguin-coat-snow", "#f3f7ff", 0.6, 0);
+  const ice = makeMaterial("penguin-scarf-ice", "#63d8f4", 0.38, 0.04);
+  const gold = makeMaterial("penguin-beak-gold", "#ffbd42", 0.34, 0.12);
+  const orange = makeMaterial("penguin-boot-orange", "#f28b31", 0.48, 0.03);
+  const blush = makeMaterial("penguin-hood-pink", "#f4a8ca", 0.56, 0);
+
+  function sphere(name, parent, material, position, scaling, segments = 64) {
+    const mesh = BABYLON.MeshBuilder.CreateSphere(name, {
+      diameter: 1, segments, updatable: false
+    }, scene);
+    mesh.parent = parent;
+    mesh.position.copyFrom(BABYLON.Vector3.FromArray(position));
+    mesh.scaling.copyFrom(BABYLON.Vector3.FromArray(scaling));
+    mesh.material = material;
+    mesh.isPickable = false;
+    return mesh;
   }
 
-  // Both displays use the exact same local image file: no alternate render or avatar.
-  const imageUrl = "./models/" + item.thumbnail_file;
-  cardImage.src = imageUrl;
-  stageImage.src = imageUrl;
-  cardImage.hidden = false;
-  stageImage.hidden = false;
-  const ready = () => { if (status) status.textContent = "MATCHED TO MAIN"; };
-  cardImage.addEventListener("load", ready, { once: true });
-  stageImage.addEventListener("error", () => {
-    if (status) status.textContent = "PORTRAIT LOAD FAILED";
-  }, { once: true });
-  if (cardImage.complete && cardImage.naturalWidth > 0) ready();
-}
+  // Hood sits just behind the face so the original anime eyes, hair and expression remain visible.
+  sphere("penguin-girl-hood-dome", head, navy, [0, 0.16, -0.16], [0.68, 0.66, 0.58], 72);
+  sphere("penguin-girl-hood-inner-rim", head, ice, [0, -0.03, -0.035], [0.59, 0.16, 0.54], 64);
+  sphere("penguin-girl-hood-beak", head, gold, [0, 0.36, 0.245], [0.22, 0.13, 0.16], 48);
+  sphere("penguin-girl-hood-left-eye-patch", head, snow, [-0.235, 0.33, 0.12], [0.105, 0.13, 0.055], 48);
+  sphere("penguin-girl-hood-right-eye-patch", head, snow, [0.235, 0.33, 0.12], [0.105, 0.13, 0.055], 48);
+  sphere("penguin-girl-hood-left-eye", head, navy, [-0.235, 0.33, 0.176], [0.036, 0.045, 0.025], 40);
+  sphere("penguin-girl-hood-right-eye", head, navy, [0.235, 0.33, 0.176], [0.036, 0.045, 0.025], 40);
 
-function setMascotMatch() {
-  const card = document.querySelector('[data-character="idol_penguin"]');
-  const mainMascot = document.querySelector('[data-stage-character="idol_penguin"]');
-  if (!card || !mainMascot) throw new Error("The matching penguin card/main portrait is missing.");
-  const status = card.querySelector(".portrait-status");
-  if (status) status.textContent = "MATCHED TO MAIN";
-}
+  // Smooth coat, bright belly panel and scarf are parented to chest/hip bones.
+  const coat = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-hoodie-coat", {
+    radius: 0.34, height: 0.96, subdivisions: 12, tessellation: 64
+  }, scene);
+  coat.parent = chest;
+  coat.position.set(0, -0.18, -0.015);
+  coat.scaling.set(1.15, 1.0, 0.92);
+  coat.material = navy;
+  coat.isPickable = false;
+  sphere("penguin-girl-belly-panel", chest, snow, [0, -0.19, 0.29], [0.53, 0.64, 0.19], 72);
 
-async function autoLoadCharacters() {
-  renderStatus.textContent = "LOADING THE SAME PORTRAITS AS THE CARDS";
-  try {
-    const response = await fetch("./models/manifest.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error("Character portrait files are missing. Run npm start once to download the shared card images.");
+  const collar = BABYLON.MeshBuilder.CreateTorus("penguin-girl-scarf-collar", {
+    diameter: 0.58, thickness: 0.09, tessellation: 96
+  }, scene);
+  collar.parent = chest;
+  collar.position.set(0, 0.18, 0.05);
+  collar.material = ice;
+  collar.isPickable = false;
+
+  const scarfTail = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-scarf-tail", {
+    radius: 0.085, height: 0.48, subdivisions: 8, tessellation: 48
+  }, scene);
+  scarfTail.parent = chest;
+  scarfTail.position.set(0.23, -0.08, 0.22);
+  scarfTail.rotation.z = -0.28;
+  scarfTail.material = blush;
+  scarfTail.isPickable = false;
+
+  const skirt = BABYLON.MeshBuilder.CreateCylinder("penguin-girl-snow-skirt", {
+    height: 0.42, diameterTop: 0.56, diameterBottom: 0.94, tessellation: 72
+  }, scene);
+  skirt.parent = hips;
+  skirt.position.set(0, -0.29, 0);
+  skirt.material = snow;
+  skirt.isPickable = false;
+
+  for (const side of ["left", "right"]) {
+    const upperArm = bones[side + "UpperArm"];
+    const lowerArm = bones[side + "LowerArm"];
+    const foot = bones[side + "Foot"];
+    if (upperArm) {
+      const sleeve = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-" + side + "-flipper-sleeve", {
+        radius: 0.16, height: 0.72, subdivisions: 10, tessellation: 64
+      }, scene);
+      sleeve.parent = upperArm;
+      sleeve.position.set(0, -0.23, 0);
+      sleeve.material = navy;
+      sleeve.isPickable = false;
+      const cuff = BABYLON.MeshBuilder.CreateTorus("penguin-girl-" + side + "-cuff", {
+        diameter: 0.28, thickness: 0.055, tessellation: 64
+      }, scene);
+      cuff.parent = lowerArm || upperArm;
+      cuff.position.set(0, -0.25, 0);
+      cuff.material = ice;
+      cuff.isPickable = false;
     }
-    const manifest = await response.json();
-    let ready = 0;
-    for (const item of manifest.humanoids) {
-      try {
-        setCharacterPortrait(item);
-        ready += 1;
-      } catch (error) {
-        const status = document.querySelector('[data-character="' + item.id + '"] .portrait-status');
-        if (status) status.textContent = "PORTRAIT FAILED";
-        console.error("Could not show the shared portrait for " + item.display_name + ":", error);
+    if (foot) {
+      const boot = BABYLON.MeshBuilder.CreateSphere("penguin-girl-" + side + "-boot", {
+        diameter: 1, segments: 48
+      }, scene);
+      boot.parent = foot;
+      boot.position.set(0, -0.04, 0.08);
+      boot.scaling.set(0.17, 0.11, 0.25);
+      boot.material = orange;
+      boot.isPickable = false;
+    }
+  }
+
+  // Small gold clasp and snowflake-like shoulder details make the outfit feel authored.
+  sphere("penguin-girl-scarf-clasp", chest, gold, [0, 0.07, 0.34], [0.11, 0.11, 0.055], 48);
+  sphere("penguin-girl-hood-left-blush", head, blush, [-0.29, 0.04, 0.26], [0.06, 0.035, 0.02], 40);
+  sphere("penguin-girl-hood-right-blush", head, blush, [0.29, 0.04, 0.26], [0.06, 0.035, 0.02], 40);
+}
+
+function createHumanoidMotionController(item, manager) {
+  const humanoid = manager.humanoidBone;
+  const names = [
+    "hips", "spine", "chest", "upperChest", "neck", "head",
+    "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm",
+    "leftLowerArm", "rightLowerArm", "leftHand", "rightHand",
+    "leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg",
+    "leftFoot", "rightFoot",
+    "leftThumbProximal", "leftIndexProximal", "leftMiddleProximal", "leftRingProximal", "leftLittleProximal",
+    "rightThumbProximal", "rightIndexProximal", "rightMiddleProximal", "rightRingProximal", "rightLittleProximal"
+  ];
+  const nodes = {};
+  const baseRotations = {};
+  for (const name of names) {
+    try {
+      const node = humanoid[name];
+      if (!node) continue;
+      if (!node.rotationQuaternion) {
+        node.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(node.rotation.x, node.rotation.y, node.rotation.z);
+      }
+      nodes[name] = node;
+      baseRotations[name] = node.rotationQuaternion.clone();
+    } catch {
+      // Optional VRM bones vary by avatar. Missing bones are ignored safely.
+    }
+  }
+  if (!nodes.head || !nodes.hips || (!nodes.leftUpperArm && !nodes.rightUpperArm)) {
+    throw new Error(item.name + " VRM is missing core humanoid bones.");
+  }
+
+  const blinkNames = (typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [])
+    .filter(name => /blink/i.test(name));
+  const waveSide = item.id === "silvia" || item.id === "handoko" ? "left" : "right";
+
+  return {
+    item,
+    manager,
+    nodes,
+    baseRotations,
+    blinkNames,
+    phase: item.phase,
+    mode: "idle",
+    update(time) {
+      const t = (time + this.phase) % 18;
+      const mode = t > 5.5 && t < 8.7 ? "wave" : (t > 12.2 && t < 14.6 ? "cheer" : "idle");
+      this.mode = mode;
+      const blend = Math.min(1, Math.max(0, (t > 5.5 && t < 8.7) ? Math.min((t - 5.5) / 0.45, (8.7 - t) / 0.45) : (t > 12.2 && t < 14.6 ? Math.min((t - 12.2) / 0.45, (14.6 - t) / 0.45) : 0)));
+      const breath = Math.sin(time * 1.7 + this.phase) * 0.022;
+      const settle = Math.sin(time * 0.7 + this.phase) * 0.012;
+      const beat = time * 3.5 + this.phase;
+      const pose = {};
+      const put = (bone, x = 0, y = 0, z = 0) => { pose[bone] = [x, y, z]; };
+
+      // The face never looks left/right. Only a tiny natural pitch/roll is allowed.
+      put("hips", 0, 0, settle);
+      put("spine", breath * 0.45, 0, settle * 0.7);
+      put("chest", breath, 0, 0);
+      put("upperChest", breath * 0.55, 0, 0);
+      put("neck", 0.008 * Math.sin(time * 0.5 + this.phase), 0, 0);
+      put("head", 0.012 * Math.sin(time * 0.9 + this.phase), 0, 0.01 * Math.sin(time * 0.7 + this.phase));
+      put("leftShoulder", 0, 0, 0.018);
+      put("rightShoulder", 0, 0, -0.018);
+      put("leftUpperArm", 0, 0, 0.035);
+      put("rightUpperArm", 0, 0, -0.035);
+      put("leftLowerArm", 0, 0, 0.04);
+      put("rightLowerArm", 0, 0, -0.04);
+      put("leftHand", 0, 0, 0);
+      put("rightHand", 0, 0, 0);
+      put("leftUpperLeg", Math.sin(time * 1.2 + this.phase) * 0.01, 0, 0);
+      put("rightUpperLeg", -Math.sin(time * 1.2 + this.phase) * 0.01, 0, 0);
+
+      const lift = waveSide;
+      const other = lift === "right" ? "left" : "right";
+      const sign = lift === "right" ? -1 : 1;
+      if (mode === "wave") {
+        const wave = blend;
+        put(lift + "Shoulder", 0, 0, sign * 0.14 * wave);
+        put(lift + "UpperArm", -0.1 * wave, 0, sign * 1.12 * wave);
+        put(lift + "LowerArm", -0.66 * wave, 0, sign * 0.1 * wave);
+        put(lift + "Hand", 0, 0, Math.sin(beat * 2.4) * 0.35 * wave);
+        put(other + "UpperArm", 0, 0, (other === "right" ? -0.035 : 0.035) * wave);
+      } else if (mode === "cheer") {
+        put("leftUpperArm", -0.1 * blend, 0, 0.85 * blend);
+        put("rightUpperArm", -0.1 * blend, 0, -0.85 * blend);
+        put("leftLowerArm", -0.2 * blend, 0, 0.08 * blend);
+        put("rightLowerArm", -0.2 * blend, 0, -0.08 * blend);
+        put("hips", 0, 0, settle + Math.sin(beat) * 0.035 * blend);
+      }
+
+      for (const [name, node] of Object.entries(nodes)) {
+        const [x, y, z] = pose[name] || [0, 0, 0];
+        node.rotationQuaternion = baseRotations[name].multiply(BABYLON.Quaternion.FromEulerAngles(x, y, z));
+      }
+
+      if (blinkNames.length) {
+        const blinkTime = (time + this.phase * 0.31) % 4.2;
+        const blink = blinkTime > 3.96 ? Math.sin((blinkTime - 3.96) / 0.24 * Math.PI) : 0;
+        for (const name of blinkNames) manager.morphing(name, Math.max(0, blink));
       }
     }
+  };
+}
+
+async function loadCharacter(item) {
+  const card = document.querySelector('[data-character="' + item.id + '"]');
+  const status = card?.querySelector(".portrait-status");
+  if (status) status.textContent = "LOADING TRUE 3D…";
+  const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", item.file, scene);
+  const managers = scene.metadata.vrmManagers || [];
+  const manager = managers[managers.length - 1];
+  if (!manager?.rootMesh || !manager.humanoidBone) {
+    throw new Error("VRM loader could not create a humanoid manager for " + item.file);
+  }
+  const slot = attachModel(item, manager.rootMesh, imported.meshes);
+  if (item.mascot) addPenguinGirlCostume(manager);
+  manager.update(engine.getDeltaTime());
+  const motion = createHumanoidMotionController(item, manager);
+  avatarMotions.set(item.id, motion);
+  avatarManagers.set(item.id, manager);
+  if (status) status.textContent = "REAL 3D · IDLE";
+  return { slot, manager, motion };
+}
+
+async function loadCharacters() {
+  renderStatus.textContent = "LOADING 5 RIGGED ANIME CHARACTERS";
+  const response = await fetch("./models/manifest.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
+  const manifest = await response.json();
+  let ready = 0;
+  for (const item of [...manifest.humanoids, manifest.mascot]) {
     try {
-      setMascotMatch();
+      const rosterItem = roster.find(row => row.id === item.id);
+      await loadCharacter(rosterItem);
       ready += 1;
     } catch (error) {
-      console.error("Could not match the penguin card to the main display:", error);
+      const status = document.querySelector('[data-character="' + item.id + '"] .portrait-status');
+      if (status) status.textContent = "3D MODEL ERROR";
+      console.error("Could not load " + item.display_name + " as a live 3D model:", error);
+      showToast(item.display_name + " could not load. Check the provisioned VRM files.");
     }
-    renderStatus.textContent = ready === 5
-      ? "5/5 MAIN CHARACTERS MATCH THEIR CARDS"
-      : ready + "/5 PORTRAITS READY · CHECK ASSETS";
-    if (ready === 5) showToast("Main cast now uses the exact same portraits as the character cards.");
-  } catch (error) {
-    renderStatus.textContent = "CHARACTER PORTRAITS NOT FOUND";
-    console.error("Shared character portraits are required:", error);
-    showToast(error.message);
   }
+  renderStatus.textContent = ready === 5 ? "5/5 FULL-SIZE 3D CHARACTERS READY" : ready + "/5 3D CHARACTERS READY · CHECK MODELS";
+  if (ready === 5) showToast("All five rigged 3D anime characters are on the main stage.");
+  selectCharacter(selectedCharacter);
 }
 
 const music = new MenuMusic((state) => {
   if (!musicButton) return;
-  const isMuted = state.includes("MUTED");
-  const isPlaying = state.includes("ON") || state.includes("KOMPUTEK THEME");
-  musicButton.textContent = isMuted ? "♫ MUSIC OFF" : (isPlaying ? "♫ KOMPUTEK THEME" : "♫ TAP TO START");
-  musicButton.setAttribute("aria-pressed", String(!isMuted));
+  const muted = state.includes("MUTED");
+  const playing = state.includes("KOMPUTEK THEME");
+  musicButton.textContent = muted ? "♫ MUSIC OFF" : (playing ? "♫ KOMPUTEK THEME" : "♫ TAP TO START");
+  musicButton.setAttribute("aria-pressed", String(!muted));
   musicButton.title = state;
 });
 musicButton?.addEventListener("click", async () => {
@@ -185,20 +457,19 @@ musicButton?.addEventListener("click", async () => {
 void music.init();
 
 const petals = [];
-const petalMaterial = new BABYLON.StandardMaterial("falling-sakura", scene);
-petalMaterial.diffuseColor = new BABYLON.Color3(1, 0.72, 0.86);
-petalMaterial.emissiveColor = new BABYLON.Color3(0.22, 0.05, 0.13);
-petalMaterial.alpha = 0.82;
-for (let i = 0; i < 52; i += 1) {
-  const mesh = BABYLON.MeshBuilder.CreatePlane("falling-sakura-" + i, {
-    width: 0.12 + (i % 3) * 0.035,
-    height: 0.22 + (i % 4) * 0.035,
+const petalMaterial = new BABYLON.StandardMaterial("falling-sakura-material", scene);
+petalMaterial.diffuseColor = BABYLON.Color3.FromHexString("#ffd0e3");
+petalMaterial.emissiveColor = BABYLON.Color3.FromHexString("#3e1a35");
+petalMaterial.alpha = 0.76;
+for (let i = 0; i < 38; i += 1) {
+  const petal = BABYLON.MeshBuilder.CreatePlane("sakura-petal-" + i, {
+    width: 0.13 + (i % 3) * 0.025,
+    height: 0.19 + (i % 4) * 0.025,
     sideOrientation: BABYLON.Mesh.DOUBLESIDE
   }, scene);
-  mesh.material = petalMaterial;
-  mesh.position.set(((i * 17) % 32) - 16, 1 + ((i * 11) % 15), ((i * 13) % 26) - 9);
-  mesh.rotation.set(i * 0.37, i * 0.22, i * 0.73);
-  petals.push({ mesh, phase: i * 0.91, speed: 0.45 + (i % 7) * 0.08 });
+  petal.material = petalMaterial;
+  petal.position.set(((i * 19) % 30) - 15, 1 + ((i * 13) % 13), ((i * 11) % 30) - 5);
+  petals.push({ mesh: petal, phase: i * 0.83, speed: 0.28 + (i % 5) * 0.055 });
 }
 
 window.addEventListener("keydown", event => {
@@ -220,35 +491,44 @@ window.addEventListener("keydown", event => {
 engine.runRenderLoop(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   frameTime += dt;
-  petals.forEach(({ mesh, phase, speed }) => {
+  for (const { mesh, phase, speed } of petals.map(item => ({
+    mesh: item.mesh, phase: item.phase, speed: item.speed
+  }))) {
     mesh.position.y -= dt * speed;
-    mesh.position.x += Math.sin(frameTime * 0.7 + phase) * dt * 0.22;
-    mesh.rotation.z += dt * speed * 0.65;
-    if (mesh.position.y < -0.4) {
-      mesh.position.y = 14 + (phase % 5);
-      mesh.position.x = ((phase * 7) % 32) - 16;
+    mesh.position.x += Math.sin(frameTime * 0.35 + phase) * dt * 0.12;
+    mesh.rotation.z += dt * speed * 0.22;
+    if (mesh.position.y < -0.25) {
+      mesh.position.y = 12 + (phase % 4);
+      mesh.position.x = ((phase * 5) % 30) - 15;
     }
-  });
-  // Keep the title-screen camera locked: no orbiting or spinning around the cast.
-  if (campusState?.swayTargets) {
-    for (const target of campusState.swayTargets) {
-      target.mesh.rotation.z = target.base + Math.sin(frameTime * 0.72 + target.phase) * 0.012;
-    }
+  }
+
+  for (const [id, slot] of avatarSlots) {
+    const item = roster.find(row => row.id === id);
+    if (!item) continue;
+    // A subtle root bob only; no character yaw, head turning or continuous spin.
+    slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.018;
+  }
+  for (const [id, manager] of avatarManagers) {
+    if (typeof manager.update === "function") manager.update(engine.getDeltaTime());
+    avatarMotions.get(id)?.update(frameTime);
   }
   scene.render();
 });
 
 window.addEventListener("resize", () => engine.resize());
-void loadAnimeCampus(BABYLON, scene, camera).then(state => {
+renderStatus.textContent = "LOADING GRAND 3D CAMPUS + LIVE ANIME CAST";
+void loadAnimeCampus(BABYLON, scene).then(state => {
   campusState = state;
-  renderStatus.textContent = "ANIME CAMPUS 3D · PORTRAITS MATCHED TO CARDS";
+  renderStatus.textContent = "GRAND CAMPUS · 5 LIVE 3D ANIME CHARACTERS";
 }).catch(error => {
-  console.error("Full 3D campus failed to load:", error);
-  renderStatus.textContent = "CAMPUS MODEL LOAD FAILED";
-  showToast("The campus GLB could not be loaded. Run npm start with internet access once.");
+  console.error("Grand 3D campus failed to load:", error);
+  renderStatus.textContent = "CAMPUS MODEL ERROR";
+  showToast("The detailed campus asset set could not load. Check npm run assets.");
 });
-
-renderStatus.textContent = "FULL ANIME CAMPUS LOADING";
-showToast("Loading the detailed 3D campus, matching character portraits and title music.");
-void autoLoadCharacters();
+void loadCharacters().catch(error => {
+  console.error("Rigged 3D characters failed to load:", error);
+  renderStatus.textContent = "3D CHARACTER ASSET ERROR";
+  showToast(error.message);
+});
 window.addEventListener("pagehide", () => music.destroy());
