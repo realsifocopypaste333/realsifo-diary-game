@@ -2,6 +2,8 @@
 
 An original 3D title-screen demo based on the supplied IDOL PINGUIN reference. The whole background is now a real imported GLB campus environment, and the animated VRM cast is placed at full size in the foreground. The project uses Babylon.js 5.19.0 — not Three.js and not a flat image of a 3D scene.
 
+> **MANDATORY: LOW-POLY IS STRICTLY PROHIBITED.** Every character, campus structure, classroom, plant, furniture item, prop, prototype and final asset must meet the detailed 3D art-quality standard. Anime styling, cel shading and ink outlines are allowed only on suitably detailed models; low-detail or faceted geometry is not. See [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md). This rule applies to every branch, including `master`.
+
 ## Run locally
 
 Requirements: Node.js 22+ and npm. First start needs internet to provision the CC0 3D environment, character models and soundtrack. All files are cached under `public/` for later offline starts.
