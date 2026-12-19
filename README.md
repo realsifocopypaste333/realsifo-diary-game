@@ -1,6 +1,6 @@
 # IDOL PINGUIN — Full-screen Babylon.js Anime Campus Demo
 
-An original 3D title-screen demo based on the supplied IDOL PINGUIN reference. The whole background is now a real imported GLB campus environment, and the five main-screen characters are loaded as full-size rigged 3D VRM models. The existing bottom character cards and their portraits are retained unchanged and select the matching live 3D characters. The project uses Babylon.js 5.19.0 — not Three.js and not a flat image of a 3D scene.
+An original 3D title-screen demo based on the supplied IDOL PINGUIN reference. The whole background is now a real imported GLB campus environment, and the five main-screen characters are loaded as full-size rigged 3D VRM models. The existing bottom character cards retain their layout and show all five matching portraits again; they select the matching live 3D characters. The project uses Babylon.js 5.19.0 — not Three.js and not a flat image of a 3D scene.
 
 > **MANDATORY: LOW-POLY IS STRICTLY PROHIBITED.** Every character, campus structure, classroom, plant, furniture item, prop, prototype and final asset must meet the detailed 3D art-quality standard. Anime styling, cel shading and ink outlines are allowed only on suitably detailed models; low-detail or faceted geometry is not. See [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md). This rule applies to every branch, including `master`.
 
@@ -34,10 +34,10 @@ All five new campus/environment sources are CC0 1.0. Their exact URLs, source pa
 ## Main cast — five full-size rigged 3D anime characters
 
 - Shila, Realsifo, Silvia and Handoko load their corresponding CC0 VRM files from the VRoid Project sample library. The original bottom character-card portraits remain unchanged.
-- The main stage renders the actual humanoid skeleton meshes, not enlarged thumbnail images. Each character is uniformly scaled to the same 5 m stage height and positioned with deliberate spacing.
-- The fifth character, Idol Penguin Girl, uses a rigged CC0 VRM female base with a custom smooth penguin hoodie costume attached to the head, chest, hip, arm and foot bones. The face and hair remain visible; the costume has a midnight hood, beak, eye patches, white belly, ice-blue scarf, flipper sleeves and orange boots.
+- The main stage renders actual humanoid skeleton meshes, not enlarged thumbnail images. All five bottom cards restore matching portrait previews, including the new Vita penguin-girl image. Each character is uniformly scaled to the same 6.4 m stage height and framed closer for a more prominent title-screen lineup.
+- The fifth character, Idol Penguin Girl, now uses the complete CC0 Vita silver-haired anime-girl VRM as its new base; the generic female base model has been removed. Its redesigned penguin-idol outfit is attached to humanoid bones and includes a soft back-of-head hood that leaves the face fully visible, a navy idol coat, white front panel, icy-blue collar, pink bow, pleated skirt, wing-inspired sleeves and winter boots. It is a feminine anime VTuber character—not an animal penguin.
 - Selecting a bottom card highlights the matching 3D character on the stage.
-- The camera remains fixed. The humanoid controller uses idle breathing, subtle body posture, authored wave/cheer gestures and blink morphs. It does not rotate the characters or make them look repeatedly from side to side.
+- The camera is positioned on the VRM 0.x front side (-Z), looks directly at the characters and stays fixed. The humanoid controller uses idle breathing, subtle body posture, authored wave/cheer gestures and blink morphs. It does not rotate the characters or make them look repeatedly from side to side.
 - All five models are loaded from local files in `public/models/`; the source manifest and CC0 notices are retained.
 
 ## Background music — upbeat real audio file
