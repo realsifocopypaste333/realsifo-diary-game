@@ -22,6 +22,7 @@ assert.equal(manifest.humanoids.length, 4, "Four CC0 VRM anime sources must be d
 assert.equal(manifest.project_license,"CC0 1.0");
 assert.ok(manifest.humanoids.every(item=>item.model_url.startsWith("https://handy.moe/3d/files/") && item.license==="CC0 1.0"),"Every model must come from the documented CC0 VRoid library");
 assert.match(main,/createHumanoidMotionController/,"Real humanoid-bone animation controller must exist");
+assert.match(main,/slot\.metadata\?\.baseY/,"Idle motion must preserve the model's measured foot placement");
 for (const action of ["idle","wave","peace","cheer","dance"]) {
   assert.ok(main.includes('"'+action+'"') || main.includes('mode === "'+action+'"'),"Humanoid motion must include "+action);
 }
