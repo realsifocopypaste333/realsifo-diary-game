@@ -197,7 +197,9 @@ function attachModel(item, rootNode, meshes, manager) {
     baseScale: scale,
     worldHeight: item.height,
     shoulderSpan,
-    worldWidth: bodySilhouetteWidth
+    worldWidth: bodySilhouetteWidth,
+    stageMeshes,
+    stageMaterials: []
   };
   avatarSlots.set(item.id, slot);
 
@@ -217,11 +219,12 @@ function attachModel(item, rootNode, meshes, manager) {
   const vrmMaterialProperties = manager.ext?.materialProperties || [];
   const materialPropertyByName = new Map(vrmMaterialProperties.map(property => [String(property.name || ""), property]));
   const avatarMaterials = new Map();
+  const stageMeshes = [];
   for (const mesh of meshes || []) {
     if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
     mesh.isPickable = false;
     mesh.receiveShadows = true;
-    shadowGenerator.addShadowCaster(mesh, false);
+    stageMeshes.push(mesh);
     if (mesh.material) {
       const property = materialPropertyByName.get(String(mesh.material.name || ""));
       const hints = avatarMaterials.get(mesh.material) || [];
@@ -304,56 +307,121 @@ function attachModel(item, rootNode, meshes, manager) {
       if (isSkin && material.roughness !== undefined) material.roughness = Math.max(material.roughness || 0, 0.80);
     }
   }
+  slot.metadata.stageMaterials = [...avatarMaterials.keys()];
+  const skinMaterialAudit = [...avatarMaterials.entries()].map(([material, hints]) => ({
+    name: material.name,
+    hints: [...new Set(hints)],
+    mtoon: typeof material.shadeToony === "number",
+    selectedAsSkin: skinPattern.test(hints.join(" ").toLowerCase()) &&
+      !nonSkinPattern.test(hints.join(" ").toLowerCase())
+  }));
   console.info(
     "VRM texture audit:", item.id,
     "|", skinMaterials, "skin/face materials",
     "|", mtoonMaterials, "MToon materials",
-    "|", avatarMaterials.size, "total material slots"
+    "|", avatarMaterials.size, "total material slots",
+    "|", JSON.stringify(skinMaterialAudit)
   );
   ring.receiveShadows = true;
   return slot;
 }
 
-function arrangeCast() {
-  const entries = roster
-    .map(item => ({ item, slot: avatarSlots.get(item.id), ring: avatarStageRings.get(item.id) }))
-    .filter(entry => entry.slot);
-
-  if (!entries.length) return;
-
-  const widths = entries.map(entry => entry.slot.metadata.worldWidth);
-  const widest = Math.max(...widths);
-  const gap = Math.max(0.42, widest * 0.20);
-  const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (entries.length - 1);
-  let cursor = -totalWidth / 2;
-  let targetYTotal = 0;
-
-  for (let index = 0; index < entries.length; index += 1) {
-    const { slot, ring } = entries[index];
-    const width = widths[index];
-    const centerX = cursor + width / 2;
-    slot.position.x = centerX;
-    slot.position.z = STAGE_Z + (index % 2 === 0 ? 0 : 0.08);
-    slot.metadata.baseX = centerX;
-    targetYTotal += slot.metadata.baseY + slot.metadata.worldHeight * 0.76;
-    if (ring) {
-      ring.position.x = centerX;
-      ring.position.z = slot.position.z;
+function setUpperBodyClip(slot, enabled, waistY) {
+  const plane = enabled ? new BABYLON.Plane(0, 1, 0, -waistY) : null;
+  for (const mesh of slot.metadata.stageMeshes || []) {
+    mesh.metadata = mesh.metadata || {};
+    let clipState = mesh.metadata.idolPenguinUpperBodyClip;
+    if (!clipState) {
+      clipState = { enabled: false, plane: null };
+      clipState.before = mesh.onBeforeRenderObservable.add(() => {
+        if (clipState.enabled && clipState.plane) scene.clipPlane = clipState.plane;
+      });
+      clipState.after = mesh.onAfterRenderObservable.add(() => {
+        if (clipState.enabled && scene.clipPlane === clipState.plane) scene.clipPlane = null;
+      });
+      mesh.metadata.idolPenguinUpperBodyClip = clipState;
     }
-    cursor += width + gap;
+    clipState.enabled = enabled;
+    clipState.plane = plane;
+  }
+}
+
+function arrangeCast() {
+  const slots = new Map(roster.map(item => [item.id, {
+    item,
+    slot: avatarSlots.get(item.id),
+    ring: avatarStageRings.get(item.id)
+  }]).filter(([, entry]) => entry.slot));
+
+  if (!slots.size) return;
+
+  // Five natural-proportion characters cannot all occupy one horizontal row
+  // and remain large waist-up on a 16:9 screen. Use a clear 3+2 group portrait.
+  // The rear row is cropped at the waist with a per-mesh Babylon clip plane;
+  // the front row is naturally cropped by the lower edge of the camera frame.
+  const widest = Math.max(...[...slots.values()].map(entry => entry.slot.metadata.worldWidth));
+  const gap = Math.max(1.05, widest * 0.42);
+  const bustHeight = Math.max(...[...slots.values()].map(entry => entry.slot.metadata.worldHeight * 0.50));
+  const rowGap = Math.max(0.55, bustHeight * 0.10);
+  const upperRowLift = bustHeight + rowGap;
+  const rows = [
+    { ids: ["shila", "realsifo", "silvia"], lift: upperRowLift, z: STAGE_Z + 0.24, clip: true },
+    { ids: ["handoko", "idol_penguin"], lift: 0, z: STAGE_Z - 0.12, clip: false }
+  ];
+
+  let widestRow = 0;
+  let lowerWaistY = Infinity;
+  let upperHeadY = -Infinity;
+
+  for (const row of rows) {
+    const entries = row.ids.map(id => slots.get(id)).filter(Boolean);
+    if (!entries.length) continue;
+    const totalWidth = entries.reduce((sum, entry) => sum + entry.slot.metadata.worldWidth, 0)
+      + gap * (entries.length - 1);
+    widestRow = Math.max(widestRow, totalWidth);
+    let cursor = -totalWidth / 2;
+
+    for (const { slot, ring } of entries) {
+      const width = slot.metadata.worldWidth;
+      const centerX = cursor + width / 2;
+      slot.position.set(centerX, slot.metadata.baseY + row.lift, row.z);
+      slot.metadata.baseX = centerX;
+      slot.metadata.layoutRow = row.clip ? "upper" : "lower";
+      slot.metadata.waistY = slot.position.y + slot.metadata.worldHeight * 0.50;
+      setUpperBodyClip(slot, row.clip, slot.metadata.waistY);
+
+      for (const mesh of slot.metadata.stageMeshes || []) {
+        if (row.clip) shadowGenerator.removeShadowCaster(mesh);
+        else shadowGenerator.addShadowCaster(mesh, false);
+      }
+
+      if (row.clip) {
+        upperHeadY = Math.max(upperHeadY, slot.position.y + slot.metadata.worldHeight * 0.99);
+      } else {
+        lowerWaistY = Math.min(lowerWaistY, slot.metadata.waistY);
+        upperHeadY = Math.max(upperHeadY, slot.position.y + slot.metadata.worldHeight * 0.99);
+      }
+      if (ring) {
+        ring.position.x = centerX;
+        ring.position.z = row.z;
+      }
+      cursor += width + gap;
+    }
   }
 
-  // Fit from shoulder/head silhouettes and the intended waist-to-head frame.
-  // Full T-pose armspan is deliberately excluded from the horizontal bounds.
+  // Frame exactly from the front-row waists to the rear-row heads. This makes
+  // each visible model a true half-body portrait, rather than zooming out to fit
+  // five T-pose arm spans across one row.
+  const verticalPadding = Math.max(0.42, bustHeight * 0.08);
+  const frameHeight = Math.max(1, upperHeadY - lowerWaistY + verticalPadding);
+  const targetY = (upperHeadY + lowerWaistY) / 2;
   const aspect = Math.max(0.55, engine.getAspectRatio(camera));
   const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
-  const horizontalRadius = (totalWidth / 2 + 0.16) / Math.tan(horizontalHalfFov);
-  const waistUpFrameHeight = Math.max(6.1, Math.max(...entries.map(entry => entry.slot.metadata.worldHeight * 0.56)) + 0.65);
-  const verticalRadius = (waistUpFrameHeight / 2) / Math.tan(camera.fov / 2);
+  const horizontalRadius = (widestRow / 2 + 0.5) / Math.tan(horizontalHalfFov);
+  const verticalRadius = (frameHeight / 2) / Math.tan(camera.fov / 2);
   const radius = Math.max(8.6, horizontalRadius, verticalRadius);
-  const halfBodyTargetY = targetYTotal / entries.length;
-  camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, halfBodyTargetY, STAGE_Z));
-  camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, halfBodyTargetY, STAGE_Z - radius));
+  camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z));
+  camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z - radius));
   camera.lowerRadiusLimit = radius;
   camera.upperRadiusLimit = radius;
   camera.lowerBetaLimit = camera.beta;
@@ -513,7 +581,7 @@ async function loadCharacters() {
   }
   arrangeCast();
   renderStatus.textContent = ready === 5
-    ? "5/5 VRM CHARACTERS READY · SPACED ANIME CAST"
+    ? "5/5 VRM CHARACTERS READY · WAIST-UP GROUP PORTRAIT"
     : ready + "/5 VRM CHARACTERS READY · CHECK MODEL STATUS";
   if (ready === 5) showToast("All five rigged characters are visible together on the main stage.");
   selectCharacter(selectedCharacter);
