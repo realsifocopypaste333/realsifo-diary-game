@@ -123,9 +123,62 @@ async function inspectVrmMaterials(path, label) {
     }
   }
 
+  const binHeaderOffset = 20 + jsonLength;
+  const binStart = binHeaderOffset + 8;
+  const imageFacts = imageIndex => {
+    const image = document.images?.[imageIndex];
+    if (!image) return null;
+    if (!Number.isInteger(image.bufferView)) return {
+      name: image.name || null,
+      mimeType: image.mimeType || null,
+      external: true,
+      width: null,
+      height: null
+    };
+    const view = document.bufferViews?.[image.bufferView];
+    if (!view) return null;
+    const offset = binStart + (view.byteOffset || 0);
+    const length = view.byteLength || 0;
+    const signature = bytes.toString("ascii", offset, Math.min(offset + 12, bytes.length));
+    let width = null;
+    let height = null;
+    if (signature.startsWith("PNG") || bytes.toString("hex", offset, offset + 8) === "89504e470d0a1a0a") {
+      width = bytes.readUInt32BE(offset + 16);
+      height = bytes.readUInt32BE(offset + 20);
+    } else if (bytes[offset] === 0xff && bytes[offset + 1] === 0xd8) {
+      let cursor = offset + 2;
+      const end = Math.min(offset + length, bytes.length);
+      while (cursor + 9 < end) {
+        if (bytes[cursor] !== 0xff) { cursor += 1; continue; }
+        const marker = bytes[cursor + 1];
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01) { cursor += 2; continue; }
+        const segmentLength = bytes.readUInt16BE(cursor + 2);
+        if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+          height = bytes.readUInt16BE(cursor + 5);
+          width = bytes.readUInt16BE(cursor + 7);
+          break;
+        }
+        if (segmentLength < 2) break;
+        cursor += 2 + segmentLength;
+      }
+    }
+    return {
+      name: image.name || null,
+      mimeType: image.mimeType || null,
+      external: false,
+      width,
+      height,
+      bytes: length
+    };
+  };
   const records = (document.materials || []).map((material, index) => {
     const vrmProperty = properties.get(String(material.name || ""));
     const baseColor = material.pbrMetallicRoughness?.baseColorFactor || null;
+    const mainTexture = vrmProperty?.textureProperties?._MainTex ??
+      material.pbrMetallicRoughness?.baseColorTexture?.index ?? null;
+    const imageIndex = Number.isInteger(mainTexture)
+      ? document.textures?.[mainTexture]?.source
+      : null;
     return {
       index,
       name: String(material.name || "material-" + index),
@@ -134,6 +187,8 @@ async function inspectVrmMaterials(path, label) {
       shadeColor: vrmProperty?.vectorProperties?._ShadeColor || null,
       receiveShadow: vrmProperty?.floatProperties?._ReceiveShadowRate ?? null,
       emission: vrmProperty?.vectorProperties?._EmissionColor || null,
+      mainTexture,
+      image: Number.isInteger(imageIndex) ? imageFacts(imageIndex) : null,
       usedBy: [...(usage.get(index) || [])]
     };
   });
