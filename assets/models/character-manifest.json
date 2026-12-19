@@ -5,7 +5,7 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0) with humanoid skeleton",
-  "notice": "The official portrait images are the canonical runtime appearance for both the character cards and main-screen cast. The VRM sample metadata is retained only as source provenance; the low-detail VRM meshes are not downloaded or rendered in the demo.",
+  "notice": "Four existing lead characters are loaded as real rigged VRM models in the main scene; their official portraits remain unchanged in the bottom cards. The mascot is a fifth rigged CC0 anime female VRM fitted with a custom smooth penguin hoodie costume for the live 3D stage.",
   "humanoids": [
     {
       "id": "shila",
@@ -54,12 +54,14 @@
   ],
   "mascot": {
     "id": "idol_penguin",
-    "display_name": "Idol Penguin",
-    "file": "idol-penguin.gltf",
-    "license": "Original model for this demo; project-code license applies.",
-    "source": "tools/build-penguin.mjs",
-    "format": "Original glTF 2.0 mascot with separately rigged flippers",
-    "notice": "The penguin symbol on the roster card is repeated exactly in the main cast display. The generated low-detail mascot mesh is not used."
+    "display_name": "Idol Penguin Girl",
+    "file": "penguin-girl-base.vrm",
+    "model_url": "https://handy.moe/3d/files/base-female.vrm",
+    "thumbnail_url": "https://handy.moe/3d/img/base-female.webp",
+    "source_page": "https://handy.moe/3d/base-female/",
+    "license": "CC0 1.0",
+    "source_project": "VRoid Project (pixiv Inc.)",
+    "format": "VRM 0.x humanoid skeleton; custom smooth penguin hoodie costume attached to skeleton bones"
   },
   "runtime_display": "Shared card portrait image"
 }
