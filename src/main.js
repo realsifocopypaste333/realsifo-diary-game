@@ -334,8 +334,9 @@ function createHumanoidMotionController(item, manager) {
     throw new Error(item.name + " VRM is missing core humanoid bones.");
   }
 
-  const blinkNames = (typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [])
-    .filter(name => /blink/i.test(name));
+  const morphingNames = typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [];
+  const blinkNames = morphingNames.filter(name => /blink/i.test(name));
+  const smileName = morphingNames.find(name => /joy|happy|smile|fun/i.test(name));
   const waveSide = item.id === "silvia" || item.id === "handoko" ? "left" : "right";
 
   return {
@@ -403,6 +404,12 @@ function createHumanoidMotionController(item, manager) {
         const blink = blinkTime > 3.96 ? Math.sin((blinkTime - 3.96) / 0.24 * Math.PI) : 0;
         for (const name of blinkNames) manager.morphing(name, Math.max(0, blink));
       }
+      // Use the VRM's authored facial blendshape when available; never fake a face
+      // with a billboard. A small smile accompanies greetings and a stronger one cheers.
+      if (smileName) {
+        const smile = mode === "cheer" ? 0.82 * blend : (mode === "wave" ? 0.2 * blend : 0.035);
+        manager.morphing(smileName, smile);
+      }
     }
   };
 }
@@ -431,18 +438,22 @@ async function loadCharacter(item) {
   if (!manager?.rootMesh || !manager.humanoidBone) {
     throw new Error("VRM loader could not create a humanoid manager for " + item.file);
   }
+  const morphingNames = typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [];
+  if (!Array.isArray(morphingNames) || !morphingNames.some(name => /blink/i.test(name))) {
+    throw new Error(item.file + " is not VTuber-ready: a working VRM blink blendshape is required.");
+  }
   const slot = attachModel(item, manager.rootMesh, imported.meshes);
   if (item.mascot) addPenguinGirlCostume(manager);
   manager.update(engine.getDeltaTime());
   const motion = createHumanoidMotionController(item, manager);
   avatarMotions.set(item.id, motion);
   avatarManagers.set(item.id, manager);
-  if (status) status.textContent = "REAL 3D · IDLE";
+  if (status) status.textContent = "RIGGED 3D VTUBER · IDLE";
   return { slot, manager, motion };
 }
 
 async function loadCharacters() {
-  renderStatus.textContent = "LOADING 5 RIGGED ANIME CHARACTERS";
+  renderStatus.textContent = "LOADING 5 RIGGED VRM VTUBER AVATARS";
   const response = await fetch("./models/manifest.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
   const manifest = await response.json();
@@ -459,8 +470,8 @@ async function loadCharacters() {
       showToast(item.display_name + " could not load. Check the provisioned VRM files.");
     }
   }
-  renderStatus.textContent = ready === 5 ? "5/5 FULL-SIZE 3D CHARACTERS READY" : ready + "/5 3D CHARACTERS READY · CHECK MODELS";
-  if (ready === 5) showToast("All five rigged 3D anime characters are on the main stage.");
+  renderStatus.textContent = ready === 5 ? "5/5 FULL-SIZE 3D VTUBER AVATARS READY" : ready + "/5 RIGGED 3D AVATARS READY · CHECK MODELS";
+  if (ready === 5) showToast("All five real rigged 3D VTuber avatars are on the main stage.");
   selectCharacter(selectedCharacter);
 }
 
