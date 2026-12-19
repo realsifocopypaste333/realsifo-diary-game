@@ -32,6 +32,8 @@ The main screen and the five bottom cards deliberately share one image file per 
 - Shila, Realsifo, Silvia and Handoko each use the same official portrait image in the card and the large main-screen display. The asset provisioner downloads each portrait once and both UI locations read that same local file.
 - Idol Penguin uses the same penguin symbol in its card and in the main cast display.
 - Selecting a character card highlights the corresponding main-screen portrait.
+- The camera is locked in place; the menu has no orbiting camera or spinning character showcase. Character portraits enter in sequence, then use a restrained breathing/bobbing idle motion, with soft light and sakura movement in the background.
+- The penguin symbol is still a temporary placeholder. The requested detailed anime penguin-girl GLB has not been integrated yet; it must be a properly detailed, preferably rigged model and must pass the project's strict no-low-poly art standard.
 - The previous low-detail VRM avatar meshes and generated low-detail penguin mesh are no longer loaded or rendered. The app must not substitute another avatar or a different illustration.
 - The 3D background remains the detailed imported campus and classroom environment; the character cast is not rebuilt from primitive geometry.
 
