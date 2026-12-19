@@ -1,7 +1,26 @@
+import { CellMaterial } from "@babylonjs/materials/cell/cellMaterial";
+
 export async function loadAnimeCampus(BABYLON, scene, camera) {
   const environmentRoot = new BABYLON.TransformNode("komputek-anime-campus-root", scene);
   const meshes = [];
   const swayTargets = [];
+  const toonMaterials = new Map();
+  const shadeMaterials = (mesh) => {
+    const source = mesh.material;
+    if (!source || source.alpha < 0.995 || source.opacityTexture) return;
+    let toon = toonMaterials.get(source.uniqueId);
+    if (!toon) {
+      toon = new CellMaterial("anime-cell-" + source.name, scene);
+      toon.diffuseColor = (source.albedoColor || source.diffuseColor || BABYLON.Color3.White()).clone();
+      toon.diffuseTexture = source.albedoTexture || source.diffuseTexture || null;
+      toon.computeHighLevel = true;
+      toon.maxSimultaneousLights = 2;
+      toon.backFaceCulling = false;
+      toon.specularColor = BABYLON.Color3.Black();
+      toonMaterials.set(source.uniqueId, toon);
+    }
+    mesh.material = toon;
+  };
   const outlineColor = BABYLON.Color3.FromHexString("#21345b");
 
   const campus = await BABYLON.SceneLoader.ImportMeshAsync(
@@ -27,6 +46,7 @@ export async function loadAnimeCampus(BABYLON, scene, camera) {
     mesh.outlineWidth = 0.0065;
 
     const mat = mesh.material;
+    shadeMaterials(mesh);
     if (mat) {
       mat.backFaceCulling = false;
       if (mat.albedoColor) {
@@ -62,6 +82,7 @@ export async function loadAnimeCampus(BABYLON, scene, camera) {
       mesh.outlineColor = BABYLON.Color3.FromHexString("#27335b");
       mesh.outlineWidth = 0.009;
       mesh.receiveShadows = true;
+      shadeMaterials(mesh);
     });
   }
 
@@ -77,7 +98,7 @@ export async function loadAnimeCampus(BABYLON, scene, camera) {
   }
 
   console.info(
-    "Loaded anime campus:",
+    "Loaded anime campus with cel shading:",
     meshes.length,
     "environment meshes;",
     environmentClips.length,
@@ -88,6 +109,7 @@ export async function loadAnimeCampus(BABYLON, scene, camera) {
     root: environmentRoot,
     meshes,
     swayTargets,
-    animationGroups: environmentClips
+    animationGroups: environmentClips,
+    toonMaterials: toonMaterials.size
   };
 }
