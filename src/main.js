@@ -204,15 +204,18 @@ function attachModel(item, rootNode, meshes, manager) {
     headSilhouetteWidth * 1.18,
     1.72
   );
+  const stageMeshes = [];
   slot.metadata = {
     characterId: item.id,
     baseY,
     baseScale: scale,
     worldHeight: item.height,
     shoulderSpan,
+    headSilhouetteWidth,
     worldWidth: bodySilhouetteWidth,
     stageMeshes,
-    stageMaterials: []
+    stageMaterials: [],
+    skinMaterialCount: 0
   };
   avatarSlots.set(item.id, slot);
 
@@ -232,7 +235,6 @@ function attachModel(item, rootNode, meshes, manager) {
   const vrmMaterialProperties = manager.ext?.materialProperties || [];
   const materialPropertyByName = new Map(vrmMaterialProperties.map(property => [String(property.name || ""), property]));
   const avatarMaterials = new Map();
-  const stageMeshes = [];
   for (const mesh of meshes || []) {
     if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
     mesh.isPickable = false;
@@ -325,6 +327,10 @@ function attachModel(item, rootNode, meshes, manager) {
     }
   }
   slot.metadata.stageMaterials = [...avatarMaterials.keys()];
+  slot.metadata.skinMaterialCount = skinMaterials;
+  if (skinMaterials === 0) {
+    throw new Error(item.name + " has no verified _SKIN material slots; refusing an uncorrected chalk-white avatar.");
+  }
   const skinMaterialAudit = [...avatarMaterials.entries()].map(([material, hints]) => ({
     name: material.name,
     hints: [...new Set(hints)],
@@ -337,6 +343,9 @@ function attachModel(item, rootNode, meshes, manager) {
     "|", skinMaterials, "skin/face materials",
     "|", mtoonMaterials, "MToon materials",
     "|", avatarMaterials.size, "total material slots",
+    "| shoulder", shoulderSpan.toFixed(2),
+    "| head/hair", headSilhouetteWidth.toFixed(2),
+    "| layout width", bodySilhouetteWidth.toFixed(2),
     "|", JSON.stringify(skinMaterialAudit)
   );
   ring.receiveShadows = true;
