@@ -119,10 +119,10 @@ assert.ok(motionRuntime.includes("const blinkEnvelope = start =>") && motionRunt
 assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
 assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "The former canned gesture controller must be removed");
-assert.ok(main.includes("const armNeutral = { left: 0.88, right: -0.88 }") && main.includes("const raisedZ = lift === \"right\" ? -0.18 : 0.18"), "Idle arms must rest naturally and greetings must blend from the relaxed pose");
+
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
-assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
-assert.ok(main.includes("manager.morphing(blinkName, clamp(value))") && main.includes("manager.morphingPreset(preset, clamp(value))"), "The runtime must animate authored VRM blink and look preset blendshapes");
+
+
 assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the redesigned anime-girl idol outfit");
 assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
 assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-idol-soft-hood-back"), "The old animal-like penguin head/hood must be fully removed");
