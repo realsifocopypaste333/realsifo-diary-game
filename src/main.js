@@ -229,7 +229,7 @@ engine.runRenderLoop(() => {
       mesh.position.x = ((phase * 7) % 32) - 16;
     }
   });
-  camera.alpha = Math.PI / 2 + Math.sin(frameTime * 0.12) * 0.026;
+  // Keep the title-screen camera locked: no orbiting or spinning around the cast.
   if (campusState?.swayTargets) {
     for (const target of campusState.swayTargets) {
       target.mesh.rotation.z = target.base + Math.sin(frameTime * 0.72 + target.phase) * 0.012;
