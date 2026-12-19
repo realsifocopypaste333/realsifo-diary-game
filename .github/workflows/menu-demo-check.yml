@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,20 +17,21 @@ jobs:
           node-version: 22
       - name: Install local dependencies
         run: npm install
-      - name: Download and validate CC0 VRM preview cast
+      - name: Download and validate CC0 3D environments, VRM cast and soundtrack
         run: npm run assets
-      - name: Build Babylon.js menu and custom penguin
+      - name: Bundle Babylon.js full anime campus
         run: npm run build
       - name: Check source syntax
         run: |
           node --check src/main.js
+          node --check src/environment.js
           node --check src/music.js
           node --check tools/build.mjs
           node --check tools/serve.mjs
           node --check tools/provision-assets.mjs
           node --check tools/build-penguin.mjs
           node --check tools/check-demo.mjs
-      - name: Validate downloaded 3D menu assets
+      - name: Validate downloaded 3D and audio assets
         run: node tools/check-demo.mjs
       - name: Ensure no Three.js renderer
         run: |
