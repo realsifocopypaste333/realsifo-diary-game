@@ -108,7 +108,7 @@ assert.ok(main.includes("const greeting = windowBlend(t, 4.0, 6.9, 0.78)") && ma
 assert.ok(main.includes("const blinkEnvelope = start =>") && main.includes("random() < 0.16") && main.includes("const smile = 0.035 + 0.10 * greeting"), "Facial expressions must use irregular blinks and subtle gesture-linked smiles");
 assert.ok(main.includes('setPreset("lookleft"') && main.includes('setPreset("lookright"') && main.includes("pointerGazeX * pointerGain"), "VRM eye expressions must softly track gaze and pointer attention");
 assert.ok(main.includes("const secondaryBreath") && main.includes("const headSway") && main.includes("gazeToY = (random() - 0.5) * 0.16"), "Idle motion must layer breathing, head micro-motion and irregular gaze shifts");
-assert.ok(main.includes("const armNeutral = { left: 0.88, right: -0.88 }") && main.includes("const raisedZ = lift === \"right\" ? -0.16 : 0.16"), "Idle arms must rest naturally and greetings must blend from the relaxed pose");
+assert.ok(main.includes("const armNeutral = { left: 0.88, right: -0.88 }") && main.includes("const raisedZ = lift === \"right\" ? -0.18 : 0.18"), "Idle arms must rest naturally and greetings must blend from the relaxed pose");
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
 assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
 assert.ok(main.includes("manager.morphing(blinkName, clamp(value))") && main.includes("manager.morphingPreset(preset, clamp(value))"), "The runtime must animate authored VRM blink and look preset blendshapes");
