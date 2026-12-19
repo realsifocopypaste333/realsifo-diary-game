@@ -74,6 +74,7 @@ const environmentDir = join(root, "public", "environment");
 const audioDir = join(root, "public", "audio");
 await mkdir(environmentDir, { recursive: true });
 await mkdir(audioDir, { recursive: true });
+await unlink(join(audioDir, "afterschool-sunbeam-loop.ogg")).catch(() => {});
 
 async function isValidGlb(path, minimumMeshes = 1) {
   try {
