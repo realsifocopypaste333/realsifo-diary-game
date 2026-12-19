@@ -3,6 +3,7 @@ import "@babylonjs/loaders/glTF";
 import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
+import { loadAnimeCampus } from "./environment.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -14,22 +15,22 @@ scene.ambientColor = new BABYLON.Color3(0.46, 0.5, 0.62);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
-const camera = new BABYLON.ArcRotateCamera("campus-camera", -Math.PI / 2, 1.31, 32, new BABYLON.Vector3(0, 4.7, 1.6), scene);
-camera.fov = 0.78;
-camera.lowerRadiusLimit = 21;
-camera.upperRadiusLimit = 29;
-camera.radius = 25.5;
+const camera = new BABYLON.ArcRotateCamera("campus-camera", -Math.PI / 2, 1.34, 22.2, new BABYLON.Vector3(0, 4.3, 0.4), scene);
+camera.fov = 0.88;
+camera.lowerRadiusLimit = 18.5;
+camera.upperRadiusLimit = 25.5;
+camera.radius = 22.2;
 camera.lowerBetaLimit = 1.05;
 camera.upperBetaLimit = 1.48;
 camera.attachControl(canvas, true);
 camera.inputs.clear();
 
 const hemi = new BABYLON.HemisphericLight("sky-fill", new BABYLON.Vector3(0, 1, 0), scene);
-hemi.intensity = 0.88;
+hemi.intensity = 1.08;
 hemi.groundColor = new BABYLON.Color3(0.25, 0.23, 0.38);
 const sun = new BABYLON.DirectionalLight("morning-sun", new BABYLON.Vector3(-0.42, -1, 0.34), scene);
 sun.position = new BABYLON.Vector3(-12, 20, -14);
-sun.intensity = 1.15;
+sun.intensity = 1.38;
 
 function material(name, color, options = {}) {
   const mat = new BABYLON.StandardMaterial(name, scene);
@@ -41,117 +42,68 @@ function material(name, color, options = {}) {
   return mat;
 }
 const mats = {
-  wall: material("warm-campus-plaster", "#e8eaf4"),
-  roof: material("blue-roof", "#344e79"),
-  glass: material("blue-glass", "#5d91bd"),
-  glassLight: material("sunlit-glass", "#a8d7ef"),
-  trim: material("white-trim", "#f7f6f2"),
-  dark: material("navy-metal", "#233c63"),
-  paving: material("courtyard-stone", "#a9bbd0"),
-  grass: material("campus-grass", "#668d72"),
-  bark: material("sakura-bark", "#624b55"),
-  blossomA: material("sakura-pink", "#f7a6ce"),
-  blossomB: material("sakura-light", "#ffd0e5"),
-  blossomC: material("sakura-white", "#fff0f8"),
-  petal: material("falling-petal", "#ffc4df", { alpha: 0.82, emissive: "#3e172b" })
+  petal: material("falling-sakura", "#ffc4df", { alpha: 0.82, emissive: "#5b2540" }),
+  stageBase: material("stage-midnight-blue", "#152b57", { emissive: "#07152e" }),
+  stageTop: material("stage-porcelain", "#d7ecff", { emissive: "#172d48" }),
+  stageCyan: material("stage-cyan-neon", "#5de3ff", { emissive: "#42bfff" }),
+  stageGold: material("stage-gold-neon", "#ffd477", { emissive: "#f5a72c" })
 };
-function box(name, x, y, z, w, h, d, mat) {
-  const mesh = BABYLON.MeshBuilder.CreateBox(name, { width:w, height:h, depth:d }, scene);
-  mesh.position.set(x,y,z);
-  mesh.material = mat;
-  return mesh;
-}
-function cylinder(name, x, y, z, diameter, height, mat, segments = 24) {
-  const mesh = BABYLON.MeshBuilder.CreateCylinder(name, { diameter, height, tessellation:segments }, scene);
-  mesh.position.set(x,y,z);
-  mesh.material = mat;
-  return mesh;
-}
-function sphere(name, x, y, z, diameter, mat, sx=1, sy=1, sz=1) {
-  const mesh = BABYLON.MeshBuilder.CreateSphere(name, { diameter, segments:12 }, scene);
-  mesh.position.set(x,y,z);
-  mesh.scaling.set(sx,sy,sz);
-  mesh.material = mat;
-  return mesh;
-}
-function makeTextTexture(name, text, width, height, fontSize, color, bg) {
-  const texture = new BABYLON.DynamicTexture(name, { width, height }, scene, false);
-  const ctx = texture.getContext();
-  ctx.fillStyle = bg; ctx.fillRect(0,0,width,height);
-  ctx.font = "800 " + fontSize + "px Segoe UI, Arial";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = color; ctx.shadowColor = "rgba(25,55,105,.55)"; ctx.shadowBlur = 7;
-  ctx.fillText(text,width/2,height/2); texture.update();
-  return texture;
-}
-function createCampus() {
-  const ground = BABYLON.MeshBuilder.CreateGround("campus-courtyard", { width:70, height:58, subdivisions:2 }, scene);
-  ground.position.z = 5; ground.material = mats.paving;
-  const lawn = BABYLON.MeshBuilder.CreateGround("front-lawn", { width:70, height:20 }, scene);
-  lawn.position.set(0,-0.025,-15); lawn.material = mats.grass;
+scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+scene.fogDensity = 0.0018;
+scene.fogColor = new BABYLON.Color3(0.67, 0.79, 0.94);
 
-  box("school-main-wing",0,5.5,10,25,9.8,3.6,mats.wall);
-  box("school-left-wing",-13.2,4.55,10.2,4.2,7.9,3.4,mats.wall);
-  box("school-right-wing",13.2,4.55,10.2,4.2,7.9,3.4,mats.wall);
-  box("school-front-balcony",0,8.2,7.95,27,.28,.34,mats.trim);
-  box("school-roof-edge",0,10.55,10,26,.35,4.1,mats.roof);
+const animePipeline = new BABYLON.DefaultRenderingPipeline("idol-anime-cinematic-pipeline", true, scene, [camera]);
+animePipeline.fxaaEnabled = true;
+animePipeline.bloomEnabled = true;
+animePipeline.bloomThreshold = 0.68;
+animePipeline.bloomWeight = 0.28;
+animePipeline.bloomKernel = 64;
+animePipeline.imageProcessingEnabled = true;
+animePipeline.imageProcessing.contrast = 1.16;
+animePipeline.imageProcessing.exposure = 1.08;
 
-  for (let floor=0; floor<3; floor++) {
-    const y = 2.05 + floor*2.68;
-    for (let col=-5; col<=5; col++) {
-      const x = col*2.1;
-      box("campus-window-"+floor+"-"+col,x,y,8.12,1.48,1.56,.12,(col+floor)%3===0?mats.glassLight:mats.glass);
-      box("window-sill-"+floor+"-"+col,x,y-.86,8.03,1.63,.12,.26,mats.trim);
-      box("window-mullion-v-"+floor+"-"+col,x,y,7.99,.055,1.56,.06,mats.trim);
-    }
-  }
-  for (const x of [-13.2,13.2]) for (let floor=0; floor<3; floor++) for (let col=-1; col<=1; col++) {
-    box("wing-window-"+x+"-"+floor+"-"+col,x+col*1.25,1.9+floor*2.5,8.4,.85,1.35,.1,mats.glass);
+function createCharacterStage() {
+  const base = BABYLON.MeshBuilder.CreateCylinder("idol-pinguin-live-stage", {
+    diameter: 14.8, height: 0.42, tessellation: 96
+  }, scene);
+  base.position.set(0, -0.23, 6.6);
+  base.material = mats.stageBase;
+  base.receiveShadows = true;
+
+  const upper = BABYLON.MeshBuilder.CreateCylinder("idol-pinguin-stage-top", {
+    diameter: 13.9, height: 0.12, tessellation: 96
+  }, scene);
+  upper.position.set(0, 0.035, 6.6);
+  upper.material = mats.stageTop;
+
+  const rim = BABYLON.MeshBuilder.CreateTorus("idol-pinguin-stage-neon-rim", {
+    diameter: 14.1, thickness: 0.085, tessellation: 128
+  }, scene);
+  rim.position.set(0, 0.11, 6.6);
+  rim.material = mats.stageCyan;
+
+  const innerRim = BABYLON.MeshBuilder.CreateTorus("idol-pinguin-stage-gold-ring", {
+    diameter: 12.6, thickness: 0.035, tessellation: 128
+  }, scene);
+  innerRim.position.set(0, 0.105, 6.6);
+  innerRim.material = mats.stageGold;
+
+  for (const x of [-5.8, -2.9, 0, 2.9, 5.8]) {
+    const characterRing = BABYLON.MeshBuilder.CreateTorus("character-light-ring-" + x, {
+      diameter: 2.0, thickness: 0.026, tessellation: 64
+    }, scene);
+    characterRing.position.set(x, 0.11, 6.6);
+    characterRing.material = mats.stageCyan;
   }
 
-  box("clock-tower",5.2,12.1,10.1,4.5,6.4,4.4,mats.wall);
-  const roof = BABYLON.MeshBuilder.CreateCylinder("tower-hip-roof",{diameterTop:.25,diameterBottom:5.5,height:2.2,tessellation:4},scene);
-  roof.position.set(5.2,16.35,10.1); roof.rotation.y=Math.PI/4; roof.material=mats.roof;
-  box("tower-clock-frame",5.2,13.4,7.79,2.5,2.5,.18,mats.trim);
-  const face = BABYLON.MeshBuilder.CreateDisc("tower-clock-face",{radius:1.05,tessellation:48},scene);
-  face.position.set(5.2,13.4,7.66); face.material=material("clock-face","#f9fbff");
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;
-    const mark=box("clock-mark-"+i,5.2+Math.sin(a)*.83,13.4+Math.cos(a)*.83,7.61,.045,.16,.035,mats.dark);
-    mark.rotation.z=-a;
-  }
-  const hour=box("clock-hour-hand",5.2,13.53,7.56,.07,.58,.035,mats.dark); hour.rotation.z=-.45;
-  const minute=box("clock-minute-hand",5.36,13.4,7.55,.58,.055,.035,mats.dark); minute.rotation.z=.08;
-  const sign=box("komputek-sign",0,8.88,7.67,8.1,.95,.22,mats.dark);
-  const signMat=new BABYLON.StandardMaterial("school-sign-material",scene);
-  signMat.diffuseTexture=makeTextTexture("school-sign-text","KOMPUTEK SCHOOL",1024,180,94,"#f4fbff","#203e70");
-  sign.material=signMat;
-
-  box("school-entrance",-1.2,1.6,7.7,4.1,3.2,.6,mats.roof);
-  box("entrance-glass",-1.2,1.8,7.32,2.8,2.7,.08,mats.glassLight);
-  for(let step=0;step<4;step++) box("entrance-step-"+step,-1.2,.2+step*.18,5.7+step*.4,5.4,.16,.85,mats.trim);
-  for(const side of [-1,1]) box("portico-column-"+side,-1.2+side*2.35,2.8,6.95,.26,5.4,.26,mats.trim);
-
-  const trees=[[-17,0,-2,1.25],[-13.8,0,3.7,.9],[17,0,-1.2,1.25],[14.5,0,4.2,.92],[-21,0,11,1.1],[21,0,10,1.1]];
-  trees.forEach((p,index)=>{
-    const [x,y,z,s]=p;
-    const trunk=cylinder("sakura-trunk-"+index,x,y+2.6*s,z,.62*s,5.3*s,mats.bark,10);
-    trunk.rotation.z=index%2?-.08:.1;
-    for(let branch=0;branch<3;branch++){
-      const limb=cylinder("sakura-branch-"+index+"-"+branch,x+(branch-1)*.55*s,y+4.1*s,z,.2*s,2.6*s,mats.bark,8);
-      limb.rotation.z=(branch-1)*.5;
-    }
-    for(let cluster=0;cluster<18;cluster++){
-      const a=cluster*2.399, radius=(1.1+(cluster%4)*.27)*s;
-      sphere("sakura-crown-"+index+"-"+cluster,x+Math.cos(a)*radius,y+(4.8+(cluster%5)*.34)*s,z+Math.sin(a)*radius*.7,(1.45+(cluster%3)*.25)*s,cluster%3===0?mats.blossomC:(cluster%2?mats.blossomA:mats.blossomB),1.15,.84,1.08);
-    }
-  });
-  for(const x of [-10.5,10.5]){
-    box("sakura-planter-"+x,x,.35,-1.8,4.2,.7,1.4,mats.dark);
-    for(let i=0;i<5;i++) sphere("planter-bloom-"+x+"-"+i,x-1.4+i*.7,.95,-1.8,.75,mats.blossomA,1.2,.6,1.1);
-  }
+  const stageGlow = new BABYLON.GlowLayer("idol-stage-glow", scene, { blurKernelSize: 48 });
+  stageGlow.intensity = 0.32;
+  stageGlow.addIncludedOnlyMesh(rim);
+  stageGlow.addIncludedOnlyMesh(innerRim);
+  return { base, upper, rim, innerRim };
 }
-createCampus();
+const characterStage = createCharacterStage();
+let campusState = null;
 
 function createPetals(){
   const result=[];
@@ -167,11 +119,11 @@ function createPetals(){
 const petals=createPetals();
 
 const roster = [
-  {id:"shila",name:"Shila",x:-8.2,targetHeight:6.6,role:"LEAD VOCAL"},
-  {id:"realsifo",name:"Realsifo",x:-4.1,targetHeight:6.6,role:"TECH SUPPORT"},
-  {id:"silvia",name:"Silvia",x:0,targetHeight:6.6,role:"SECURITY CLUB"},
-  {id:"handoko",name:"Handoko",x:4.1,targetHeight:6.6,role:"CREATIVE LAB"},
-  {id:"idol_penguin",name:"Idol Penguin",x:8.2,targetHeight:3.8,role:"OFFICIAL MASCOT"}
+  {id:"shila",name:"Shila",x:-5.8,z:6.5,targetHeight:7.25,role:"LEAD VOCAL"},
+  {id:"realsifo",name:"Realsifo",x:-2.9,z:6.5,targetHeight:7.25,role:"TECH SUPPORT"},
+  {id:"silvia",name:"Silvia",x:0,z:6.5,targetHeight:7.25,role:"SECURITY CLUB"},
+  {id:"handoko",name:"Handoko",x:2.9,z:6.5,targetHeight:7.25,role:"CREATIVE LAB"},
+  {id:"idol_penguin",name:"Idol Penguin",x:5.8,z:6.7,targetHeight:4.35,role:"OFFICIAL MASCOT"}
 ];
 const avatarSlots = new Map();
 const motionControllers = new Map();
@@ -396,7 +348,7 @@ async function loadHumanoid(item) {
   const manager = managers[managers.length-1];
   if(!manager || !manager.rootMesh) throw new Error("VRM loader did not create a VRM manager for "+item.file);
   const slotInfo = roster.find(row=>row.id===item.id);
-  attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,-3.2,Math.PI);
+  attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,slotInfo.z,Math.PI);
   if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
   manager.update(engine.getDeltaTime());
   const motion = createHumanoidMotionController(item.id,manager);
@@ -413,7 +365,7 @@ async function loadPenguin(mascot) {
     || imported.transformNodes?.[0]
     || imported.meshes.find(mesh=>!mesh.parent);
   if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
-  const slot = attachModelToStage("idol_penguin",root,imported.meshes,3.8,8.2,-2.2,Math.PI);
+  const slot = attachModelToStage("idol_penguin",root,imported.meshes,4.35,5.8,6.7,Math.PI);
   penguinMotion = {
     slot,
     left: imported.transformNodes?.find(node=>/Flipper Left/i.test(node.name)),
@@ -492,9 +444,17 @@ engine.runRenderLoop(()=>{
   const managers=scene.metadata&&scene.metadata.vrmManagers?scene.metadata.vrmManagers:[];
   managers.forEach(manager=>{if(manager&&typeof manager.update==="function")manager.update(engine.getDeltaTime());});
   frameTime += dt;
+  camera.alpha = -Math.PI / 2 + Math.sin(frameTime * 0.12) * 0.026;
+  if (campusState?.swayTargets) {
+    for (const target of campusState.swayTargets) {
+      target.mesh.rotation.z = target.base + Math.sin(frameTime * 0.72 + target.phase) * 0.012;
+    }
+  }
+  characterStage.rim.rotation.y += dt * 0.12;
+  characterStage.innerRim.rotation.y -= dt * 0.16;
   avatarSlots.forEach((slot,id)=>{
     const phase = roster.find(item=>item.id===id)?.x || 0;
-    const amplitude = id==="idol_penguin" ? 0.10 : 0.035;
+    const amplitude = id==="idol_penguin" ? 0.13 : 0.045;
     slot.position.y = (slot.metadata?.baseY || 0) + Math.sin(frameTime*1.55 + phase)*amplitude;
     slot.rotation.y = Math.PI + Math.sin(frameTime*0.35 + phase)*0.035;
   });
@@ -514,7 +474,15 @@ engine.runRenderLoop(()=>{
   scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
-renderStatus.textContent="BABYLON 3D READY · AUTO LOADING 5 MODELS";
-showToast("Loading five 3D characters and the original anime title theme.");
+void loadAnimeCampus(BABYLON, scene, camera).then(state => {
+  campusState = state;
+  renderStatus.textContent = "ANIME CAMPUS 3D · 5 LIVE CHARACTERS";
+}).catch(error => {
+  console.error("Full 3D campus failed to load:", error);
+  renderStatus.textContent = "CAMPUS MODEL LOAD FAILED";
+  showToast("The campus GLB could not be loaded. Run npm start with internet access once.");
+});
+renderStatus.textContent="FULL ANIME CAMPUS LOADING · 5 VTUBERS";
+showToast("Loading full 3D anime campus, five live characters and licensed title music.");
 void autoLoadCharacters();
 window.addEventListener("pagehide",()=>music.destroy());
