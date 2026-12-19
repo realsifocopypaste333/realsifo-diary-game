@@ -105,7 +105,7 @@ assert.ok(main.includes("const secondBlink") && main.includes("0.06 + 0.18 * wav
 assert.ok(main.includes("const armNeutral = { left: 0.88, right: -0.88 }") && main.includes("const raisedZ = lift === \"right\" ? -0.16 : 0.16"), "Idle arms must rest naturally and greetings must blend from the relaxed pose");
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
 assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
-assert.ok(main.includes("manager.morphing(name, Math.max(0, blink))"), "The runtime must animate authored VRM blink blendshapes");
+assert.ok(main.includes("manager.morphing(name, blink)"), "The runtime must animate authored VRM blink blendshapes");
 assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the redesigned anime-girl idol outfit");
 assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
 assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-idol-soft-hood-back"), "The old animal-like penguin head/hood must be fully removed");
