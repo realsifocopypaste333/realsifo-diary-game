@@ -21,11 +21,11 @@ function parseGlb(bytes, label) {
 assert.match(html, /id="world"/, "Full-screen Babylon canvas must be present");
 assert.match(html, /id="music-toggle"/, "Music control must be present");
 assert.match(main, /loadAnimeCampus/, "Main scene must load a real campus GLB");
-assert.match(main, /SceneLoader\\.ImportMeshAsync/, "Babylon must import real 3D models");
-assert.doesNotMatch(main, /function createCampus\\(/, "The procedural box-campus block must be removed");
+assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Babylon must import real 3D models");
+assert.ok(!main.includes("function createCampus("), "The procedural box-campus block must be removed");
 assert.match(main, /createCharacterStage/, "The live 3D cast must stand on the foreground stage");
 assert.match(main, /createHumanoidMotionController/, "Humanoid skeleton animation must exist");
-assert.match(main, /slot\\.metadata\\?\\.baseY/, "Idle motion must preserve character foot placement");
+assert.ok(main.includes("slot.metadata?.baseY"), "Idle motion must preserve character foot placement");
 for (const action of ["idle", "wave", "peace", "cheer", "dance"]) {
   assert.ok(main.includes('"' + action + '"') || main.includes('mode === "' + action + '"'), "Humanoid motion must include " + action);
 }
@@ -34,11 +34,11 @@ assert.match(main, /leftLowerArm/, "Animation must articulate elbows and forearm
 assert.match(main, /IndexProximal/, "Animation must articulate fingers where present");
 assert.match(main, /Flipper Left/, "Penguin must have articulated flippers");
 
-assert.match(environmentSource, /komputek-campus\\.glb/, "The imported outdoor campus model must be used");
-assert.match(environmentSource, /anime-classroom\\.glb/, "The separate stylized anime classroom must be used");
+assert.ok(environmentSource.includes("komputek-campus.glb"), "The imported outdoor campus model must be used");
+assert.ok(environmentSource.includes("anime-classroom.glb"), "The separate stylized anime classroom must be used");
 assert.match(environmentSource, /renderOutline = true/, "The environment must have anime ink outlines");
-assert.match(music, /afterschool-sunbeam-loop\\.ogg/, "The real licensed OGG must be used");
-assert.match(music, /audio\\.loop = true/, "The OGG track must loop seamlessly");
+assert.ok(music.includes("afterschool-sunbeam-loop.ogg"), "The real licensed OGG must be used");
+assert.ok(music.includes("audio.loop = true"), "The OGG track must loop seamlessly");
 assert.doesNotMatch(music, /AudioContext|createOscillator/, "The old synthesized placeholder music must be removed");
 
 assert.equal(manifest.humanoids.length, 4, "Four CC0 VRoid anime sources must be defined");
@@ -69,7 +69,7 @@ const ogg = await readFile(new URL("../public/audio/afterschool-sunbeam-loop.ogg
 assert.ok(ogg.length > 250000, "The soundtrack must be a real full-length OGG file");
 assert.equal(ogg.toString("ascii", 0, 4), "OggS", "The soundtrack must have a valid OGG page signature");
 const credits = await readFile(new URL("../public/audio/MUSIC-CREDITS.txt", import.meta.url), "utf8");
-assert.match(credits, /CC0 1\\.0/, "The selected soundtrack must have track-level CC0 metadata");
+assert.ok(credits.includes("CC0 1.0"), "The selected soundtrack must have track-level CC0 metadata");
 
 assert.equal(manifest.mascot.file, "idol-penguin.gltf");
 assert.equal(penguin.asset?.version, "2.0");
