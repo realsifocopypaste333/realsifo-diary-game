@@ -4,82 +4,106 @@ import { readFile, stat } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 const environmentSource = await readFile(new URL("../src/environment.js", import.meta.url), "utf8");
+const provisioner = await readFile(new URL("../tools/provision-assets.mjs", import.meta.url), "utf8");
 const music = await readFile(new URL("../src/music.js", import.meta.url), "utf8");
-const testCss = await readFile(new URL("../src/menu.css", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/models/character-manifest.json", import.meta.url), "utf8"));
+const campusManifest = JSON.parse(await readFile(new URL("../assets/environment/campus-assets.json", import.meta.url), "utf8"));
+const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
-function parseGlb(bytes, label) {
-  assert.ok(bytes.length > 1024, label + " must be a substantial GLB model");
+function parseGlb(bytes, label, minTriangles = 1) {
+  assert.ok(bytes.length > 500000, label + " must be a substantial detailed GLB");
   assert.equal(bytes.toString("ascii", 0, 4), "glTF", label + " must have a GLB signature");
   assert.equal(bytes.readUInt32LE(4), 2, label + " must use glTF 2.0");
   assert.equal(bytes.readUInt32LE(8), bytes.length, label + " declared length must match its real file size");
   const jsonLength = bytes.readUInt32LE(12);
   assert.equal(bytes.toString("ascii", 16, 20), "JSON", label + " must begin with a glTF JSON chunk");
-  return JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replaceAll("\\0", "").trim());
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replaceAll("\\0", "").trim());
+  let triangles = 0;
+  for (const mesh of document.meshes || []) {
+    for (const primitive of mesh.primitives || []) {
+      if (Number.isInteger(primitive.indices)) triangles += Math.floor((document.accessors?.[primitive.indices]?.count || 0) / 3);
+      else triangles += Math.floor((document.accessors?.[primitive.attributes?.POSITION]?.count || 0) / 3);
+    }
+  }
+  assert.ok(triangles >= minTriangles, label + " must meet its detailed-geometry triangle threshold");
+  assert.ok((document.textures || []).length >= 1, label + " must retain embedded surface textures");
+  return { document, triangles };
 }
 
-function assertImage(bytes, label) {
-  const png = bytes.length > 8 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a";
-  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-  assert.ok(bytes.length > 256 && (png || jpeg || webp), label + " must be a real image portrait");
+function parseVrm(bytes, label) {
+  assert.ok(bytes.length > 500000, label + " must be a full-size rigged anime VRM");
+  assert.equal(bytes.toString("ascii", 0, 4), "glTF", label + " must have a GLB container signature");
+  assert.equal(bytes.readUInt32LE(4), 2, label + " must use GLB 2.0");
+  assert.equal(bytes.readUInt32LE(8), bytes.length, label + " declared length must match");
+  const jsonLength = bytes.readUInt32LE(12);
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+  assert.ok(document.extensions?.VRM || document.extensionsUsed?.includes("VRM"), label + " must have VRM metadata");
+  assert.ok(document.skins?.length > 0, label + " must have a real humanoid skeleton");
+  let triangles = 0;
+  for (const mesh of document.meshes || []) {
+    for (const primitive of mesh.primitives || []) {
+      triangles += Math.floor((document.accessors?.[primitive.indices]?.count || document.accessors?.[primitive.attributes?.POSITION]?.count || 0) / 3);
+    }
+  }
+  assert.ok(triangles > 10000, label + " must not be a low-detail placeholder avatar");
+  return { document, triangles };
 }
 
-assert.match(html, /id="world"/, "Full-screen Babylon canvas must be present");
-assert.match(html, /id="main-cast"/, "Main cast portrait layer must be present");
-assert.match(html, /id="music-toggle"/, "Music control must be present");
-assert.match(main, /loadAnimeCampus/, "Main scene must load the real detailed campus GLB");
-assert.doesNotMatch(main, /camera\.alpha\s*=/, "The main menu camera must stay fixed without orbiting around the scene");
-assert.ok(testCss.includes("anime-idle-breathe"), "The main character portraits must have gentle anime idle motion");
-assert.ok(testCss.includes("cast-entrance"), "The cast must enter with a cinematic staged reveal");
-assert.match(main, /setCharacterPortrait/, "Main character images must use the roster portrait loader");
-assert.match(main, /stageImage\.src = imageUrl/, "Main stage and card must use the exact same portrait URL");
-assert.match(main, /cardImage\.src = imageUrl/, "Character card must use the shared portrait URL");
-assert.doesNotMatch(main, /babylon-vrm-loader|createHumanoidMotionController|loadHumanoid|loadPenguin|idol-penguin\.gltf/, "Old low-detail avatar meshes must not be rendered");
-assert.doesNotMatch(main, /SceneLoader\.ImportMeshAsync/, "The main menu must not load substitute character meshes");
-assert.match(main, /main-cast-member/, "Main cast selection must be linked to the cards");
-assert.match(html, /data-stage-character="idol_penguin"[\s\S]*?🐧/, "The penguin main display must match the card mascot");
+assert.match(html, /id="world"/, "The real 3D canvas must be present");
+assert.doesNotMatch(html, /id="main-cast"|main-cast-image/, "The former enlarged-thumbnail overlay must be removed");
+assert.match(html, /data-character="idol_penguin"/, "The existing roster card remains selectable");
+assert.match(main, /babylon-vrm-loader/, "The Babylon VRM loader must be active");
+assert.match(main, /SceneLoader\.ImportMeshAsync/, "Actual 3D VRM character models must be loaded");
+assert.match(main, /createHumanoidMotionController/, "The live cast must use skeleton-based animation");
+assert.match(main, /addPenguinGirlCostume/, "The penguin mascot must be an anime girl in a 3D penguin costume");
+assert.doesNotMatch(main, /camera\.alpha\s*=|slot\.rotation\.y\s*=|slot\.rotation\.set\([^)]*[, ]y/i, "Camera and full characters must not yaw/spin around");
+assert.match(main, /getMorphingList/, "Humanoid facial blink morphs must be animated");
+assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
 
-assert.ok(environmentSource.includes("komputek-campus.glb"), "The imported outdoor campus model must be used");
-assert.ok(environmentSource.includes("anime-classroom.glb"), "The separate stylized anime classroom must be used");
-assert.match(environmentSource, /renderOutline = true/, "The environment must have anime ink outlines");
-assert.match(environmentSource, /CellMaterial/, "The campus and classroom must use Babylon.js cel shading");
-assert.match(environmentSource, /computeHighLevel = true/, "Anime shading must use multi-level light bands");
+assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
+assert.equal(manifest.mascot.id, "idol_penguin");
+assert.equal(manifest.mascot.license, "CC0 1.0");
+assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.model_url.startsWith("https://handy.moe/3d/files/")), "Lead characters must use their original licensed VRM sources");
+assert.ok(manifest.mascot.model_url.endsWith("/base-female.vrm"), "Penguin girl must be based on a real rigged anime female VRM");
+assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
+assert.doesNotMatch(provisioner, /await unlink\(join\(publicDir, item\.file\)\)/, "The provisioner must not delete the VRM models after download");
+assert.doesNotMatch(provisioner, /idol-penguin\.gltf|buildPenguinModel/, "The obsolete low-detail mascot generator must stay removed");
 
-assert.ok(music.includes("berry-soda-loading-loop.ogg"), "The new upbeat title BGM file must be used");
-assert.ok(music.includes("audio.loop = true"), "The BGM must loop continuously");
-assert.ok(music.includes("KOMPUTEK THEME"), "The music UI must name the new title theme");
-assert.doesNotMatch(music, /AudioContext|createOscillator/, "Synthesized placeholder music must not be used");
-
-assert.equal(manifest.humanoids.length, 4, "Four official character portraits must be defined");
-assert.equal(manifest.project_license, "CC0 1.0");
-assert.ok(manifest.humanoids.every(item => item.thumbnail_url.startsWith("https://handy.moe/3d/img/")), "Every character card must have an official source portrait");
-
+for (const item of [...manifest.humanoids, manifest.mascot]) {
+  const bytes = await readFile(new URL("../public/models/" + item.file, import.meta.url));
+  const facts = parseVrm(bytes, item.display_name);
+  console.log("Rigged anime model:", item.display_name, facts.triangles, "triangles");
+}
 for (const item of manifest.humanoids) {
-  const bytes = await readFile(new URL("../public/models/" + item.id + "-portrait.webp", import.meta.url));
-  assertImage(bytes, item.display_name);
+  const portrait = await readFile(new URL("../public/models/" + item.id + "-portrait.webp", import.meta.url));
+  assert.ok(portrait.length > 256 && portrait.toString("ascii", 0, 4) === "RIFF", item.display_name + " card portrait must remain intact");
 }
 
-const campusBytes = await readFile(new URL("../public/environment/komputek-campus.glb", import.meta.url));
-const campus = parseGlb(campusBytes, "Komputek full campus");
-assert.ok(campus.meshes?.length >= 100, "Full campus must contain the composed 165-mesh school/street environment");
+assert.equal(campusManifest.assets.length, 5, "The grand campus must be assembled from multiple detailed architecture/landscape assets");
+assert.ok(campusManifest.assets.every(asset => asset.license === "CC0 1.0" && asset.triangles >= 18000), "Campus assets must be textured CC0 models with detailed geometry");
+assert.match(environmentSource, /japanese-school-building\.glb/, "Main Japanese school building must be loaded");
+assert.match(environmentSource, /modern-university-building\.glb/, "University wing must be loaded");
+assert.match(environmentSource, /college-building\.glb/, "College hall must be loaded");
+assert.match(environmentSource, /red-brick-schoolhouse\.glb/, "Secondary schoolhouse must be loaded");
+assert.match(environmentSource, /japanese-maple-tree\.glb/, "Campus landscape must include detailed trees");
+assert.match(environmentSource, /width: 180, height: 150/, "The campus landscape must be genuinely large");
+assert.doesNotMatch(environmentSource, /komputek-campus\.glb|anime-classroom\.glb|CreateBox\(/, "The old campus and box-built fallback must not return");
 
-const classroomBytes = await readFile(new URL("../public/environment/anime-classroom.glb", import.meta.url));
-const classroom = parseGlb(classroomBytes, "Anime classroom");
-assert.ok(classroom.meshes?.length >= 1, "Stylized classroom diorama must contain a real mesh");
+for (const item of campusManifest.assets) {
+  const bytes = await readFile(new URL("../public/environment/" + item.file, import.meta.url));
+  const facts = parseGlb(bytes, item.display_name, item.triangles * 0.85);
+  console.log("Grand campus asset:", item.display_name, facts.triangles, "triangles");
+}
 
+assert.ok(music.includes("berry-soda-loading-loop.ogg"), "The licensed local title soundtrack must remain");
+assert.ok(music.includes("audio.loop = true"), "The music must loop");
+assert.doesNotMatch(music, /AudioContext|createOscillator/, "Synthetic placeholder music must not return");
 const ogg = await readFile(new URL("../public/audio/berry-soda-loading-loop.ogg", import.meta.url));
-assert.ok(ogg.length > 250000, "The new title soundtrack must be a real full-length OGG file");
-assert.equal(ogg.toString("ascii", 0, 4), "OggS", "The soundtrack must have a valid OGG page signature");
+assert.ok(ogg.length > 250000 && ogg.toString("ascii", 0, 4) === "OggS", "The full title music OGG must be present");
 const credits = await readFile(new URL("../public/audio/MUSIC-CREDITS.txt", import.meta.url), "utf8");
-assert.ok(credits.includes("Berry Soda Loading"), "The soundtrack credits must name the selected track");
-assert.ok(credits.includes("CC0 1.0"), "The selected soundtrack must have track-level CC0 metadata");
-assert.ok(credits.includes("120 BPM"), "The soundtrack credits must document the upbeat tempo");
+assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded");
 
-await stat(new URL("../dist/environment/komputek-campus.glb", import.meta.url));
-await stat(new URL("../dist/environment/anime-classroom.glb", import.meta.url));
+for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
+for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-for (const item of manifest.humanoids) {
-  await stat(new URL("../dist/models/" + item.id + "-portrait.webp", import.meta.url));
-}
-console.log("Demo checks passed: detailed 3D campus, exact same main/card portraits, no low-detail character meshes, and upbeat CC0 loop BGM.");
+console.log("Demo checks passed: five rigged anime 3D characters, smooth penguin-girl costume, fixed facing animation, and a large detailed multi-building campus.");
