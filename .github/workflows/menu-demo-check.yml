@@ -17,7 +17,7 @@ jobs:
           node-version: 22
       - name: Install local dependencies
         run: npm install
-      - name: Download CC0 environment, VRM cast and music
+      - name: Download detailed CC0 environment, shared character portraits and title music
         run: npm run assets
       - name: Bundle full Babylon.js anime campus
         run: npm run build
@@ -29,7 +29,6 @@ jobs:
           node --check tools/build.mjs
           node --check tools/serve.mjs
           node --check tools/provision-assets.mjs
-          node --check tools/build-penguin.mjs
           node --check tools/check-demo.mjs
       - name: Validate the actual local 3D and audio assets
         run: node tools/check-demo.mjs
