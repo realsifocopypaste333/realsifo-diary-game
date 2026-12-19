@@ -68,6 +68,12 @@ function parseVrm(bytes, label) {
   assert.ok(triangles > 10000, label + " must not be a low-detail placeholder avatar");
   assert.ok(hasWeightedGeometry, label + " must have vertex-weighted geometry that deforms with its skeleton");
 
+  const materialProperties = vrm.materialProperties || [];
+  const hasFaceSkin = materialProperties.some(property => /Face_00_SKIN$/i.test(String(property.name || "")));
+  const hasBodySkin = materialProperties.some(property => /Body_00_SKIN$/i.test(String(property.name || "")));
+  assert.ok(hasFaceSkin, label + " must expose an explicit Face_00_SKIN MToon material slot");
+  assert.ok(hasBodySkin, label + " must expose an explicit Body_00_SKIN MToon material slot");
+
   const groups = vrm.blendShapeMaster?.blendShapeGroups || [];
   const hasBlink = groups.some(group =>
     /blink/i.test(String(group.presetName || "") + " " + String(group.name || "")) &&
@@ -150,8 +156,8 @@ const talkState = syntheticDriver.update(7.7, 0.7, 0.1, true);
 assert.equal(talkState.activeClip, "Idle_Talking_Loop", "The authored talking loop must become active after crossfade");
 assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "Pointer gaze must drive the VRM right-look expression");
 assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talking motion must add a restrained A mouth shape");
-assert.equal(syntheticDriver.update(17.2).transitioning, true, "The authored interaction clip must crossfade in on its staggered cycle");
-const interactionState = syntheticDriver.update(17.9);
+assert.equal(syntheticDriver.update(21.1).transitioning, true, "The authored interaction clip must crossfade in on its staggered cycle");
+const interactionState = syntheticDriver.update(21.8);
 assert.equal(interactionState.activeClip, "Interact", "The authored interaction clip must finish its crossfade");
 assert.equal(interactionState.interacting, true, "The interaction gesture must report its active state");
 assert.ok(presetCalls.some(([name, value]) => name === "joy" && value >= 0.18), "A natural interaction gesture must produce a subtle friendly expression");
@@ -185,12 +191,13 @@ assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-
 assert.ok(main.includes("const shoulderSpan = leftShoulder && rightShoulder"), "Shoulder world positions must be measured only after VRM scaling is applied");
 assert.ok(main.includes('{ id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -3'), "Realsifo must have a visible main-stage position and be separated from Shila");
 assert.ok(main.includes("material.outlineWidthMode = 2") && main.includes("material.outlineColorMode = 0") && main.includes('FromHexString("#292431")'), "Imported VRM MToon materials must use a restrained anime ink outline");
-assert.ok(main.includes("material.shadeToony = isSkin ? 0.84") && main.includes("material.outlineWidth = 0.16"), "Imported VRM MToon materials must have controlled cel shadows and fine anime ink outlines");
-assert.ok(main.includes("const skinTint = new BABYLON.Color3(0.82, 0.68, 0.64)") && main.includes("const skinPattern = /skin|face|eyelid|cheek"), "Face and skin materials must receive a stronger warm correction using VRM mesh/material metadata");
-assert.ok(main.includes("const skinMaterialAudit = [...avatarMaterials.entries()]") && main.includes("selectedAsSkin:"), "The runtime must log every material and the exact skin classification decision");
+assert.ok(main.includes("material.shadeToony = isSkin ? 0.86") && main.includes("material.outlineWidth = 0.16"), "Imported VRM MToon materials must have controlled cel shadows and fine anime ink outlines");
+assert.ok(main.includes("const skinTint = new BABYLON.Color3(0.62, 0.40, 0.36)") && main.includes("const skinPattern = /(?:^|[_-])SKIN(?:$|[_-])/i"), "Only explicit VRM _SKIN slots must receive the stronger warm beige-peach correction");
+assert.ok(main.includes("const skinShadeTint = new BABYLON.Color3(0.48, 0.32, 0.30)") && main.includes("material.receiveShadowRate = isSkin ? 0.72"), "Skin MToon shade colour and receive-shadow response must deepen the cel shading");
+assert.ok(main.includes("const skinMaterialAudit = [...avatarMaterials.entries()]") && main.includes("selectedAsSkin:") && main.includes("skinPattern.test(String(material.name || ""))"), "The runtime must log every material and classify skin by its explicit _SKIN material suffix");
 assert.ok(provisioner.includes("async function inspectVrmMaterials(path, label)") && provisioner.includes("vectorProperties?._Color") && provisioner.includes("vectorProperties?._ShadeColor") && provisioner.includes("[VRM RAW MATERIAL AUDIT]"), "CI must expose raw VRM MToon colour metadata and all mesh-to-material usage for every avatar");
 assert.ok(main.includes("const materialPropertyByName = new Map(vrmMaterialProperties.map") && main.includes("const nonSkinPattern = /hair|brow|lash"), "Skin selection must use VRM material-property names while excluding hair, eyes and clothing");
-assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.30 : 0.86") && main.includes("material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.075)"), "Skin shading must be separated from indirect ambient light");
+assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.72 : 0.86") && main.includes("material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.04)"), "Skin shading must be separated from indirect ambient light");
 assert.ok(main.includes("texture.gammaSpace = true") && main.includes("texture.gammaSpace = false"), "Colour textures must use sRGB while normal maps remain linear");
 assert.ok(main.includes("VRM texture audit:") && main.includes("skinMaterials"), "The runtime must report the number of materials correctly classified as skin");
 assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity = 0.58") && main.includes("imageProcessing.exposure = 0.72") && main.includes("animePipeline.bloomEnabled = false"), "The scene lighting must prevent washed-out character textures and white bloom");
@@ -205,9 +212,11 @@ assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Ta
 assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motionRuntime.includes("rest.multiply(key.delta)"), "Animation clips must be retargeted relative to each source and destination rest pose");
 assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
 assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
-assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 24) + 24) % 24"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
-assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0"), "Natural gaze must glance away, pause and return rather than only follow the pointer");
-assert.ok(motionRuntime.includes("const gestureWeight = item.id === \"idol_penguin\" ? 0.64 : 0.70") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, animated, gestureWeight)"), "Large authored interaction gestures must be softened so neighbouring characters retain separate silhouettes");
+assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 30) + 30) % 30"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
+assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0") && motionRuntime.includes("const smoothing = 1 - Math.exp(-delta * 5.5)"), "Natural gaze must glance away, pause, return, and ease into pointer motion");
+assert.ok(motionRuntime.includes("const gestureWeight = item.id === \"idol_penguin\" ? 0.52 : 0.58") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, animated, gestureWeight)"), "Large authored interaction gestures must be softened so neighbouring characters retain separate silhouettes");
+assert.ok(motionRuntime.includes("const breathing = Math.sin(localTime * 1.28") && motionRuntime.includes("addMotion(\"chest\"") && motionRuntime.includes("addMotion(\"leftHand\""), "Natural breathing and tiny hand/posture shifts must be layered over the authored motion");
+assert.ok(motionRuntime.includes("cycle > 6.2 && cycle < 11.4") && motionRuntime.includes("cycle > 21.0 && cycle < 23.5"), "Conversational and greeting motions must be short moments separated by longer idle periods");
 assert.ok(motionRuntime.includes("interacting ? 0.18 : 0.045"), "An interaction gesture must layer a friendly facial expression");
 assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
 assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
@@ -302,4 +311,4 @@ await stat(new URL("../dist/motions/universal-animation-library.glb", import.met
 await stat(new URL("../dist/motions/LICENSE-ANIMATIONS.txt", import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five collision-spaced 3+2 waist-up VRM avatars with rear waist clipping, raw VRM material audits, MToon skin correction, Quaternius CC0 retargeted animation, per-avatar gaze/blinks and spring-bone order.");
+console.log("Demo checks passed: five collision-spaced 3+2 waist-up VRM avatars with rear waist clipping, explicit _SKIN material correction, Quaternius CC0 retargeted gestures, per-avatar breathing/gaze/blinks and spring-bone order.");
