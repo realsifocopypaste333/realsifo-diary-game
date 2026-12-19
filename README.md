@@ -19,7 +19,7 @@ Open http://127.0.0.1:8000/.
 
 - The stage imports the complete **Japanese School and City Street** scene from 3DAssets.dev: 165 meshes, 56k triangles, gate, school blocks, classrooms, covered walkways, fences, courtyard, bikes, cherry trees, vending machine and street. The scene has a true GLB model hierarchy — it is not rebuilt from primitive boxes.
 - A separate stylized **Anime School Classroom** GLB from Mint is added as a cutaway classroom diorama.
-- Babylon.js applies ink outlines, cinematic light/fog, bloom, a circular character stage and drifting sakura petals to give the full 3D scene an anime-game look.
+- Babylon.js applies native CellMaterial multi-band cel shading, dark ink outlines, cinematic light/fog, bloom, a circular character stage and drifting sakura petals to give the full 3D scene an anime-game look.
 - The environment contains imported animation clips where the source asset provides them; foliage also receives a subtle wind sway.
 
 Both environment models are CC0 1.0 and are downloaded to `public/environment/` automatically. 3DAssets.dev reports its 46-model pack as AI-assisted CC0 geometry; the Mint anime classroom is also CC0 1.0.
