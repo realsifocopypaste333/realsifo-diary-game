@@ -280,34 +280,58 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   let transition = null;
   const transitionDuration = 0.68;
 
-  const chooseClip = time => {
-    const cycle = ((time + item.phase) % 30 + 30) % 30;
-    if (clips.has("Idle_Talking_Loop") && cycle > 6.2 && cycle < 11.7) return "Idle_Talking_Loop";
-    if (clips.has("Interact") && cycle > 20.8 && cycle < 23.4) return "Interact";
+  const chooseClip = localTime => {
+    const cycle = ((localTime % 24) + 24) % 24;
+    // Every cast member follows the same authored motion vocabulary, but the
+    // per-avatar phase means they speak and greet at different moments.
+    if (clips.has("Idle_Talking_Loop") && cycle > 5.4 && cycle < 11.6) return "Idle_Talking_Loop";
+    if (clips.has("Interact") && cycle > 17.2 && cycle < 20.2) return "Interact";
     return "Idle_Loop";
   };
 
   const applyClipPose = (time, pointerX, pointerY, focus) => {
-    const desired = chooseClip(time);
+    // A phase-shifted local clock prevents all five avatars from blinking,
+    // talking, and greeting on the same frames.
+    const localTime = time + item.phase;
+    const desired = chooseClip(localTime);
     if (!transition && desired !== active.name) {
       transition = {
         from: active,
-        to: clipAt(desired, time),
-        startedAt: time
+        to: clipAt(desired, localTime),
+        startedAt: localTime
       };
     }
 
+    const sampleFor = (clipRef, elapsed) => {
+      const pose = sampleClip(clipRef.clip, elapsed);
+      if (clipRef.name === "Interact") {
+        // The source interaction clip is a broad one-arm gesture. Keep it
+        // compact enough for the five-person portrait without changing its
+        // timing or making a neighbouring character look pushed aside.
+        const gestureWeight = item.id === "idol_penguin" ? 0.64 : 0.70;
+        for (const bone of ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]) {
+          const rest = targetRest.get(bone);
+          const animated = pose.get(bone);
+          if (rest && animated) {
+            pose.set(bone, BABYLON.Quaternion.Slerp(rest, animated, gestureWeight).normalize());
+          }
+        }
+      }
+      return pose;
+    };
+
     let pose;
     let talking = false;
+    let interacting = false;
     if (transition) {
-      const blend = smoothstep((time - transition.startedAt) / transitionDuration);
-      const fromPose = sampleClip(
-        transition.from.clip,
-        time - transition.from.startTime
+      const blend = smoothstep((localTime - transition.startedAt) / transitionDuration);
+      const fromPose = sampleFor(
+        transition.from,
+        localTime - transition.from.startTime
       );
-      const toPose = sampleClip(
-        transition.to.clip,
-        time - transition.to.startTime
+      const toPose = sampleFor(
+        transition.to,
+        localTime - transition.to.startTime
       );
       pose = new Map();
       for (const name of targetBones.keys()) {
@@ -316,22 +340,43 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
         pose.set(name, BABYLON.Quaternion.Slerp(from, to, blend).normalize());
       }
       talking = transition.to.name === "Idle_Talking_Loop" || transition.from.name === "Idle_Talking_Loop";
+      interacting = transition.to.name === "Interact" || transition.from.name === "Interact";
       if (blend >= 1) {
         active = transition.to;
         transition = null;
       }
     } else {
-      pose = sampleClip(active.clip, time - active.startTime);
+      pose = sampleFor(active, localTime - active.startTime);
       talking = active.name === "Idle_Talking_Loop";
+      interacting = active.name === "Interact";
     }
 
-    // VRM's authored animation is the body motion; only a few degrees of
-    // procedurally damped gaze are added after retargeting to preserve focus.
+    // Natural eye behaviour is layered over the authored body animation:
+    // brief glances away, returns to camera, and a gentle pointer-follow bias.
+    if (localTime >= nextGazeAt) {
+      gazeFromX = gazeToX;
+      gazeFromY = gazeToY;
+      const glance = random();
+      gazeToX = glance < 0.34 ? 0 : (random() - 0.5) * 0.34;
+      gazeToY = glance > 0.82 ? -0.15 : (random() - 0.5) * 0.12;
+      gazeStart = localTime;
+      gazeEnd = localTime + 0.30 + random() * 0.36;
+      nextGazeAt = gazeEnd + 1.35 + random() * 2.45;
+    }
+    const gazeBlend = smoothstep((localTime - gazeStart) / Math.max(0.001, gazeEnd - gazeStart));
+    const naturalGazeX = gazeFromX + (gazeToX - gazeFromX) * gazeBlend;
+    const naturalGazeY = gazeFromY + (gazeToY - gazeFromY) * gazeBlend;
+    const pointerGain = focus ? 0.22 : 0.11;
+    const gazeX = Math.max(-0.30, Math.min(0.30, naturalGazeX + pointerX * pointerGain));
+    const gazeY = Math.max(-0.18, Math.min(0.18, naturalGazeY + pointerY * pointerGain * 0.58));
+
     if (pose.has("head")) {
       const head = pose.get("head");
-      const yaw = Math.max(-0.12, Math.min(0.12, pointerX * (focus ? 0.045 : 0.024)));
-      const pitch = Math.max(-0.08, Math.min(0.08, pointerY * (focus ? 0.032 : 0.018)));
-      const gaze = BABYLON.Quaternion.FromEulerAngles(-pitch, yaw, 0);
+      const conversationalNod = talking ? Math.sin(localTime * 2.5) * 0.012 : 0;
+      const softTilt = Math.sin(localTime * 0.54) * 0.007;
+      const yaw = gazeX * (focus ? 0.16 : 0.10);
+      const pitch = -gazeY * 0.10 + conversationalNod;
+      const gaze = BABYLON.Quaternion.FromEulerAngles(pitch, yaw, softTilt);
       pose.set("head", head.multiply(gaze).normalize());
     }
 
@@ -341,32 +386,41 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
       else node.rotationQuaternion.copyFrom(target);
     }
 
-    setPreset("lookleft", Math.max(0, -pointerX * 0.3));
-    setPreset("lookright", Math.max(0, pointerX * 0.3));
-    setPreset("lookup", Math.max(0, pointerY * 0.2));
-    setPreset("lookdown", Math.max(0, -pointerY * 0.2));
+    setPreset("lookleft", Math.max(0, -gazeX * 0.38));
+    setPreset("lookright", Math.max(0, gazeX * 0.38));
+    setPreset("lookup", Math.max(0, gazeY * 0.28));
+    setPreset("lookdown", Math.max(0, -gazeY * 0.28));
 
-    const blinkEnvelope = start => {
-      const elapsed = time - start;
+    const blinkEnvelope = startTime => {
+      const elapsed = localTime - startTime;
       if (elapsed < 0 || elapsed > 0.19) return 0;
       if (elapsed < 0.075) return smoothstep(elapsed / 0.075);
       return 1 - smoothstep((elapsed - 0.075) / 0.115);
     };
-    if (time >= nextBlinkAt) {
-      lastBlinkAt = time;
-      doubleBlinkAt = random() < 0.15 ? time + 0.26 : -1;
-      nextBlinkAt = time + (doubleBlinkAt > 0 ? 0.46 : 0) + 2.8 + random() * 2.8;
+    if (localTime >= nextBlinkAt) {
+      lastBlinkAt = localTime;
+      doubleBlinkAt = random() < 0.15 ? localTime + 0.26 : -1;
+      nextBlinkAt = localTime + (doubleBlinkAt > 0 ? 0.46 : 0) + 2.8 + random() * 2.8;
     }
     setBlink(Math.max(blinkEnvelope(lastBlinkAt), blinkEnvelope(doubleBlinkAt)));
 
-    const smile = talking ? 0.11 + 0.08 * Math.sin(time * 1.8 + item.phase) : 0.035;
+    const smile = talking
+      ? 0.12 + 0.045 * Math.sin(localTime * 1.8)
+      : (interacting ? 0.18 : 0.045);
     if (presetName("joy")) setPreset("joy", smile);
     else if (smileName) manager.morphing(smileName, smile);
 
-    // A tiny A vowel gives the talking loop a living mouth without pretending
-    // to be microphone-driven lip-sync.
-    setPreset("a", talking ? 0.045 + 0.025 * Math.sin(time * 4.2 + item.phase) : 0.0);
-    return { talking, activeClip: active.name, transitioning: Boolean(transition) };
+    // A small vowel keeps the authored talking idle visibly conversational;
+    // microphone-driven lip-sync is intentionally not simulated here.
+    setPreset("a", talking ? 0.04 + 0.025 * Math.sin(localTime * 4.2) : 0.0);
+    return {
+      talking,
+      interacting,
+      activeClip: active.name,
+      transitioning: Boolean(transition),
+      gazeX,
+      gazeY
+    };
   };
 
   return {
