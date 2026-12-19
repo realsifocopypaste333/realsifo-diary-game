@@ -5,6 +5,7 @@ import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
 import { buildMotionLibrary, createVrmMotionDriver } from "./vrm-motion.js";
+import { parseVrmaAnimation } from "./vrma.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -12,9 +13,13 @@ const toast = document.querySelector("#toast");
 const engine = new BABYLON.Engine(canvas, true, {
   preserveDrawingBuffer: false,
   stencil: true,
-  antialias: true,
+  antialias: false,
   adaptToDeviceRatio: true
 });
+const constrainedDevice =
+  Number(navigator.deviceMemory || 8) <= 4 ||
+  Number(navigator.hardwareConcurrency || 8) <= 4;
+engine.setHardwareScalingLevel(constrainedDevice ? 1.55 : 1.15);
 const scene = new BABYLON.Scene(engine);
 scene.clearColor = new BABYLON.Color4(0.46, 0.68, 0.9, 1);
 scene.ambientColor = new BABYLON.Color3(0.075, 0.082, 0.115);
@@ -31,7 +36,7 @@ const camera = new BABYLON.ArcRotateCamera(
   new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z),
   scene
 );
-camera.fov = 0.58;
+camera.fov = 0.86;
 // Keep all five characters in one fixed, front-facing waist-up lineup.
 camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z));
 camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, -6));
@@ -50,9 +55,9 @@ const sun = new BABYLON.DirectionalLight("anime-morning-sun", new BABYLON.Vector
 sun.position = new BABYLON.Vector3(-22, 34, 28);
 sun.diffuse = BABYLON.Color3.FromHexString("#f5d5ba");
 sun.intensity = 0.58;
-const shadowGenerator = new BABYLON.ShadowGenerator(2048, sun);
+const shadowGenerator = new BABYLON.ShadowGenerator(1024, sun);
 shadowGenerator.useBlurExponentialShadowMap = true;
-shadowGenerator.blurKernel = 26;
+shadowGenerator.blurKernel = 14;
 shadowGenerator.bias = 0.00035;
 scene.metadata.shadowGenerator = shadowGenerator;
 const rimLight = new BABYLON.PointLight("character-stage-rim-light", new BABYLON.Vector3(0, 7, 14), scene);
@@ -92,6 +97,10 @@ let toastTimer = null;
 let frameTime = 0;
 let campusState = null;
 let motionLibrary = null;
+let manifestItems = new Map();
+let currentAvatar = null;
+let selectionGeneration = 0;
+let selectionQueue = Promise.resolve();
 let pointerGazeX = 0;
 let pointerGazeY = 0;
 
@@ -136,19 +145,85 @@ menuButtons.forEach((button, index) => button.addEventListener("click", () => {
   activateMenu();
 }));
 
-function selectCharacter(id) {
-  selectedCharacter = id;
-  characterCards.forEach(card => card.classList.toggle("selected", card.dataset.character === id));
-  // Cards select/highlight a character, but the full cast remains visible.
-  // No selection handler disables or moves another avatar.
-  // The camera is waist-up, so ground rings are intentionally hidden.
-  for (const ring of avatarStageRings.values()) ring.setEnabled(false);
-  const character = roster.find(item => item.id === id);
-  if (character) showToast(character.name + " selected.");
+function disposeAvatar(avatar) {
+  if (!avatar) return;
+  const id = avatar.item?.id;
+  if (id) {
+    avatarMotions.delete(id);
+    avatarManagers.delete(id);
+    avatarSlots.delete(id);
+    avatarStageRings.delete(id);
+  }
+  if (avatar.ring && !avatar.ring.isDisposed?.()) avatar.ring.dispose(false, true);
+  if (avatar.slot && !avatar.slot.isDisposed?.()) avatar.slot.dispose(false, true);
+  for (const node of [...(avatar.imported?.meshes || []), ...(avatar.imported?.transformNodes || [])]) {
+    if (node && !node.isDisposed?.()) node.dispose(false, true);
+  }
+  for (const skeleton of avatar.imported?.skeletons || []) skeleton.dispose?.();
+  for (const group of avatar.imported?.animationGroups || []) group.dispose?.();
+  if (avatar.manager?.dispose) avatar.manager.dispose();
+  if (avatar.manager && Array.isArray(scene.metadata.vrmManagers)) {
+    scene.metadata.vrmManagers = scene.metadata.vrmManagers.filter(entry => entry !== avatar.manager);
+  }
+  if (currentAvatar === avatar) currentAvatar = null;
 }
-characterCards.forEach(card => card.addEventListener("click", () => {
-  selectCharacter(card.dataset.character);
-}));
+
+function selectCharacter(id) {
+  const character = roster.find(item => item.id === id);
+  if (!character) return Promise.resolve();
+  selectedCharacter = id;
+  characterCards.forEach(card => {
+    const selected = card.dataset.character === id;
+    card.classList.toggle("selected", selected);
+    card.setAttribute("aria-pressed", String(selected));
+  });
+  for (const ring of avatarStageRings.values()) ring.setEnabled(false);
+  showToast(character.name + " selected.");
+
+  const generation = ++selectionGeneration;
+  if (!manifestItems.size) return Promise.resolve();
+
+  selectionQueue = selectionQueue.then(async () => {
+    if (generation !== selectionGeneration) return;
+    if (currentAvatar?.item.id === id) return;
+    if (currentAvatar) {
+      disposeAvatar(currentAvatar);
+      currentAvatar = null;
+    }
+    if (generation !== selectionGeneration) return;
+    const item = manifestItems.get(id);
+    if (!item) throw new Error("No VRM manifest entry exists for " + id);
+    renderStatus.textContent = "LOADING " + item.display_name.toUpperCase() + " · ONE 3D AVATAR";
+    const avatar = await loadCharacter(item);
+    if (generation !== selectionGeneration) {
+      disposeAvatar(avatar);
+      return;
+    }
+    currentAvatar = avatar;
+    arrangeCast();
+    renderStatus.textContent = item.display_name.toUpperCase() + " · 1/1 VRM VTUBER ACTIVE";
+  }).catch(error => {
+    if (generation === selectionGeneration) {
+      console.error("Selected VRM could not be loaded:", error);
+      renderStatus.textContent = "SELECTED CHARACTER LOAD ERROR";
+      showToast(error.message || "Character could not be loaded.");
+    }
+  });
+  return selectionQueue;
+}
+
+characterCards.forEach(card => {
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.setAttribute("aria-pressed", String(card.dataset.character === selectedCharacter));
+  card.addEventListener("click", () => selectCharacter(card.dataset.character));
+  card.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    event.stopPropagation();
+    selectCharacter(card.dataset.character);
+  });
+});
 
 function modelBounds(meshes) {
   const visible = (meshes || []).filter(mesh => mesh?.getTotalVertices?.() > 0);
@@ -434,7 +509,7 @@ function arrangeCast() {
   const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
   const horizontalRadius = (totalWidth / 2 + 0.28) / Math.tan(horizontalHalfFov);
   const verticalRadius = (frameHeight / 2) / Math.tan(camera.fov / 2);
-  const radius = Math.max(8.6, horizontalRadius, verticalRadius);
+  const radius = Math.max(7.8, horizontalRadius, verticalRadius);
   camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z));
   camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z - radius));
   camera.lowerRadiusLimit = radius;
@@ -523,30 +598,22 @@ function setCardPortrait(item) {
 }
 
 async function loadMotionLibrary() {
-  renderStatus.textContent = "LOADING CC0 HUMANOID MOTION LIBRARY";
-  const firstGroupIndex = scene.animationGroups.length;
-  const imported = await BABYLON.SceneLoader.ImportMeshAsync(
-    "", "./motions/", "universal-animation-library.glb", scene
-  );
-  const groups = imported.animationGroups?.length
-    ? imported.animationGroups
-    : scene.animationGroups.slice(firstGroupIndex);
-  const library = buildMotionLibrary(groups);
-  const missing = ["Idle_Loop", "Idle_Talking_Loop"].filter(name => !library.has(name));
-  if (missing.length) throw new Error("Motion library is missing usable clips: " + missing.join(", "));
-  for (const group of groups) group.dispose();
-  for (const mesh of imported.meshes || []) {
-    mesh.isPickable = false;
-    mesh.receiveShadows = false;
-    mesh.isVisible = false;
-    mesh.visibility = 0;
-    mesh.setEnabled(false);
-  }
-  console.info(
-    "Retargeted Quaternius CC0 motions:",
-    [...library.keys()].join(", "),
-    "| source mannequin hidden | no root translation"
-  );
+  renderStatus.textContent = "LOADING CC0 VRMA MOTION PACK";
+  const files = ["idle.vrma", "dance.vrma", "cast.vrma", "jump-loop.vrma"];
+  const parsed = await Promise.all(files.map(async file => {
+    const response = await fetch("./motions/vrma/" + file + ".b64", { cache: "force-cache" });
+    if (!response.ok) throw new Error("Missing VRMA animation asset: " + file);
+    const encoded = (await response.text()).trim();
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return parseVrmaAnimation(bytes, file);
+  }));
+  const library = new Map(parsed.map(clip => [clip.name, clip]));
+  const required = ["Idle_Loop", "Dance_Loop", "Spell_Simple_Shoot", "Jump_Loop"];
+  const missing = required.filter(name => !library.has(name));
+  if (missing.length) throw new Error("VRMA motion pack is incomplete: " + missing.join(", "));
+  console.info("Loaded CC0 VRMA 1.0 clips:", [...library.keys()].join(", "));
   return library;
 }
 
@@ -557,49 +624,49 @@ async function loadCharacter(item) {
   const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", item.file, scene);
   const managers = scene.metadata.vrmManagers || [];
   const manager = managers[managers.length - 1];
-  if (!manager?.rootMesh || !manager.humanoidBone) {
-    throw new Error("VRM loader could not create a humanoid manager for " + item.file);
+  let slot = null;
+  let motion = null;
+  try {
+    if (!manager?.rootMesh || !manager.humanoidBone) {
+      throw new Error("VRM loader could not create a humanoid manager for " + item.file);
+    }
+    const morphingNames = typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [];
+    if (!Array.isArray(morphingNames) || !morphingNames.some(name => /blink/i.test(name))) {
+      throw new Error(item.file + " is not VTuber-ready: a working VRM blink blendshape is required.");
+    }
+    slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
+    if (item.mascot) buildPenguinIdolOutfit(manager);
+    motion = createVrmMotionDriver(item, manager, motionLibrary);
+    avatarMotions.set(item.id, motion);
+    avatarManagers.set(item.id, manager);
+    if (status && !status.hidden) status.textContent = "3D VTUBER READY";
+    return { item, slot, manager, motion, imported, ring: avatarStageRings.get(item.id) };
+  } catch (error) {
+    disposeAvatar({ item, slot, manager, motion, imported, ring: avatarStageRings.get(item.id) });
+    throw error;
   }
-  const morphingNames = typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [];
-  if (!Array.isArray(morphingNames) || !morphingNames.some(name => /blink/i.test(name))) {
-    throw new Error(item.file + " is not VTuber-ready: a working VRM blink blendshape is required.");
-  }
-  const slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
-  if (item.mascot) buildPenguinIdolOutfit(manager);
-  const motion = createVrmMotionDriver(item, manager, motionLibrary);
-  avatarMotions.set(item.id, motion);
-  avatarManagers.set(item.id, manager);
-  if (status && !status.hidden) status.textContent = "3D VTUBER READY";
-  return { slot, manager, motion };
 }
 
 async function loadCharacters() {
-  renderStatus.textContent = "LOADING 5 RIGGED VRM VTUBER AVATARS";
+  renderStatus.textContent = "LOADING ONE-AT-A-TIME VRM VTUBER ROSTER";
   motionLibrary = await loadMotionLibrary();
   const response = await fetch("./models/manifest.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
   const manifest = await response.json();
-  let ready = 0;
+  manifestItems = new Map();
   for (const item of [...manifest.humanoids, manifest.mascot]) {
     const rosterItem = roster.find(row => row.id === item.id);
-    setCardPortrait(item);
-    try {
-      if (!rosterItem) throw new Error("Missing roster entry for " + item.id);
-      await loadCharacter({ ...item, ...rosterItem, file: item.file, thumbnail_file: item.thumbnail_file });
-      ready += 1;
-    } catch (error) {
-      const status = document.querySelector('[data-character="' + item.id + '"] .portrait-status');
-      if (status) status.textContent = "3D MODEL ERROR";
-      console.error("Could not load " + item.display_name + " as a live 3D model:", error);
-      showToast(item.display_name + " could not load. Check the provisioned VRM files.");
-    }
+    if (!rosterItem) continue;
+    const combined = { ...item, ...rosterItem, file: item.file, thumbnail_file: item.thumbnail_file };
+    manifestItems.set(item.id, combined);
+    setCardPortrait(combined);
   }
-  arrangeCast();
-  renderStatus.textContent = ready === 5
-    ? "5/5 VRM CHARACTERS READY · WAIST-UP GROUP PORTRAIT"
-    : ready + "/5 VRM CHARACTERS READY · CHECK MODEL STATUS";
-  if (ready === 5) showToast("All five rigged characters are visible together on the main stage.");
-  selectCharacter(selectedCharacter);
+  if (!manifestItems.has(selectedCharacter)) {
+    selectedCharacter = roster.find(item => manifestItems.has(item.id))?.id || "";
+  }
+  if (!selectedCharacter) throw new Error("No valid VRM avatar exists in the character manifest.");
+  renderStatus.textContent = manifestItems.size + " CHARACTER CARDS READY · ONLY ONE 3D AVATAR LOADED";
+  await selectCharacter(selectedCharacter);
 }
 
 const music = new MenuMusic((state) => {
@@ -622,7 +689,7 @@ const petalMaterial = new BABYLON.StandardMaterial("falling-sakura-material", sc
 petalMaterial.diffuseColor = BABYLON.Color3.FromHexString("#ffd0e3");
 petalMaterial.emissiveColor = BABYLON.Color3.FromHexString("#3e1a35");
 petalMaterial.alpha = 0.76;
-for (let i = 0; i < 38; i += 1) {
+for (let i = 0; i < 16; i += 1) {
   const petal = BABYLON.MeshBuilder.CreatePlane("sakura-petal-" + i, {
     width: 0.13 + (i % 3) * 0.025,
     height: 0.19 + (i % 4) * 0.025,
@@ -634,6 +701,7 @@ for (let i = 0; i < 38; i += 1) {
 }
 
 window.addEventListener("keydown", event => {
+  if (event.target instanceof Element && event.target.closest(".roster-card")) return;
   if (event.key === "ArrowDown" || event.key === "ArrowRight") {
     event.preventDefault();
     selectMenu(selectedMenuIndex + 1);
@@ -652,9 +720,7 @@ window.addEventListener("keydown", event => {
 engine.runRenderLoop(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   frameTime += dt;
-  for (const { mesh, phase, speed } of petals.map(item => ({
-    mesh: item.mesh, phase: item.phase, speed: item.speed
-  }))) {
+  for (const { mesh, phase, speed } of petals) {
     mesh.position.y -= dt * speed;
     mesh.position.x += Math.sin(frameTime * 0.35 + phase) * dt * 0.12;
     mesh.rotation.z += dt * speed * 0.22;
@@ -664,12 +730,12 @@ engine.runRenderLoop(() => {
     }
   }
 
-  const springDeltaMs = Math.min(engine.getDeltaTime(), 16.666);
-  for (const [id, manager] of avatarManagers) {
-    const motion = avatarMotions.get(id);
+  const springDeltaMs = Math.min(dt * 1000, 16.666);
+  if (currentAvatar) {
+    const id = currentAvatar.item.id;
+    const manager = currentAvatar.manager;
+    const motion = currentAvatar.motion;
     motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter);
-    // VRM's authored hair/clothing spring bones must run after the humanoid pose,
-    // gaze and expressions have been applied for this frame.
     if (typeof manager.update === "function") void manager.update(springDeltaMs);
   }
   scene.render();

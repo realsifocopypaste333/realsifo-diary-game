@@ -115,6 +115,7 @@ function sampleTrack(track, frame) {
 
   const left = keys[low];
   const right = keys[high];
+  if (track.interpolation === "STEP") return left.value.clone();
   const span = Math.max(0.000001, right.frame - left.frame);
   const amount = (frame - left.frame) / span;
   return BABYLON.Quaternion.Slerp(left.value, right.value, amount).normalize();
@@ -218,14 +219,17 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   for (const [clipName, sourceClip] of library) {
     const tracks = new Map();
     for (const [sourceName, sourceKeys] of sourceClip.tracks) {
-      const targetName = SOURCE_TO_VRM_BONE[sourceName];
+      const targetName = sourceClip.humanoidTracks ? sourceName : SOURCE_TO_VRM_BONE[sourceName];
       const rest = targetRest.get(targetName);
       if (!targetName || !rest) continue;
       const keys = sourceKeys.map(key => ({
         frame: key.frame,
         value: rest.multiply(key.delta).normalize()
       }));
-      if (keys.length >= 2) tracks.set(targetName, { keys });
+      if (keys.length >= 2) tracks.set(targetName, {
+        keys,
+        interpolation: sourceClip.interpolation || "LINEAR"
+      });
     }
     if (tracks.size >= 12) {
       clips.set(clipName, { ...sourceClip, tracks });
@@ -298,9 +302,11 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
 
   const chooseClip = localTime => {
     const cycle = ((localTime % 42) + 42) % 42;
-    // Idle is deliberately the dominant state. The authored talking loop
-    // appears briefly; greetings and listening are separately authored below,
-    // rather than reusing a broad generic "Interact" action for every avatar.
+    // Idol performance sequence: calm idle, dance break, cast flourish and
+    // buoyant celebration, with custom VTuber gestures between the main clips.
+    if (clips.has("Dance_Loop") && cycle > 26.0 && cycle < 33.0) return "Dance_Loop";
+    if (clips.has("Spell_Simple_Shoot") && cycle > 35.5 && cycle < 37.2) return "Spell_Simple_Shoot";
+    if (clips.has("Jump_Loop") && cycle > 38.0 && cycle < 40.5) return "Jump_Loop";
     if (clips.has("Idle_Talking_Loop") && cycle > 9.0 && cycle < 15.6) return "Idle_Talking_Loop";
     return "Idle_Loop";
   };
@@ -310,7 +316,9 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     const cycle = ((localTime % 42) + 42) % 42;
     const greeting = eventPulse(cycle, 22.0, 0.85, 2.1, 0.95);
     const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85);
-    const delighted = eventPulse(cycle, 32.0, 0.55, 0.8, 0.8);
+    const delighted = eventPulse(cycle, 38.2, 0.45, 0.9, 0.7);
+    const dancing = eventPulse(cycle, 26.0, 0.45, 5.8, 0.8);
+    const casting = eventPulse(cycle, 35.5, 0.22, 0.95, 0.35);
     const desired = chooseClip(localTime);
 
     if (!transition && desired !== active.name) {
@@ -323,17 +331,19 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
 
     const sampleFor = (clipRef, elapsed) => {
       const sampled = sampleClip(clipRef.clip, elapsed);
-      if (clipRef.name !== "Idle_Talking_Loop") return sampled;
-
-      // Talking animation is intentionally restrained for a bust-up visual novel:
-      // keep torso/head articulation, reduce arm swing to short conversational cues.
-      const weight = item.id === "idol_penguin" ? 0.56 : 0.62;
+      const weights = {
+        Idle_Talking_Loop: 0.62,
+        Dance_Loop: 0.90,
+        Spell_Simple_Shoot: 0.86,
+        Jump_Loop: 0.72
+      };
+      const weight = weights[clipRef.name];
+      if (!weight) return sampled;
       for (const [boneName, animated] of sampled) {
         const rest = targetRest.get(boneName);
         if (!rest) continue;
-        const amount = ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"].includes(boneName)
-          ? weight * 0.56
-          : weight;
+        const isArm = ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"].includes(boneName);
+        const amount = isArm && clipRef.name === "Idle_Talking_Loop" ? weight * 0.56 : weight;
         sampled.set(boneName, BABYLON.Quaternion.Slerp(rest, animated, amount).normalize());
       }
       return sampled;
@@ -363,6 +373,7 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
 
     // Random-looking but deterministic event schedules create natural pauses:
     // tiny changes happen, settle, and happen again rather than oscillating every frame.
+    talking = talking || (cycle > 9.0 && cycle < 15.6);
     const idleWeight = talking ? 0.40 : 1 - listening * 0.10;
     const breathPeriod = 3.35 + 0.18 * Math.sin(item.phase * 0.37);
     const breathPhase = (localTime / breathPeriod) * Math.PI * 2;
@@ -476,7 +487,9 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
 
     const smile = talking
       ? 0.085 + 0.035 * Math.sin(localTime * 1.3)
-      : (greeting > 0.05 || delighted > 0.05 ? 0.16 : (listening > 0.05 ? 0.075 : 0.035));
+      : (greeting > 0.05 || delighted > 0.05 || dancing > 0.05 || casting > 0.05
+        ? 0.18
+        : (listening > 0.05 ? 0.075 : 0.035));
     if (presetName("joy")) setPreset("joy", smile);
     else if (smileName) manager.morphing(smileName, smile);
     setPreset("a", talking ? 0.025 + 0.018 * Math.sin(localTime * 3.7) : 0.0);

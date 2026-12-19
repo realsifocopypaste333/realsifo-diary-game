@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import * as BABYLON from "@babylonjs/core";
 import { buildMotionLibrary, createVrmMotionDriver } from "../src/vrm-motion.js";
+import { parseVrmaAnimation } from "../src/vrma.js";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
@@ -211,7 +212,10 @@ assert.ok(html.includes('class="roster-card violet selected"'), "The penguin car
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
-assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "All five live VRM characters must remain enabled at their own stage positions");
+assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "The selected VRM is attached to the live stage slot");
+assert.ok(main.includes("function disposeAvatar(avatar)") && main.includes("let currentAvatar = null"), "The previous VRM is disposed before the next card's avatar is loaded");
+assert.ok(main.includes("selectionQueue") && main.includes("selectionGeneration"), "Rapid card changes are serialized without duplicate live avatars");
+assert.ok(main.includes("aria-pressed") && main.includes('card.addEventListener("keydown"'), "Character cards support keyboard selection");
 assert.ok(main.includes("const bodySilhouetteWidth = Math.max(") && main.includes("headSilhouetteWidth * 1.18") && main.includes("shoulderSpan * 1.20"), "Each avatar spacing bound must include measured shoulder span and real head/hair width, never T-pose armspan");
 const stageMeshesDeclaration = main.indexOf("const stageMeshes = [];");
 const stageMetadataAssignment = main.indexOf("slot.metadata = {");
@@ -221,7 +225,7 @@ assert.ok(main.includes("function arrangeCast()") && main.includes("const entrie
 assert.ok(main.includes("const gap = Math.max(0.62, widest * 0.22)") && main.includes("slot.position.set(centerX, slot.metadata.baseY, STAGE_Z)"), "Each character must have a distinct measured silhouette gap on the same baseline");
 assert.ok(main.includes("function setUpperBodyClip(slot, enabled, waistY)") && main.includes("setUpperBodyClip(slot, true, slot.metadata.waistY)"), "Every model must be clipped at its own waist for a genuine half-body portrait");
 assert.ok(main.includes("const frameHeight = Math.max(1, upperHeadY - lowerWaistY + verticalPadding)") && main.includes("const targetY = (upperHeadY + lowerWaistY) / 2"), "The camera must fit the common waist line through the tallest head");
-assert.ok(main.includes("camera.fov = 0.58") && main.includes("Math.max(8.6, horizontalRadius, verticalRadius)"), "The responsive camera must fit the complete waist-up five-character lineup from both axes");
+assert.ok(main.includes("camera.fov = 0.86") && main.includes("Math.max(7.8, horizontalRadius, verticalRadius)"), "The selected character is framed larger than the old five-character lineup");
 assert.ok(main.includes("texture.anisotropicFilteringLevel = Math.max(texture.anisotropicFilteringLevel || 1, 8)"), "Original VRM textures must use higher-quality filtering");
 assert.doesNotMatch(main, /FEATURED_STAGE_X/, "No stale single-hero coordinate may break avatar loading");
 assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
@@ -242,20 +246,22 @@ assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have 
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("buildMotionLibrary") && main.includes("createVrmMotionDriver"), "The live cast must use retargeted animation clips rather than canned sinusoidal poses");
-assert.ok(main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop"].filter(name => !library.has(name));') && !main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"]'), "The title scene must require only the idle/talking base clips, never a generic broad Interact greeting");
+assert.ok(main.includes('const required = ["Idle_Loop", "Dance_Loop", "Spell_Simple_Shoot", "Jump_Loop"]') && !main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"]'), "The title scene must require the real idle/dance/cast/jump VRMA clips");
 assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting"), "Greetings must use a character-specific inner hand with small wrist beats");
 assert.ok(motionRuntime.includes("const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85)") && motionRuntime.includes("addMotion(\"spine\", -0.020 * listening"), "Listening must have a dedicated attentive lean and acknowledgement nods");
 assert.ok(motionRuntime.includes("const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1]") && motionRuntime.includes("talkGestureBeat"), "Talking must use irregular nods and compact conversational hand beats");
 assert.ok(motionRuntime.includes("const inhale = Math.sin(breathPhase - 0.65)") && motionRuntime.includes("heldBreath"), "Idle breathing must have an inhale/hold contour and layered weight shifts");
 assert.ok(motionRuntime.includes("state.greeting ? \"greeting\"") && motionRuntime.includes("state.listening ? \"listening\""), "The motion director must expose semantic VTuber states");
-assert.ok(main.includes('"./motions/", "universal-animation-library.glb"') && main.includes("library.has(name)"), "The bundled humanoid library must load and validate the real animation clips");
-assert.ok(main.includes("motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter)"), "Every VRM must apply its own phase-offset motion and gaze state each frame");
+assert.ok(main.includes('fetch("./motions/vrma/" + file + ".b64"') && main.includes("parseVrmaAnimation") && main.includes("library.has(name)"), "The runtime reads and parses the four committed VRMA assets");
+assert.ok(main.includes("motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter)"), "Only the selected VRM gets motion, gaze and spring updates each frame");
+assert.ok(main.includes("engine.setHardwareScalingLevel(constrainedDevice ? 1.55 : 1.15)") && main.includes("antialias: false"), "GPU scaling adapts to constrained hardware");
 assert.ok(main.includes("motion?.update(frameTime") && main.includes("manager.update(springDeltaMs)"), "Humanoid pose and gaze must be applied before spring-bone simulation");
 assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Talking_Loop") && !motionRuntime.includes('clips.has("Interact")'), "The runtime must use authored idle/talk clips plus custom gesture choreography, not a generic interaction animation");
 assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motionRuntime.includes("rest.multiply(key.delta)"), "Animation clips must be retargeted relative to each source and destination rest pose");
 assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
 assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
-assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 42) + 42) % 42"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
+assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 42) + 42) % 42"), "The selected character uses one motion and gaze clock");
+assert.ok(motionRuntime.includes("Dance_Loop: 0.90") && motionRuntime.includes("Spell_Simple_Shoot: 0.86") && motionRuntime.includes("Jump_Loop: 0.72"), "The imported dance, cast and jump clips blend onto the selected VRM rig");
 assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0") && motionRuntime.includes("const smoothing = 1 - Math.exp(-delta * 5.5)"), "Natural gaze must glance away, pause, return, and ease into pointer motion");
 assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveSide = waveSideByCharacter[item.id] || \"right\""), "Each avatar must greet with its inner-facing hand to avoid overlapping neighbouring silhouettes");
 assert.ok(motionRuntime.includes("waveSign * 0.66 * greeting") && motionRuntime.includes("waveWrist * 0.19"), "The custom greeting must keep hand lift and wrist sweep within a compact upper-body envelope");
@@ -279,6 +285,21 @@ assert.ok(buildSource.includes("publicMotions") && buildSource.includes("dist/mo
 assert.ok(provisioner.includes("humanBones"), "Asset provisioning must reject avatars without a humanoid mapping");
 assert.ok(provisioner.includes("JOINTS_0"), "Asset provisioning must reject non-skinned mesh geometry");
 assert.ok(provisioner.includes("blendShapeGroups"), "Asset provisioning must require genuine VRM facial expressions");
+
+const vrmaFiles = [["idle.vrma","Idle_Loop"],["dance.vrma","Dance_Loop"],["cast.vrma","Spell_Simple_Shoot"],["jump-loop.vrma","Jump_Loop"]];
+const parsedVrma = new Map();
+for (const [file, expectedName] of vrmaFiles) {
+  const encoded = await readFile(new URL("../public/motions/vrma/" + file + ".b64", import.meta.url), "utf8");
+  const bytes = Buffer.from(encoded.trim(), "base64");
+  const clip = parseVrmaAnimation(bytes, file);
+  assert.equal(clip.name, expectedName, file + " must contain the expected Quaternius animation");
+  assert.ok(clip.tracks.size >= 12 && clip.duration >= 0.2, file + " must contain full humanoid keyframes");
+  parsedVrma.set(clip.name, clip);
+  await stat(new URL("../dist/motions/vrma/" + file + ".b64", import.meta.url));
+}
+assert.equal(parsedVrma.size, 4, "All four CC0 VRMA clips must be present in the build");
+assert.ok(main.includes("await selectCharacter(selectedCharacter)") && main.includes("options = [...manifest.humanoids, manifest.mascot]"), "Five card portraits remain selectable while only one 3D model is loaded");
+assert.ok(main.includes("for (const { mesh, phase, speed } of petals)"), "The render loop avoids allocating a particle array per frame");
 
 const motionDocumentLength = motionBytes.readUInt32LE(12);
 assert.equal(motionBytes.toString("ascii", 0, 4), "glTF", "The bundled Quaternius animation library must be a real GLB");
