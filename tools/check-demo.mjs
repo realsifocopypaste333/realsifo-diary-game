@@ -74,7 +74,7 @@ function parseVrm(bytes, label) {
 assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
 assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
 assert.ok(html.includes('data-character="idol_penguin"'), "The existing roster card remains selectable");
-for (const portrait of ["shila-portrait.webp", "realsifo-portrait.webp", "silvia-portrait.webp", "handoko-portrait.webp", "idol_penguin-portrait.webp"]) assert.ok(html.includes(portrait), "Every roster card must show its matching model portrait: " + portrait);
+for (const portrait of ["shila-portrait.webp", "realsifo-portrait.webp", "silvia-portrait.webp", "handoko-portrait.webp", "idol_penguin-victoria-portrait.webp"]) assert.ok(html.includes(portrait), "Every roster card must show its matching model portrait: " + portrait);
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
@@ -105,6 +105,7 @@ assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.mo
 assert.equal(manifest.mascot.file, "penguin-victoria.vrm", "The penguin mascot must use the new Victoria Rubin VRM");
 assert.ok(manifest.mascot.model_url.endsWith("/victoria-rubin.vrm"), "Penguin girl must use the Victoria Rubin anime-girl VRM");
 assert.ok(manifest.mascot.thumbnail_url.endsWith("/victoria-rubin.webp"), "The penguin VTuber card must use its matching Victoria Rubin preview");
+assert.equal(manifest.mascot.thumbnail_file, "idol_penguin-victoria-portrait.webp", "The new penguin card must not reuse a stale old portrait filename");
 assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
 assert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.id + \"-portrait.webp\""), "The provisioner must download the penguin girl portrait for the fifth card");
 assert.ok(provisioner.includes("\"penguin-girl-base.vrm\"") && provisioner.includes("\"penguin-vita.vrm\""), "The superseded generic and Vita mascot avatars must be removed from local assets");
