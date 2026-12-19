@@ -14,11 +14,11 @@ Babylon.js loads the .vrm meshes through babylon-vrm-loader. The runtime advance
 
 ## Character sources and limitations
 
-The four lead avatars and the female base used for Idol Penguin are CC0 1.0 VRoid Project sample/preview models distributed by handy.moe. They are genuine rigged VRM assets, but they are **not bespoke character sculpts or final custom likenesses** for the story cast.
+The four lead avatars and the new Vita character used for Idol Penguin are CC0 1.0 VRoid Project sample/preview models distributed by handy.moe. They are genuine rigged VRM assets, but they are **not bespoke character sculpts or final custom likenesses** for the story cast.
 
-Idol Penguin is the female VRM base fitted with the game's smooth 3D penguin hoodie, coat, skirt, scarf, sleeves and boots, parented to humanoid bones. It is an anime penguin-girl VTuber avatar, not the old low-detail standalone penguin animal mesh.
+Idol Penguin now uses the complete Vita silver-haired anime-girl VRM as its new base. The old generic base-female model has been removed. A rebuilt 3D idol costume is attached to humanoid bones: a soft penguin-themed hood that leaves the entire human anime face uncovered, navy idol coat, snow-white front panel, ice-blue collar, pink bow, pleated skirt, wing-inspired sleeves and winter boots. There is no animal penguin head, beak or eye-patch face.
 
-The bottom character cards continue to use their existing approved portrait artwork. Those images are separate from the full-size live 3D VRM characters in the main stage.
+All five bottom character cards show matching model portraits again, including the new Vita penguin-girl preview. These images are separate from the full-size live 3D VRM characters in the main stage. Those images are separate from the full-size live 3D VRM characters in the main stage.
 
 ## Runtime scope
 
