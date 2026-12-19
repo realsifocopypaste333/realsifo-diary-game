@@ -1,8 +1,8 @@
 {
   "name": "idol-pinguin-menu-demo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Original Babylon.js 3D IDOL PINGUIN menu, auto-provisioned CC0 VRM preview cast and original layered background score.",
+  "description": "Full-screen Babylon.js anime campus stage with auto-loaded 3D VRM cast and licensed CC0 loop soundtrack.",
   "engines": {
     "node": ">=22"
   },
