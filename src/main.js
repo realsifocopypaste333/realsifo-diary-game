@@ -66,11 +66,11 @@ animePipeline.imageProcessing.contrast = 1.12;
 animePipeline.imageProcessing.exposure = 1.06;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: -5.8, z: 8.5, height: 5.0, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.9, z: 8.5, height: 5.0, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -5.0, z: 8.5, height: 5.0, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.5, z: 8.5, height: 5.0, role: "TECH SUPPORT", phase: 2.4 },
   { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 5.0, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.9, z: 8.5, height: 5.0, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-girl-base.vrm", x: 5.8, z: 8.5, height: 5.0, role: "PENGUIN IDOL", phase: 9.6, mascot: true }
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.5, z: 8.5, height: 5.0, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-girl-base.vrm", x: 5.0, z: 8.5, height: 5.0, role: "PENGUIN IDOL", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
