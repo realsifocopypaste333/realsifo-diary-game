@@ -16,7 +16,7 @@ const engine = new BABYLON.Engine(canvas, true, {
 });
 const scene = new BABYLON.Scene(engine);
 scene.clearColor = new BABYLON.Color4(0.46, 0.68, 0.9, 1);
-scene.ambientColor = new BABYLON.Color3(0.23, 0.25, 0.31);
+scene.ambientColor = new BABYLON.Color3(0.14, 0.16, 0.22);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
@@ -42,11 +42,11 @@ camera.upperBetaLimit = camera.beta;
 camera.detachControl();
 
 const hemi = new BABYLON.HemisphericLight("anime-sky-fill", new BABYLON.Vector3(0, 1, 0), scene);
-hemi.intensity = 0.72;
+hemi.intensity = 0.58;
 hemi.groundColor = new BABYLON.Color3(0.24, 0.25, 0.31);
 const sun = new BABYLON.DirectionalLight("anime-morning-sun", new BABYLON.Vector3(-0.4, -1, 0.38), scene);
 sun.position = new BABYLON.Vector3(-22, 34, 28);
-sun.intensity = 1.02;
+sun.intensity = 0.82;
 const shadowGenerator = new BABYLON.ShadowGenerator(2048, sun);
 shadowGenerator.useBlurExponentialShadowMap = true;
 shadowGenerator.blurKernel = 26;
@@ -54,7 +54,7 @@ shadowGenerator.bias = 0.00035;
 scene.metadata.shadowGenerator = shadowGenerator;
 const rimLight = new BABYLON.PointLight("character-stage-rim-light", new BABYLON.Vector3(0, 7, 14), scene);
 rimLight.diffuse = BABYLON.Color3.FromHexString("#83dfff");
-rimLight.intensity = 0.14;
+rimLight.intensity = 0.11;
 
 scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
 scene.fogDensity = 0.00065;
@@ -63,19 +63,19 @@ scene.fogColor = new BABYLON.Color3(0.61, 0.74, 0.86);
 const animePipeline = new BABYLON.DefaultRenderingPipeline("idol-pinguin-anime-cinematic-pipeline", true, scene, [camera]);
 animePipeline.fxaaEnabled = true;
 animePipeline.bloomEnabled = true;
-animePipeline.bloomThreshold = 0.88;
-animePipeline.bloomWeight = 0.07;
+animePipeline.bloomThreshold = 0.93;
+animePipeline.bloomWeight = 0.035;
 animePipeline.bloomKernel = 72;
 animePipeline.imageProcessingEnabled = true;
-animePipeline.imageProcessing.contrast = 1.16;
-animePipeline.imageProcessing.exposure = 0.9;
+animePipeline.imageProcessing.contrast = 1.22;
+animePipeline.imageProcessing.exposure = 0.82;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: -4.25, z: STAGE_Z, height: 10.8, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.125, z: STAGE_Z, height: 10.8, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -6, z: STAGE_Z, height: 10.8, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -3, z: STAGE_Z, height: 10.8, role: "TECH SUPPORT", phase: 2.4 },
   { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: STAGE_Z, height: 10.8, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.125, z: STAGE_Z, height: 10.8, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-darkness.vrm", x: 4.25, z: STAGE_Z, height: 10.8, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 3, z: STAGE_Z, height: 10.8, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-darkness.vrm", x: 6, z: STAGE_Z, height: 10.8, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
@@ -163,7 +163,12 @@ function attachModel(item, rootNode, meshes) {
   slot.setEnabled(true);
   // Keep the imported model facing the camera. No automatic yaw or turning.
   slot.rotation.set(0, 0, 0);
-  slot.metadata = { characterId: item.id, baseY, baseScale: scale };
+  slot.metadata = {
+    characterId: item.id,
+    baseY,
+    baseScale: scale,
+    worldWidth: Math.max(1.45, bounds.width * scale)
+  };
   avatarSlots.set(item.id, slot);
 
   const ring = BABYLON.MeshBuilder.CreateTorus("character-selection-ring-" + item.id, {
@@ -187,15 +192,88 @@ function attachModel(item, rootNode, meshes) {
     shadowGenerator.addShadowCaster(mesh, false);
     if (mesh.material) avatarMaterials.add(mesh.material);
   }
-  // Preserve the VRM's original texture maps, but reduce the light energy
-  // applied to them so skin, hair and fabric keep their intended colours.
+  // Keep the original VRM maps, then tune their native MToon shader for a
+  // richer anime-game finish: controlled cel shadows, fine dark outlines,
+  // restrained rim light and higher-quality texture filtering.
   for (const material of avatarMaterials) {
-    if (typeof material.directIntensity === "number") material.directIntensity = Math.min(material.directIntensity, 0.78);
-    if (typeof material.environmentIntensity === "number") material.environmentIntensity = Math.min(material.environmentIntensity, 0.38);
-    if (typeof material.emissiveIntensity === "number") material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.65);
+    for (const texture of [
+      material.diffuseTexture,
+      material.shadeTexture,
+      material.emissiveTexture,
+      material.bumpTexture
+    ]) {
+      if (!texture) continue;
+      texture.anisotropicFilteringLevel = Math.max(texture.anisotropicFilteringLevel || 1, 8);
+      if (typeof texture.updateSamplingMode === "function") {
+        texture.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+      }
+    }
+
+    if (typeof material.shadeToony === "number") {
+      if (material.shadeColor?.scale) material.shadeColor = material.shadeColor.scale(0.88);
+      if (material.diffuseColor?.scale) material.diffuseColor = material.diffuseColor.scale(0.96);
+      material.shadeToony = Math.max(0.78, Math.min(material.shadeToony, 0.92));
+      material.shadeShift = Math.min(material.shadeShift, -0.035);
+      material.lightColorAttenuation = Math.max(material.lightColorAttenuation, 0.28);
+      material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.26);
+      material.rimColor = BABYLON.Color3.FromHexString("#93c9ed");
+      material.rimLightingMix = Math.max(material.rimLightingMix, 0.08);
+      material.rimFresnelPower = Math.max(material.rimFresnelPower, 2.4);
+      material.rimLift = Math.min(material.rimLift, 0.04);
+      // MToon outline modes: 2 = screen-space, 0 = fixed ink colour.
+      material.outlineWidthMode = 2;
+      material.outlineColorMode = 0;
+      material.outlineColor = BABYLON.Color3.FromHexString("#26263f");
+      material.outlineWidth = 0.22;
+      material.outlineLightingMix = 0.24;
+    } else {
+      if (typeof material.directIntensity === "number") material.directIntensity = Math.min(material.directIntensity, 0.66);
+      if (typeof material.environmentIntensity === "number") material.environmentIntensity = Math.min(material.environmentIntensity, 0.28);
+      if (typeof material.emissiveIntensity === "number") material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.42);
+    }
   }
   ring.receiveShadows = true;
   return slot;
+}
+
+function arrangeCast() {
+  const entries = roster
+    .map(item => ({ item, slot: avatarSlots.get(item.id), ring: avatarStageRings.get(item.id) }))
+    .filter(entry => entry.slot);
+
+  if (!entries.length) return;
+
+  const widths = entries.map(entry => entry.slot.metadata.worldWidth);
+  const widest = Math.max(...widths);
+  const gap = Math.max(0.72, widest * 0.24);
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (entries.length - 1);
+  let cursor = -totalWidth / 2;
+
+  for (let index = 0; index < entries.length; index += 1) {
+    const { item, slot, ring } = entries[index];
+    const width = widths[index];
+    const centerX = cursor + width / 2;
+    slot.position.x = centerX;
+    slot.position.z = STAGE_Z + (index % 2 === 0 ? 0 : 0.12);
+    slot.metadata.baseX = centerX;
+    if (ring) {
+      ring.position.x = centerX;
+      ring.position.z = slot.position.z;
+    }
+    cursor += width + gap;
+  }
+
+  // Derive the camera distance from the true combined model bounds, not
+  // guessed fixed offsets. This keeps every hairstyle/shoulder silhouette clear.
+  const aspect = Math.max(0.55, engine.getAspectRatio(camera));
+  const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
+  const radius = Math.max(15.5, (totalWidth / 2 + 0.45) / Math.tan(horizontalHalfFov));
+  camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, 8.15, STAGE_Z));
+  camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.15, STAGE_Z - radius));
+  camera.lowerRadiusLimit = radius;
+  camera.upperRadiusLimit = radius;
+  camera.lowerBetaLimit = camera.beta;
+  camera.upperBetaLimit = camera.beta;
 }
 
 function makeMaterial(name, hex, roughness = 0.72, metallic = 0) {
@@ -270,7 +348,7 @@ function createHumanoidMotionController(item, manager) {
       nodes[name] = node;
       baseRotations[name] = node.rotationQuaternion.clone();
     } catch {
-      // Optional VRM bones vary by avatar. Missing bones are ignored safely.
+      // VRM samples vary; optional bones are skipped without breaking the model.
     }
   }
   if (!nodes.head || !nodes.hips || (!nodes.leftUpperArm && !nodes.rightUpperArm)) {
@@ -281,6 +359,17 @@ function createHumanoidMotionController(item, manager) {
   const blinkNames = morphingNames.filter(name => /blink/i.test(name));
   const smileName = morphingNames.find(name => /joy|happy|smile|fun/i.test(name));
   const waveSide = item.id === "silvia" || item.id === "handoko" ? "left" : "right";
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const ease = value => {
+    const t = clamp(value);
+    return t * t * (3 - 2 * t);
+  };
+  const windowBlend = (time, start, end, fade = 0.62) => {
+    const enter = ease((time - start) / fade);
+    const leave = 1 - ease((time - (end - fade)) / fade);
+    return clamp(enter * leave);
+  };
+  const mix = (from, to, amount) => from + (to - from) * amount;
 
   return {
     item,
@@ -291,57 +380,62 @@ function createHumanoidMotionController(item, manager) {
     phase: item.phase,
     mode: "idle",
     update(time) {
-      const t = (time + this.phase) % 18;
-      const mode = item.id === "idol_penguin"
-        ? "idle"
-        : (t > 5.5 && t < 8.7 ? "wave" : (t > 12.2 && t < 14.6 ? "cheer" : "idle"));
-      this.mode = mode;
-      const blend = Math.min(1, Math.max(0, (t > 5.5 && t < 8.7) ? Math.min((t - 5.5) / 0.45, (8.7 - t) / 0.45) : (t > 12.2 && t < 14.6 ? Math.min((t - 12.2) / 0.45, (14.6 - t) / 0.45) : 0)));
-      const breath = Math.sin(time * 1.7 + this.phase) * 0.022;
-      const settle = Math.sin(time * 0.7 + this.phase) * 0.012;
-      const beat = time * 3.5 + this.phase;
+      const t = ((time + this.phase) % 22 + 22) % 22;
+      // Stagger the greetings so each character gets a clear moment on screen.
+      const wave = windowBlend(t, 3.2, 6.6, 0.72);
+      const cheer = windowBlend(t, 11.2, 14.3, 0.72);
+      const waveSide = item.id === "silvia" || item.id === "handoko" ? "left" : "right";
+      this.mode = wave > 0.05 ? "wave" : (cheer > 0.05 ? "cheer" : "idle");
+
+      const breath = Math.sin(time * 1.45 + this.phase) * 0.026;
+      const bodySway = Math.sin(time * 0.62 + this.phase) * 0.014;
+      const headSway = Math.sin(time * 0.88 + this.phase * 1.1) * 0.018;
+      const nod = Math.sin(time * 1.22 + this.phase) * 0.012;
+      const beat = time * 4.6 + this.phase;
       const pose = {};
       const put = (bone, x = 0, y = 0, z = 0) => { pose[bone] = [x, y, z]; };
+      const armNeutral = { left: 0.88, right: -0.88 };
 
-      // The face never looks left/right. Only a tiny natural pitch/roll is allowed.
-      put("hips", 0, 0, settle);
-      put("spine", breath * 0.45, 0, settle * 0.7);
-      put("chest", breath, 0, 0);
-      put("upperChest", breath * 0.55, 0, 0);
-      put("neck", 0.008 * Math.sin(time * 0.5 + this.phase), 0, 0);
-      put("head", 0.012 * Math.sin(time * 0.9 + this.phase), 0, 0.01 * Math.sin(time * 0.7 + this.phase));
-      // A relaxed VTuber idle pose: upper arms rest down beside the torso,
-      // elbows stay softly bent and shoulders settle naturally (never T-pose).
-      put("leftShoulder", 0.015, 0, 0.045);
-      put("rightShoulder", 0.015, 0, -0.045);
-      const mascotIdle = item.id === "idol_penguin";
-      put("leftUpperArm", 0.025, 0, mascotIdle ? 0.90 : 0.96);
-      put("rightUpperArm", 0.015, 0, mascotIdle ? -0.82 : -0.96);
-      put("leftLowerArm", -0.14, 0, -0.10);
-      put("rightLowerArm", mascotIdle ? -0.28 : -0.12, 0, 0.10);
-      put("leftHand", 0, 0, 0);
-      put("rightHand", 0, 0, 0);
-      put("leftUpperLeg", Math.sin(time * 1.2 + this.phase) * 0.01, 0, 0);
-      put("rightUpperLeg", -Math.sin(time * 1.2 + this.phase) * 0.01, 0, 0);
+      // Soft breathing and a calm, confident stage posture.
+      put("hips", 0, 0, bodySway + Math.sin(beat * 0.28) * cheer * 0.025);
+      put("spine", breath * 0.46, 0, bodySway * 0.52);
+      put("chest", breath, 0, Math.sin(time * 0.8 + this.phase) * 0.008);
+      put("upperChest", breath * 0.45, 0, 0);
+      put("neck", nod * 0.55, 0, headSway * 0.38);
+      // Tiny front-facing head motion; deliberately no head turns or full-body spins.
+      put("head", nod + 0.018 * cheer, 0.008 * Math.sin(time * 0.42 + this.phase), headSway);
+      put("leftShoulder", 0.012 + breath * 0.2, 0, 0.035);
+      put("rightShoulder", 0.012 + breath * 0.2, 0, -0.035);
+      put("leftUpperArm", 0.018, 0, armNeutral.left + Math.sin(time * 0.9 + this.phase) * 0.018);
+      put("rightUpperArm", 0.018, 0, armNeutral.right + Math.sin(time * 0.9 + this.phase) * -0.018);
+      put("leftLowerArm", -0.13 + Math.sin(time * 0.78 + this.phase) * 0.018, 0, -0.08);
+      put("rightLowerArm", -0.13 + Math.sin(time * 0.78 + this.phase) * 0.018, 0, 0.08);
+      put("leftHand", 0, 0, 0.012 * Math.sin(time * 1.1 + this.phase));
+      put("rightHand", 0, 0, 0.012 * Math.sin(time * 1.1 + this.phase));
 
+      // A gentle one-hand greeting with wrist motion, rather than a sudden arm snap.
       const lift = waveSide;
       const other = lift === "right" ? "left" : "right";
-      const sign = lift === "right" ? -1 : 1;
-      if (mode === "wave") {
-        const wave = blend;
-        put(lift + "Shoulder", 0, 0, sign * 0.14 * wave);
-        put(lift + "UpperArm", -0.18 * wave, 0, sign * 0.22 * wave);
-        put(lift + "LowerArm", -0.78 * wave, 0, sign * 0.12 * wave);
-        put(lift + "Hand", 0, 0, Math.sin(beat * 2.4) * 0.28 * wave);
-        put(other + "UpperArm", 0.025 * wave, 0, other === "right" ? -0.96 * wave : 0.96 * wave);
-        put(other + "LowerArm", -0.12 * wave, 0, other === "right" ? 0.09 * wave : -0.09 * wave);
-      } else if (mode === "cheer") {
-        put("leftUpperArm", -0.18 * blend, 0, -0.34 * blend);
-        put("rightUpperArm", -0.18 * blend, 0, 0.34 * blend);
-        put("leftLowerArm", -0.42 * blend, 0, -0.12 * blend);
-        put("rightLowerArm", -0.42 * blend, 0, 0.12 * blend);
-        put("hips", 0, 0, settle + Math.sin(beat) * 0.035 * blend);
-      }
+      const neutralZ = armNeutral[lift];
+      const raisedZ = lift === "right" ? -0.16 : 0.16;
+      put(lift + "Shoulder", 0.012, 0, (lift === "right" ? -0.04 : 0.04) + wave * 0.1);
+      put(lift + "UpperArm",
+        0.018 - 0.13 * wave,
+        0,
+        mix(neutralZ, raisedZ, wave));
+      put(lift + "LowerArm", mix(-0.13, -0.92, wave), 0, mix(lift === "right" ? 0.08 : -0.08, 0.12, wave));
+      put(lift + "Hand", 0, 0, Math.sin(beat * 1.3) * 0.24 * wave);
+      const otherNeutral = armNeutral[other];
+      put(other + "UpperArm", 0.018, 0, otherNeutral + (other === "right" ? -0.035 : 0.035) * wave);
+      put(other + "LowerArm", -0.13 - 0.06 * wave, 0, other === "right" ? 0.08 : -0.08);
+
+      // A compact celebratory pose: both forearms rise with bent elbows and settle smoothly.
+      const leftRaised = mix(armNeutral.left, 2.02, cheer);
+      const rightRaised = mix(armNeutral.right, -2.02, cheer);
+      put("leftUpperArm", mix(pose.leftUpperArm[0], -0.10, cheer), 0, leftRaised);
+      put("rightUpperArm", mix(pose.rightUpperArm[0], -0.10, cheer), 0, rightRaised);
+      put("leftLowerArm", mix(pose.leftLowerArm[0], -0.58, cheer), 0, mix(-0.08, -0.18, cheer));
+      put("rightLowerArm", mix(pose.rightLowerArm[0], -0.58, cheer), 0, mix(0.08, 0.18, cheer));
 
       for (const [name, node] of Object.entries(nodes)) {
         const [x, y, z] = pose[name] || [0, 0, 0];
@@ -349,14 +443,16 @@ function createHumanoidMotionController(item, manager) {
       }
 
       if (blinkNames.length) {
-        const blinkTime = (time + this.phase * 0.31) % 4.2;
-        const blink = blinkTime > 3.96 ? Math.sin((blinkTime - 3.96) / 0.24 * Math.PI) : 0;
-        for (const name of blinkNames) manager.morphing(name, Math.max(0, blink));
+        const blinkTime = (time + this.phase * 0.37) % 5.2;
+        const firstBlink = blinkTime < 0.18 ? Math.sin((blinkTime / 0.18) * Math.PI) : 0;
+        const secondBlink = blinkTime > 0.26 && blinkTime < 0.39
+          ? 0.62 * Math.sin(((blinkTime - 0.26) / 0.13) * Math.PI)
+          : 0;
+        const blink = Math.max(firstBlink, secondBlink);
+        for (const name of blinkNames) manager.morphing(name, blink);
       }
-      // Use the VRM's authored facial blendshape when available; never fake a face
-      // with a billboard. A small smile accompanies greetings and a stronger one cheers.
       if (smileName) {
-        const smile = mode === "cheer" ? 0.82 * blend : (mode === "wave" ? 0.2 * blend : 0.035);
+        const smile = 0.06 + 0.18 * wave + 0.48 * cheer;
         manager.morphing(smileName, smile);
       }
     }
@@ -437,8 +533,9 @@ async function loadCharacters() {
       showToast(item.display_name + " could not load. Check the provisioned VRM files.");
     }
   }
+  arrangeCast();
   renderStatus.textContent = ready === 5
-    ? "5/5 VRM CHARACTERS READY · ALL FIVE HALF-BODY"
+    ? "5/5 VRM CHARACTERS READY · SPACED ANIME CAST"
     : ready + "/5 VRM CHARACTERS READY · CHECK MODEL STATUS";
   if (ready === 5) showToast("All five rigged characters are visible together on the main stage.");
   selectCharacter(selectedCharacter);
@@ -510,7 +607,8 @@ engine.runRenderLoop(() => {
     const item = roster.find(row => row.id === id);
     if (!item) continue;
     // Subtle independent breathing/bobbing keeps the complete cast lively.
-    slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.018;
+    slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.034;
+    slot.position.x = slot.metadata.baseX + Math.sin(frameTime * 0.58 + item.phase) * 0.018;
   }
   for (const [id, manager] of avatarManagers) {
     if (typeof manager.update === "function") manager.update(engine.getDeltaTime());
@@ -519,7 +617,10 @@ engine.runRenderLoop(() => {
   scene.render();
 });
 
-window.addEventListener("resize", () => engine.resize());
+window.addEventListener("resize", () => {
+  engine.resize();
+  arrangeCast();
+});
 renderStatus.textContent = "LOADING GRAND 3D CAMPUS + LIVE ANIME CAST";
 void loadAnimeCampus(BABYLON, scene).then(state => {
   campusState = state;
