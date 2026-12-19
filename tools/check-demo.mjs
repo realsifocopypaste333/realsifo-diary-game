@@ -67,7 +67,8 @@ assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.mo
 assert.ok(manifest.mascot.model_url.endsWith("/base-female.vrm"), "Penguin girl must be based on a real rigged anime female VRM");
 assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
 assert.doesNotMatch(provisioner, /await unlink\(join\(publicDir, item\.file\)\)/, "The provisioner must not delete the VRM models after download");
-assert.doesNotMatch(provisioner, /idol-penguin\.gltf|buildPenguinModel/, "The obsolete low-detail mascot generator must stay removed");
+assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete low-detail mascot generator must stay removed");
+assert.doesNotMatch(main, /idol-penguin\\.gltf/, "The old generated penguin animal mesh must not be loaded");
 
 for (const item of [...manifest.humanoids, manifest.mascot]) {
   const bytes = await readFile(new URL("../public/models/" + item.file, import.meta.url));
