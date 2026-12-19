@@ -14,7 +14,10 @@ export class MenuMusic {
     this.nextTime = 0;
     this.stepSeconds = 60 / 112 / 2;
     this.noise = null;
-    this.boundUnlock = () => this.unlock();
+    this.boundUnlock = (event) => {
+      if (event?.target?.closest?.("#music-toggle")) return;
+      void this.unlock();
+    };
   }
 
   createAudioGraph() {
@@ -274,9 +277,15 @@ export class MenuMusic {
   }
 
   async toggle() {
-    if (!this.context) await this.unlock();
+    if (!this.started) {
+      const ready = await this.unlock();
+      if (!ready) return false;
+      this.muted = false;
+      this.music.gain.setTargetAtTime(0.64, this.context.currentTime, 0.08);
+      this.onStatus("♪ ORIGINAL BGM ON");
+      return true;
+    }
     this.muted = !this.muted;
-    if (this.context && this.context.state !== "running") await this.unlock();
     if (this.music && this.context.state === "running") {
       const now = this.context.currentTime;
       this.music.gain.cancelScheduledValues(now);
