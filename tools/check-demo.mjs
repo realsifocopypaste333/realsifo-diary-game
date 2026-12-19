@@ -113,13 +113,13 @@ for (const item of manifest.humanoids) {
 
 assert.equal(campusManifest.assets.length, 5, "The grand campus must be assembled from multiple detailed architecture/landscape assets");
 assert.ok(campusManifest.assets.every(asset => asset.license === "CC0 1.0" && asset.triangles >= 18000), "Campus assets must be textured CC0 models with detailed geometry");
-assert.match(environmentSource, /japanese-school-building\\.glb/, "Main Japanese school building must be loaded");
-assert.match(environmentSource, /modern-university-building\\.glb/, "University wing must be loaded");
-assert.match(environmentSource, /college-building\\.glb/, "College hall must be loaded");
-assert.match(environmentSource, /red-brick-schoolhouse\\.glb/, "Secondary schoolhouse must be loaded");
-assert.match(environmentSource, /japanese-maple-tree\\.glb/, "Campus landscape must include detailed trees");
+assert.ok(environmentSource.includes("japanese-school-building.glb"), "Main Japanese school building must be loaded");
+assert.ok(environmentSource.includes("modern-university-building.glb"), "University wing must be loaded");
+assert.ok(environmentSource.includes("college-building.glb"), "College hall must be loaded");
+assert.ok(environmentSource.includes("red-brick-schoolhouse.glb"), "Secondary schoolhouse must be loaded");
+assert.ok(environmentSource.includes("japanese-maple-tree.glb"), "Campus landscape must include detailed trees");
 assert.match(environmentSource, /width: 180, height: 150/, "The campus landscape must be genuinely large");
-assert.doesNotMatch(environmentSource, /komputek-campus\\.glb|anime-classroom\\.glb|CreateBox\\(/, "The old campus and box-built fallback must not return");
+assert.ok(!environmentSource.includes("komputek-campus.glb") && !environmentSource.includes("anime-classroom.glb") && !environmentSource.includes("CreateBox("), "The old campus and box-built fallback must not return");
 
 for (const item of campusManifest.assets) {
   const bytes = await readFile(new URL("../public/environment/" + item.file, import.meta.url));
