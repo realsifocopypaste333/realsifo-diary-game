@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
+import * as BABYLON from "@babylonjs/core";
+import { buildMotionLibrary, createVrmMotionDriver } from "../src/vrm-motion.js";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
@@ -74,6 +76,88 @@ function parseVrm(bytes, label) {
   assert.ok(hasBlink, label + " must provide a real facial blink blendshape for VTuber expressions");
   return { document, triangles, mappedBoneCount: mappedBones.size, blendShapeCount: groups.length };
 }
+
+
+function buildSyntheticMotionGroup(name, angle) {
+  const sourceBones = [
+    ["pelvis", "hips"], ["spine_01", "spine"], ["spine_02", "chest"],
+    ["spine_03", "upperChest"], ["neck_01", "neck"], ["Head", "head"],
+    ["clavicle_l", "leftShoulder"], ["upperarm_l", "leftUpperArm"],
+    ["lowerarm_l", "leftLowerArm"], ["hand_l", "leftHand"],
+    ["clavicle_r", "rightShoulder"], ["upperarm_r", "rightUpperArm"],
+    ["lowerarm_r", "rightLowerArm"], ["hand_r", "rightHand"],
+    ["thigh_l", "leftUpperLeg"], ["thigh_r", "rightUpperLeg"]
+  ];
+  return {
+    name,
+    from: 0,
+    to: 30,
+    targetedAnimations: sourceBones.map(([sourceName]) => ({
+      target: { name: sourceName, rotationQuaternion: BABYLON.Quaternion.Identity() },
+      animation: {
+        targetProperty: "rotationQuaternion",
+        framePerSecond: 30,
+        getKeys: () => [
+          { frame: 0, value: BABYLON.Quaternion.Identity() },
+          { frame: 30, value: BABYLON.Quaternion.FromEulerAngles(angle, angle * 0.15, 0) }
+        ]
+      }
+    }))
+  };
+}
+
+const syntheticGroups = [
+  buildSyntheticMotionGroup("Idle_Loop", 0.12),
+  buildSyntheticMotionGroup("Idle_Talking_Loop", 0.24),
+  buildSyntheticMotionGroup("Interact", 0.32)
+];
+const syntheticLibrary = buildMotionLibrary(syntheticGroups);
+assert.deepEqual([...syntheticLibrary.keys()].sort(), ["Idle_Loop", "Idle_Talking_Loop", "Interact"].sort(), "Motion extraction must retain all required humanoid clips");
+const targetNames = [
+  "hips", "spine", "chest", "upperChest", "neck", "head",
+  "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
+  "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
+  "leftUpperLeg", "rightUpperLeg"
+];
+const humanoidBone = Object.fromEntries(targetNames.map(name => [
+  name,
+  { rotationQuaternion: BABYLON.Quaternion.Identity() }
+]));
+const presetCalls = [];
+const morphCalls = [];
+const syntheticManager = {
+  humanoidBone,
+  ext: {
+    blendShapeMaster: {
+      blendShapeGroups: ["blink", "lookleft", "lookright", "lookup", "lookdown", "joy", "a"]
+        .map(presetName => ({ presetName }))
+    }
+  },
+  getMorphingList: () => ["Blink"],
+  morphingPreset: (name, value) => presetCalls.push([name, value]),
+  morphing: (name, value) => morphCalls.push([name, value])
+};
+const syntheticDriver = createVrmMotionDriver(
+  { id: "motion-test", name: "Motion Test", phase: 0 },
+  syntheticManager,
+  syntheticLibrary
+);
+const idleState = syntheticDriver.update(0.5);
+assert.equal(idleState.activeClip, "Idle_Loop");
+assert.ok(Math.abs(humanoidBone.hips.rotationQuaternion.x) > 0.015, "Retargeted idle must change the VRM hips quaternion");
+assert.equal(syntheticDriver.update(7.0).transitioning, true, "Clip changes must start a crossfade");
+const talkState = syntheticDriver.update(7.7, 0.7, 0.1, true);
+assert.equal(talkState.activeClip, "Idle_Talking_Loop", "The authored talking loop must become active after crossfade");
+assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "Pointer gaze must drive the VRM right-look expression");
+assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talking motion must add a restrained A mouth shape");
+assert.equal(syntheticDriver.update(22.0).transitioning, true, "The authored interaction clip must crossfade in");
+assert.equal(syntheticDriver.update(22.7).activeClip, "Interact", "The authored interaction clip must finish its crossfade");
+assert.ok([...Object.values(humanoidBone)].every(node =>
+  Number.isFinite(node.rotationQuaternion.x) &&
+  Number.isFinite(node.rotationQuaternion.y) &&
+  Number.isFinite(node.rotationQuaternion.z) &&
+  Number.isFinite(node.rotationQuaternion.w)
+), "Retargeted bone rotations must remain finite");
 
 assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
 assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
