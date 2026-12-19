@@ -92,7 +92,7 @@ const mascotSource = JSON.parse(await readFile(join(publicDir, manifest.mascot.f
 if (mascotSource.asset?.version !== "2.0" || !Array.isArray(mascotSource.meshes) || mascotSource.meshes.length < 5) {
   throw new Error("The generated custom Idol Penguin glTF asset failed validation.");
 }
-await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\\n");
+await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 const files = await Promise.all([...manifest.humanoids.map(item => stat(join(publicDir, item.file))), stat(join(publicDir, manifest.mascot.file))]);
 console.log("3D asset provisioning complete:", files.length, "models ready in public/models/.");
