@@ -16,7 +16,6 @@ export async function loadAnimeCampus(BABYLON, scene, camera) {
       toon.computeHighLevel = true;
       toon.maxSimultaneousLights = 2;
       toon.backFaceCulling = false;
-      toon.specularColor = BABYLON.Color3.Black();
       toonMaterials.set(source.uniqueId, toon);
     }
     mesh.material = toon;
