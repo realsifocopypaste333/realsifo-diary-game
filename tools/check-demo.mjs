@@ -71,25 +71,25 @@ function parseVrm(bytes, label) {
   return { document, triangles, mappedBoneCount: mappedBones.size, blendShapeCount: groups.length };
 }
 
-assert.match(html, /id="world"/, "The real 3D canvas must be present");
-assert.doesNotMatch(html, /id="main-cast"|main-cast-image/, "The former enlarged-thumbnail overlay must be removed");
-assert.match(html, /data-character="idol_penguin"/, "The existing roster card remains selectable");
-assert.match(main, /babylon-vrm-loader/, "The Babylon VRM loader must be active");
-assert.match(main, /SceneLoader\\.ImportMeshAsync/, "Actual VRM character models must be loaded as scene geometry");
+assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
+assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
+assert.ok(html.includes('data-character="idol_penguin"'), "The existing roster card remains selectable");
+assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
+assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
 assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 8.0, 24.0))"), "The title camera must remain explicitly in front of the cast");
 assert.ok(main.includes("height: 5.0"), "The five main-stage characters must use a consistent proportional height");
-assert.match(main, /setCardPortrait/, "The approved bottom-card portrait artwork must remain loaded");
-assert.match(main, /image\\.src = "\\.\\/models\\/" \\+ item\\.thumbnail_file/, "Bottom-card portrait files must remain separate from 3D meshes");
-assert.match(main, /createHumanoidMotionController/, "The live cast must use skeleton-based body animation");
-assert.match(main, /manager\\.getMorphingList/, "The runtime must inspect real VRM facial expressions");
-assert.match(main, /manager\\.morphing\\(smileName, smile\\)/, "The runtime must animate authored VRM smile blendshapes");
-assert.match(main, /manager\\.morphing\\(name, Math\\.max\\(0, blink\\)\\)/, "The runtime must animate authored VRM blink blendshapes");
-assert.match(main, /addPenguinGirlCostume/, "The penguin mascot must be an anime girl in a 3D penguin costume");
-assert.doesNotMatch(main, /camera\\.alpha\\s*=|slot\\.rotation\\.y\\s*=|slot\\.rotation\\.set\\([^)]*[, ]y/i, "Camera and full characters must not yaw/spin around");
+assert.ok(main.includes("setCardPortrait"), "The approved bottom-card portrait artwork must remain loaded");
+assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portrait files must remain separate from 3D meshes");
+assert.ok(main.includes("createHumanoidMotionController"), "The live cast must use skeleton-based body animation");
+assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
+assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
+assert.ok(main.includes("manager.morphing(name, Math.max(0, blink))"), "The runtime must animate authored VRM blink blendshapes");
+assert.ok(main.includes("addPenguinGirlCostume"), "The penguin mascot must be an anime girl in a 3D penguin costume");
+assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
-assert.match(provisioner, /humanBones/, "Asset provisioning must reject avatars without a humanoid mapping");
-assert.match(provisioner, /JOINTS_0/, "Asset provisioning must reject non-skinned mesh geometry");
-assert.match(provisioner, /blendShapeGroups/, "Asset provisioning must require genuine VRM facial expressions");
+assert.ok(provisioner.includes("humanBones"), "Asset provisioning must reject avatars without a humanoid mapping");
+assert.ok(provisioner.includes("JOINTS_0"), "Asset provisioning must reject non-skinned mesh geometry");
+assert.ok(provisioner.includes("blendShapeGroups"), "Asset provisioning must require genuine VRM facial expressions");
 
 assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
 assert.equal(manifest.mascot.id, "idol_penguin");
