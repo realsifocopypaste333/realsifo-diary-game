@@ -439,7 +439,7 @@ function setCardPortrait(item) {
   }, { once: true });
 }
 
-async async function loadMotionLibrary() {
+async function loadMotionLibrary() {
   renderStatus.textContent = "LOADING CC0 HUMANOID MOTION LIBRARY";
   const firstGroupIndex = scene.animationGroups.length;
   const imported = await BABYLON.SceneLoader.ImportMeshAsync(
