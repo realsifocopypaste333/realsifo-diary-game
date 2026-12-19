@@ -2,11 +2,11 @@ import * as BABYLON from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import "babylon-vrm-loader";
 import "./menu.css";
+import { MenuMusic } from "./music.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
 const toast = document.querySelector("#toast");
-const fileInput = document.querySelector("#vrm-file");
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true, adaptToDeviceRatio: true });
 const scene = new BABYLON.Scene(engine);
 scene.clearColor = new BABYLON.Color4(0.37, 0.64, 0.9, 1);
@@ -14,10 +14,11 @@ scene.ambientColor = new BABYLON.Color3(0.46, 0.5, 0.62);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
-const camera = new BABYLON.ArcRotateCamera("campus-camera", -Math.PI / 2, 1.31, 32, new BABYLON.Vector3(0, 5.1, 2.5), scene);
+const camera = new BABYLON.ArcRotateCamera("campus-camera", -Math.PI / 2, 1.31, 32, new BABYLON.Vector3(0, 4.7, 1.6), scene);
 camera.fov = 0.78;
-camera.lowerRadiusLimit = 26;
-camera.upperRadiusLimit = 38;
+camera.lowerRadiusLimit = 21;
+camera.upperRadiusLimit = 29;
+camera.radius = 25.5;
 camera.lowerBetaLimit = 1.05;
 camera.upperBetaLimit = 1.48;
 camera.attachControl(canvas, true);
@@ -165,97 +166,153 @@ function createPetals(){
 }
 const petals=createPetals();
 
-const roster=[
-  {id:"shila",name:"Shila",x:-8,role:"LEAD VOCAL"},
-  {id:"realsifo",name:"Realsifo",x:-4,role:"TECH SUPPORT"},
-  {id:"silvia",name:"Silvia",x:0,role:"SECURITY CLUB"},
-  {id:"handoko",name:"Handoko",x:4,role:"CREATIVE LAB"},
-  {id:"idol_penguin",name:"Idol Penguin",x:8,role:"OFFICIAL MASCOT"}
+const roster = [
+  {id:"shila",name:"Shila",x:-8.2,targetHeight:6.6,role:"LEAD VOCAL"},
+  {id:"realsifo",name:"Realsifo",x:-4.1,targetHeight:6.6,role:"TECH SUPPORT"},
+  {id:"silvia",name:"Silvia",x:0,targetHeight:6.6,role:"SECURITY CLUB"},
+  {id:"handoko",name:"Handoko",x:4.1,targetHeight:6.6,role:"CREATIVE LAB"},
+  {id:"idol_penguin",name:"Idol Penguin",x:8.2,targetHeight:3.8,role:"OFFICIAL MASCOT"}
 ];
-const avatarRoots=new Map();
-const menuButtons=[...document.querySelectorAll(".menu-button")];
-const characterCards=[...document.querySelectorAll(".roster-card")];
-let selectedMenuIndex=0;
-let toastTimer=null;
+const avatarSlots = new Map();
+const menuButtons = [...document.querySelectorAll(".menu-button")];
+const characterCards = [...document.querySelectorAll(".roster-card")];
+const musicButton = document.querySelector("#music-toggle");
+let selectedMenuIndex = 0;
+let toastTimer = null;
+let frameTime = 0;
 
-function showToast(message){
-  toast.textContent=message; toast.classList.add("show");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
 }
-function selectMenu(index){
-  selectedMenuIndex=(index+menuButtons.length)%menuButtons.length;
-  menuButtons.forEach((button,i)=>button.classList.toggle("active",i===selectedMenuIndex));
+function selectMenu(index) {
+  selectedMenuIndex = (index + menuButtons.length) % menuButtons.length;
+  menuButtons.forEach((button, i) => button.classList.toggle("active", i === selectedMenuIndex));
 }
-function activateMenu(){
-  const key=menuButtons[selectedMenuIndex].dataset.menu;
-  const messages={
-    "new-game":"NEW GAME selected. This branch contains the original title-menu demo only.",
-    "continue":"No local save exists in this menu-only demo yet.",
+function activateMenu() {
+  const key = menuButtons[selectedMenuIndex].dataset.menu;
+  const messages = {
+    "new-game":"NEW GAME selected. The menu and live 3D cast are ready.",
+    "continue":"No local save exists in this title-menu demo yet.",
     "chapter":"Chapter 01 — The Signal",
-    "gallery":"Gallery menu selected. Gallery screens are outside this menu-only build.",
-    "settings":"Settings menu selected. This build focuses on the title screen.",
-    "credits":"IDOL PINGUIN · Babylon.js · VRM / VTuber stage",
+    "gallery":"Gallery menu selected.",
+    "settings":"Settings menu selected.",
+    "credits":"IDOL PINGUIN · Babylon.js · CC0 preview avatars · original music",
     "exit":"Close this browser tab to exit the demo."
   };
-  showToast(messages[key]||"Menu selected.");
+  showToast(messages[key] || "Menu selected.");
 }
-menuButtons.forEach((button,index)=>button.addEventListener("click",()=>{selectMenu(index);activateMenu();}));
+menuButtons.forEach((button,index)=>button.addEventListener("click",()=>{
+  selectMenu(index);
+  activateMenu();
+}));
 
-function selectCharacter(id){
+function selectCharacter(id) {
   characterCards.forEach(card=>card.classList.toggle("selected",card.dataset.character===id));
   const character=roster.find(item=>item.id===id);
   if(character) showToast(character.name+" selected.");
 }
-characterCards.forEach(card=>{
-  card.addEventListener("click",event=>{
-    const id=card.dataset.character;
-    if(event.target.closest(".load-vrm")){fileInput.dataset.character=id;fileInput.click();return;}
-    selectCharacter(id);
-  });
-});
+characterCards.forEach(card=>card.addEventListener("click",()=>selectCharacter(card.dataset.character)));
 
-async function loadCharacterVRM(file,id){
-  const character=roster.find(item=>item.id===id);
-  if(!character) throw new Error("Unknown character slot.");
-  if(!file||!file.name.toLowerCase().endsWith(".vrm")) throw new Error("Choose a VRM 0.x file with the .vrm extension.");
-  const oldRoot=avatarRoots.get(id);
-  if(oldRoot){oldRoot.dispose(false,true);avatarRoots.delete(id);}
-  const status=document.querySelector('[data-character="'+id+'"] .portrait-status');
-  const loadButton=document.querySelector('[data-character="'+id+'"] .load-vrm');
-  status.textContent="LOADING REAL VRM…"; loadButton.disabled=true;
-  try{
-    const imported=await BABYLON.SceneLoader.ImportMeshAsync("", "", file, scene, undefined, ".vrm");
-    const meshes=imported.meshes.filter(mesh=>mesh&&mesh.getTotalVertices&&mesh.getTotalVertices()>0);
-    if(!meshes.length) throw new Error("VRM imported without a renderable mesh.");
-    const root=new BABYLON.TransformNode("vrm-slot-"+id,scene);
-    imported.meshes.filter(mesh=>mesh&&!mesh.parent).forEach(mesh=>{mesh.parent=root;});
-    const bounds=BABYLON.Mesh.MinMax(meshes);
-    const height=Math.max(.01,bounds.max.y-bounds.min.y);
-    const scale=(id==="idol_penguin"?2.35:5.6)/height;
-    root.scaling.set(scale,scale,scale);
-    root.position.set(character.x,-bounds.min.y*scale,-.25);
-    root.rotation.y=id==="realsifo"?.12:-.08;
-    if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
-    const manager=scene.metadata.vrmManagers.slice(-1)[0];
-    if(manager&&!scene.metadata.vrmManagers.includes(manager)) scene.metadata.vrmManagers.push(manager);
-    avatarRoots.set(id,root);
-    status.textContent="3D MODEL LOADED";
-    loadButton.textContent="↻ REPLACE VRM";
-    selectCharacter(id);
-    showToast(character.name+" 3D VTuber model loaded.");
-  }catch(error){
-    status.textContent="VRM LOAD FAILED";
-    const detail=error&&error.message?error.message:"Unknown VRM loader error";
-    showToast("Could not load "+character.name+": "+detail);
-    console.error("VRM import failed:",error);
-  }finally{loadButton.disabled=false;}
+function attachModelToStage(id, rootNode, targetHeight, x, z, rotation=0) {
+  if(!rootNode) throw new Error("The imported model has no root node.");
+  const slot = new BABYLON.TransformNode("stage-slot-"+id,scene);
+  const bounds = rootNode.getHierarchyBoundingVectors(true);
+  const height = Math.max(0.01,bounds.max.y-bounds.min.y);
+  const scale = targetHeight/height;
+  rootNode.parent = slot;
+  slot.scaling.setAll(scale);
+  slot.position.set(x,-bounds.min.y*scale,z);
+  slot.rotation.y = rotation;
+  slot.metadata = { characterId:id, idlePhase:roster.find(item=>item.id===id)?.x || 0 };
+  avatarSlots.set(id,slot);
+  return slot;
 }
-fileInput.addEventListener("change",async()=>{
-  const file=fileInput.files&&fileInput.files[0],id=fileInput.dataset.character;
-  if(!file||!id)return;
-  await loadCharacterVRM(file,id);
-  fileInput.value="";
+
+async function loadHumanoid(item) {
+  const status = document.querySelector('[data-character="'+item.id+'"] .portrait-status');
+  const portrait = document.querySelector('[data-character="'+item.id+'"] .portrait-image');
+  status.textContent = "DOWNLOADING 3D…";
+  if(item.thumbnail_file && portrait) {
+    portrait.src = "./models/"+item.thumbnail_file;
+    portrait.hidden = false;
+  }
+  const managerCount = scene.metadata.vrmManagers.length;
+  const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", item.file, scene);
+  const managers = scene.metadata.vrmManagers || [];
+  const manager = managers.length > managerCount ? managers[managers.length-1] : managers[managers.length-1];
+  if(!manager || !manager.rootMesh) throw new Error("VRM loader did not create a VRM manager for "+item.file);
+  const slotInfo = roster.find(row=>row.id===item.id);
+  attachModelToStage(item.id,manager.rootMesh,slotInfo.targetHeight,slotInfo.x,-3.2,item.id==="realsifo"?Math.PI:Math.PI);
+  if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
+  manager.update(engine.getDeltaTime());
+  status.textContent = "3D AUTO LOADED";
+  return manager;
+}
+
+async function loadPenguin(mascot) {
+  const status = document.querySelector('[data-character="idol_penguin"] .portrait-status');
+  status.textContent = "LOADING PENGUIN…";
+  const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", mascot.file, scene);
+  const root = imported.transformNodes?.find(node=>node.name==="world")
+    || imported.meshes.find(mesh=>!mesh.parent)
+    || imported.transformNodes?.[0];
+  if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
+  attachModelToStage("idol_penguin",root,3.8,8.2,-2.2,Math.PI);
+  status.textContent = "3D AUTO LOADED";
+}
+
+async function autoLoadCharacters() {
+  renderStatus.textContent = "AUTO LOADING 5 REAL 3D MODELS";
+  try {
+    const response = await fetch("./models/manifest.json",{cache:"no-store"});
+    if(!response.ok) throw new Error("Local 3D model files are missing. Run npm start so the asset provisioner can download them.");
+    const manifest = await response.json();
+    const loadedManagers = [];
+    for(const item of manifest.humanoids) {
+      const status = document.querySelector('[data-character="'+item.id+'"] .portrait-status');
+      try {
+        const manager = await loadHumanoid(item);
+        loadedManagers.push(manager);
+      } catch(error) {
+        status.textContent = "3D LOAD FAILED";
+        console.error("Could not auto-load "+item.display_name+" preview model:",error);
+        showToast("3D model "+item.display_name+" failed to load. Check the local assets folder.");
+      }
+    }
+    try {
+      await loadPenguin(manifest.mascot);
+    } catch(error) {
+      document.querySelector('[data-character="idol_penguin"] .portrait-status').textContent = "3D LOAD FAILED";
+      console.error("Could not auto-load the custom penguin model:",error);
+      showToast("Idol Penguin 3D model failed to load.");
+    }
+    const ready = avatarSlots.size;
+    renderStatus.textContent = ready===5 ? "5/5 3D MODELS READY" : ready+"/5 3D MODELS READY · CHECK ASSETS";
+    if(ready===5) showToast("Five 3D characters loaded into the Babylon.js stage.");
+  } catch(error) {
+    renderStatus.textContent = "3D ASSETS NOT FOUND";
+    console.error("3D model provisioning is required:",error);
+    showToast(error.message);
+  }
+}
+
+const music = new MenuMusic((state)=>{
+  if(!musicButton) return;
+  const isMuted = state.includes("MUTED");
+  const isPlaying = state.includes("ON");
+  musicButton.textContent = isMuted ? "♫ MUSIC OFF" : (isPlaying ? "♫ MUSIC ON" : "♫ TAP FOR MUSIC");
+  musicButton.setAttribute("aria-pressed",String(!isMuted));
+  musicButton.title = state;
 });
+musicButton?.addEventListener("click",async()=>{
+  const on = await music.toggle();
+  musicButton.textContent = on ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+  musicButton.setAttribute("aria-pressed",String(on));
+});
+void music.init();
 
 window.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowRight"){event.preventDefault();selectMenu(selectedMenuIndex+1);}
@@ -275,8 +332,17 @@ engine.runRenderLoop(()=>{
   });
   const managers=scene.metadata&&scene.metadata.vrmManagers?scene.metadata.vrmManagers:[];
   managers.forEach(manager=>{if(manager&&typeof manager.update==="function")manager.update(engine.getDeltaTime());});
+  frameTime += dt;
+  avatarSlots.forEach((slot,id)=>{
+    const base = id==="idol_penguin" ? 0.075 : 0.035;
+    const phase = roster.find(item=>item.id===id)?.x || 0;
+    slot.position.y += Math.sin(frameTime*1.55 + phase)*dt*base;
+    slot.rotation.y += Math.sin(frameTime*0.55 + phase)*dt*0.018;
+  });
   scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
-renderStatus.textContent="BABYLON 3D READY · VRM SLOTS EMPTY";
-showToast("3D campus ready. Load real VRM files from the character cards.");
+renderStatus.textContent="BABYLON 3D READY · AUTO LOADING 5 MODELS";
+showToast("Loading five 3D characters and the original anime title theme.");
+void autoLoadCharacters();
+window.addEventListener("pagehide",()=>music.destroy());
