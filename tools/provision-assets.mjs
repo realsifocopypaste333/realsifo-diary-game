@@ -150,12 +150,17 @@ for (const item of manifest.humanoids) {
   item.thumbnail_file = filename;
 }
 
-// The fifth character is a real rigged female anime VRM, dressed as the penguin girl
-// at runtime with smooth high-subdivision costume meshes attached to her skeleton.
+// The mascot is a different, fully authored feminine anime VRM character (Vita),
+// not the former generic base-female avatar. Keep a matching real preview for the card.
 await download(manifest.mascot.model_url, join(publicDir, manifest.mascot.file), isValidVrm);
+const mascotPortrait = manifest.mascot.id + "-portrait.webp";
+await download(manifest.mascot.thumbnail_url, join(publicDir, mascotPortrait), isValidImage);
+manifest.mascot.thumbnail_file = mascotPortrait;
+
+// Remove the superseded generic female base so it cannot return as a stale mascot.
 
 // Remove the old generated penguin animal mesh and stale image-only main-cast fallbacks.
-for (const obsolete of ["idol-penguin.gltf", "idol-penguin.bin"]) {
+for (const obsolete of ["idol-penguin.gltf", "idol-penguin.bin", "penguin-girl-base.vrm"]) {
   await unlink(join(publicDir, obsolete)).catch(() => {});
 }
 
@@ -211,12 +216,13 @@ const required = [
     stat(join(publicDir, item.thumbnail_file))
   ]),
   stat(join(publicDir, manifest.mascot.file)),
+  stat(join(publicDir, manifest.mascot.thumbnail_file)),
   ...campusManifest.assets.map(asset => stat(join(environmentDir, asset.file))),
   stat(join(audioDir, "berry-soda-loading-loop.ogg"))
 ];
 const readyFiles = await Promise.all(required);
 console.log(
   "Asset provisioning complete:", readyFiles.length,
-  "runtime files: 5 rigged VRM characters, 4 unchanged card portraits,",
+  "runtime files: 5 rigged VRM characters, 5 matching roster portraits,",
   campusManifest.assets.length, "detailed campus/environment models and title music."
 );
