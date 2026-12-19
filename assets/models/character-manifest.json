@@ -5,7 +5,7 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "Only the avatar selected by the user is imported into the live Babylon.js scene. All five roster cards retain their matching portraits. Selecting another card disposes the previous VRM meshes, skeleton, materials, textures, spring-bone manager and motion driver before loading the next model. The selected character is framed as a large, front-facing waist-up VTuber. Existing skin correction remains restricted to the verified Face_00_SKIN and Body_00_SKIN material slots. Four local Quaternius-derived CC0 VRMA 1.0 clips provide idle, dance, cast and jump performance states.",
+  "notice": "Only the card-selected avatar is imported into the live Babylon.js scene. Changing cards disposes the previous VRM and its GPU/simulation resources. Runtime playback now uses only the relaxed Quaternius Idle_Loop VRMA animation; dance, cast and jump source clips remain archived but are intentionally not auto-played because their high-arm poses do not suit the half-body VTuber layout. Procedural motion uses low-amplitude breathing, weight shifts, occasional low chest-level hand gestures, small listening/talking nods, gaze and blinks. Final arm damping returns shoulders, elbows and hands toward each model's lowered rest pose.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
@@ -39,11 +39,14 @@
     "the previous avatar and its GPU meshes, skeleton, materials, textures, spring solver and motion driver are disposed on card change",
     "five independent selectable roster cards with matching local model portraits",
     "VRMA 1.0 reader for standard VRM humanoid animation channels",
-    "Quaternius CC0 Idle_Loop, Dance_Loop, Spell_Simple_Shoot and Jump_Loop clips",
     "0.68-second spherical crossfades between performance clips",
     "custom VTuber greetings, listening lean, talking nods, chest-level hand cues, inhale/hold breathing, gaze shifts and irregular blinks",
     "one active VRM spring-bone update per rendered frame",
-    "adaptive GPU render scaling and reduced ambient particle count"
+    "adaptive GPU render scaling and reduced ambient particle count",
+    "only the relaxed Idle_Loop VRMA clip is loaded by the runtime",
+    "archive-only CC0 dance/cast/jump clips are not auto-played",
+    "final arm damping keeps shoulders, elbows and hands close to each avatar's lowered rest pose",
+    "brief low chest-level hand gestures, subtle breathing, small weight shifts, short listening/talking nods, natural gaze and irregular blinks"
   ],
   "vtuber_runtime_not_included": [
     "webcam face tracking",
@@ -136,7 +139,16 @@
       }
     ],
     "license": "CC0 1.0",
-    "runtime": "Base64 text is decoded to GLB bytes in the browser, parsed by src/vrma.js, then retargeted to the selected VRM 0.x humanoid skeleton."
+    "runtime": "Base64 text is decoded to GLB bytes in the browser, parsed by src/vrma.js, then retargeted to the selected VRM 0.x humanoid skeleton.",
+    "runtime_active_clips": [
+      "Idle_Loop"
+    ],
+    "runtime_archive_only_clips": [
+      "Dance_Loop",
+      "Spell_Simple_Shoot",
+      "Jump_Loop"
+    ],
+    "runtime_note": "Only idle.vrma.b64 is fetched at runtime. Other CC0 clips remain in the repository as optional assets but are not auto-played."
   },
-  "runtime_display": "The stage contains one full-size, front-facing waist-up VRM VTuber at a time. Clicking a character card disposes the previous model and loads the new selection. The selected avatar runs CC0 VRMA idle, dance, cast and jump performances blended with custom VTuber gestures, gaze, breathing and blinks."
+  "runtime_display": "The selected front-facing waist-up VRM VTuber uses a relaxed idle loop and low-amplitude natural gestures. Arms are blended back toward the avatar's lowered rest pose; the dance, cast and jump clips are not played automatically."
 }

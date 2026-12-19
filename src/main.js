@@ -4,7 +4,7 @@ import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
-import { buildMotionLibrary, createVrmMotionDriver } from "./vrm-motion.js";
+import { createVrmMotionDriver } from "./vrm-motion.js";
 import { parseVrmaAnimation } from "./vrma.js";
 
 const canvas = document.querySelector("#world");
@@ -599,7 +599,7 @@ function setCardPortrait(item) {
 
 async function loadMotionLibrary() {
   renderStatus.textContent = "LOADING CC0 VRMA MOTION PACK";
-  const files = ["idle.vrma", "dance.vrma", "cast.vrma", "jump-loop.vrma"];
+  const files = ["idle.vrma"];
   const parsed = await Promise.all(files.map(async file => {
     const response = await fetch("./motions/vrma/" + file + ".b64", { cache: "force-cache" });
     if (!response.ok) throw new Error("Missing VRMA animation asset: " + file);
@@ -610,7 +610,7 @@ async function loadMotionLibrary() {
     return parseVrmaAnimation(bytes, file);
   }));
   const library = new Map(parsed.map(clip => [clip.name, clip]));
-  const required = ["Idle_Loop", "Dance_Loop", "Spell_Simple_Shoot", "Jump_Loop"];
+  const required = ["Idle_Loop"];
   const missing = required.filter(name => !library.has(name));
   if (missing.length) throw new Error("VRMA motion pack is incomplete: " + missing.join(", "));
   console.info("Loaded CC0 VRMA 1.0 clips:", [...library.keys()].join(", "));

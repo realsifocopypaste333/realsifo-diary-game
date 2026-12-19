@@ -194,9 +194,23 @@ assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talki
 const listeningState = syntheticDriver.update(18.2);
 assert.equal(listeningState.listening, true, "The cast must enter a distinct attentive listening pose");
 const greetingState = syntheticDriver.update(22.6);
-assert.equal(greetingState.greeting, true, "The cast must enter its custom, compact greeting gesture");
-assert.equal(greetingState.activeClip, "Idle_Loop", "Greetings must not switch to the generic broad Interact animation");
+assert.equal(greetingState.greeting, true, "The cast must enter a brief, low-amplitude greeting gesture");
+assert.equal(greetingState.activeClip, "Idle_Loop", "The relaxed idle stays active during greetings");
 assert.ok(presetCalls.some(([name]) => name === "joy"), "A natural greeting must drive the authored friendly expression");
+const armAngle = name => {
+  const q = humanoidBone[name].rotationQuaternion;
+  return 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+};
+for (const name of ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"]) {
+  assert.ok(armAngle(name) < 0.12, name + " must stay close to its lowered rest pose during greetings");
+}
+for (const time of [27.0, 36.1, 38.3]) {
+  const state = syntheticDriver.update(time);
+  assert.equal(state.activeClip, "Idle_Loop", "Former dance/cast/jump windows must not trigger arm-raised clips");
+  for (const name of ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"]) {
+    assert.ok(armAngle(name) < 0.12, name + " must remain relaxed after each former performance window");
+  }
+}
 assert.ok([...Object.values(humanoidBone)].every(node =>
   Number.isFinite(node.rotationQuaternion.x) &&
   Number.isFinite(node.rotationQuaternion.y) &&
@@ -245,9 +259,9 @@ assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity
 assert.ok(main.includes("setCardPortrait(combined);"), "Every roster card keeps its matching local portrait without importing its 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
-assert.ok(main.includes("buildMotionLibrary") && main.includes("createVrmMotionDriver"), "The live cast must use retargeted animation clips rather than canned sinusoidal poses");
-assert.ok(main.includes('const required = ["Idle_Loop", "Dance_Loop", "Spell_Simple_Shoot", "Jump_Loop"]') && !main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"]'), "The title scene must require the real idle/dance/cast/jump VRMA clips");
-assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting"), "Greetings must use a character-specific inner hand with small wrist beats");
+assert.ok(main.includes("createVrmMotionDriver"), "The live character uses the retargeted VRM motion driver");
+assert.ok(main.includes('const required = ["Idle_Loop"]') && main.includes('const files = ["idle.vrma"]'), "The runtime loads only the relaxed idle clip to avoid overhead dance/cast/jump poses");
+assert.ok(motionRuntime.includes('const gestureSide = item.id === "silvia" || item.id === "idol_penguin" ? "left" : "right"') && motionRuntime.includes("const greetingBeat = Math.sin((cycle - 22.0) * 2.8) * greeting"), "Greetings use a restrained low chest-level hand gesture, not an overhead wave");
 assert.ok(motionRuntime.includes("const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85)") && motionRuntime.includes("addMotion(\"spine\", -0.020 * listening"), "Listening must have a dedicated attentive lean and acknowledgement nods");
 assert.ok(motionRuntime.includes("const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1]") && motionRuntime.includes("talkGestureBeat"), "Talking must use irregular nods and compact conversational hand beats");
 assert.ok(motionRuntime.includes("const inhale = Math.sin(breathPhase - 0.65)") && motionRuntime.includes("heldBreath"), "Idle breathing must have an inhale/hold contour and layered weight shifts");
@@ -261,13 +275,14 @@ assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motio
 assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
 assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
 assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 42) + 42) % 42"), "The selected character uses one motion and gaze clock");
-assert.ok(motionRuntime.includes("Dance_Loop: 0.90") && motionRuntime.includes("Spell_Simple_Shoot: 0.86") && motionRuntime.includes("Jump_Loop: 0.72"), "The imported dance, cast and jump clips blend onto the selected VRM rig");
+assert.ok(motionRuntime.includes('return "Idle_Loop"') && !/clips\.has\("(?:Dance_Loop|Spell_Simple_Shoot|Jump_Loop)"\)/.test(motionRuntime), "Dance, cast and jump source clips are not automatically played on the VTuber stage");
 assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0") && motionRuntime.includes("const smoothing = 1 - Math.exp(-delta * 5.5)"), "Natural gaze must glance away, pause, return, and ease into pointer motion");
 assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveSide = waveSideByCharacter[item.id] || \"right\""), "Each avatar must greet with its inner-facing hand to avoid overlapping neighbouring silhouettes");
-assert.ok(motionRuntime.includes("waveSign * 0.66 * greeting") && motionRuntime.includes("waveWrist * 0.19"), "The custom greeting must keep hand lift and wrist sweep within a compact upper-body envelope");
+assert.ok(motionRuntime.includes("RELAXED_ARM_BONE_INFLUENCE") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, current, influence)"), "Arm rotations are damped toward each model's lowered rest pose after gestures");
 assert.ok(motionRuntime.includes("const breathPeriod = 3.35 + 0.18") && motionRuntime.includes("const weightShift = (weightA - weightB * 0.76)") && motionRuntime.includes("addMotion(\"chest\", breathing"), "Natural breathing and irregular weight shifts must be layered over the authored motion");
-assert.ok(motionRuntime.includes("cycle > 9.0 && cycle < 15.6") && motionRuntime.includes("eventPulse(cycle, 22.0, 0.85, 2.1, 0.95)"), "Conversational and greeting motions must be staggered and separated by long relaxed idle periods");
-assert.ok(motionRuntime.includes("greeting > 0.05 || delighted > 0.05") && motionRuntime.includes("listening > 0.05 ? 0.075"), "Greeting/listening expressions must match the character's body state");
+assert.ok(motionRuntime.includes("cycle > 9.0 && cycle < 15.6") && motionRuntime.includes("eventPulse(cycle, 22.0, 0.70, 0.65, 0.90)"), "Conversation and greeting gestures stay brief with long relaxed pauses");
+assert.ok(motionRuntime.includes("greeting > 0.05 || delighted > 0.05") && motionRuntime.includes("listening > 0.05 ? 0.075"), "Facial expressions follow low-amplitude gestures and listening");
+assert.ok(!motionRuntime.includes("waveWrist") && !motionRuntime.includes("waveSign * 0.66"), "The old large overhead wave is fully removed");
 assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
 assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "The former canned gesture controller must be removed");

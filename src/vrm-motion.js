@@ -59,6 +59,15 @@ const CORE_BONES = [
   "leftLowerArm", "rightLowerArm"
 ];
 
+// Preserve each model's lowered rest pose. Imported motion and procedural
+// gestures can move the arms only slightly away from the relaxed position.
+const RELAXED_ARM_BONE_INFLUENCE = new Map([
+  ["leftShoulder", 0.24], ["rightShoulder", 0.24],
+  ["leftUpperArm", 0.12], ["rightUpperArm", 0.12],
+  ["leftLowerArm", 0.16], ["rightLowerArm", 0.16],
+  ["leftHand", 0.18], ["rightHand", 0.18]
+]);
+
 export const REQUIRED_MOTION_CLIPS = [
   "Idle_Loop",
   "Idle_Talking_Loop"
@@ -283,16 +292,9 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   let transition = null;
   const transitionDuration = 0.68;
 
-  const waveSideByCharacter = {
-    shila: "right",
-    realsifo: "right",
-    silvia: "left",
-    handoko: "right",
-    idol_penguin: "left"
-  };
-  // Inner-facing hand gestures preserve the gap between neighbouring avatars.
-  const waveSide = waveSideByCharacter[item.id] || "right";
-  const talkSide = waveSide === "right" ? "left" : "right";
+  // Use a small chest-level hand gesture rather than an overhead wave.
+  const gestureSide = item.id === "silvia" || item.id === "idol_penguin" ? "left" : "right";
+  const talkSide = gestureSide === "right" ? "left" : "right";
   const clamp = value => Math.max(0, Math.min(1, value));
   const eventPulse = (time, start, rise, hold, fall) =>
     clamp(smoothstep((time - start) / rise) *
@@ -303,25 +305,19 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     return peak;
   };
 
-  const chooseClip = localTime => {
-    const cycle = ((localTime % 42) + 42) % 42;
-    // Idol performance sequence: calm idle, dance break, cast flourish and
-    // buoyant celebration, with custom VTuber gestures between the main clips.
-    if (clips.has("Dance_Loop") && cycle > 26.0 && cycle < 33.0) return "Dance_Loop";
-    if (clips.has("Spell_Simple_Shoot") && cycle > 35.5 && cycle < 37.2) return "Spell_Simple_Shoot";
-    if (clips.has("Jump_Loop") && cycle > 38.0 && cycle < 40.5) return "Jump_Loop";
-    if (clips.has("Idle_Talking_Loop") && cycle > 9.0 && cycle < 15.6) return "Idle_Talking_Loop";
+  const chooseClip = () => {
+    // Keep the authored relaxed idle as the only automatic body clip. The
+    // broad dance/cast/jump poses stay archived but are not played on this
+    // half-body VTuber stage.
     return "Idle_Loop";
   };
 
   const applyClipPose = (time, pointerX, pointerY, focus) => {
     const localTime = time + item.phase;
     const cycle = ((localTime % 42) + 42) % 42;
-    const greeting = eventPulse(cycle, 22.0, 0.85, 2.1, 0.95);
+    const greeting = eventPulse(cycle, 22.0, 0.70, 0.65, 0.90);
     const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85);
-    const delighted = eventPulse(cycle, 38.2, 0.45, 0.9, 0.7);
-    const dancing = eventPulse(cycle, 26.0, 0.45, 5.8, 0.8);
-    const casting = eventPulse(cycle, 35.5, 0.22, 0.95, 0.35);
+    const delighted = eventPulse(cycle, 38.2, 0.40, 0.55, 0.65);
     const desired = chooseClip(localTime);
 
     if (!transition && desired !== active.name) {
@@ -335,18 +331,18 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     const sampleFor = (clipRef, elapsed) => {
       const sampled = sampleClip(clipRef.clip, elapsed);
       const weights = {
-        Idle_Talking_Loop: 0.62,
-        Dance_Loop: 0.90,
-        Spell_Simple_Shoot: 0.86,
-        Jump_Loop: 0.72
+        Idle_Talking_Loop: 0.52,
+        Idle_Loop: 0.86
       };
       const weight = weights[clipRef.name];
       if (!weight) return sampled;
       for (const [boneName, animated] of sampled) {
         const rest = targetRest.get(boneName);
         if (!rest) continue;
-        const isArm = ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"].includes(boneName);
-        const amount = isArm && clipRef.name === "Idle_Talking_Loop" ? weight * 0.56 : weight;
+        const relaxedArmInfluence = RELAXED_ARM_BONE_INFLUENCE.get(boneName);
+        const amount = relaxedArmInfluence === undefined
+          ? weight
+          : Math.min(relaxedArmInfluence, weight * 0.22);
         sampled.set(boneName, BABYLON.Quaternion.Slerp(rest, animated, amount).normalize());
       }
       return sampled;
@@ -417,25 +413,32 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     // close to the torso so the adjacent cast members retain separate silhouettes.
     addMotion("neck", 0.034 * talkingNod, 0, 0);
     addMotion("head", 0.078 * talkingNod, 0.012 * Math.sin(cycle * 1.2) * Number(talking), 0.018 * talking);
-    const talkGestureBeat = eventSeries(cycle, [10.4, 12.1, 14.0], 0.16, 0.10, 0.32) * Number(talking);
-    addMotion(talkSide + "UpperArm", -0.035 * talkGestureBeat, 0, (talkSide === "right" ? -0.20 : 0.20) * talkGestureBeat);
-    addMotion(talkSide + "LowerArm", -0.22 * talkGestureBeat, 0, (talkSide === "right" ? 0.035 : -0.035) * talkGestureBeat);
-    addMotion(talkSide + "Hand", 0, 0, 0.035 * Math.sin(localTime * 3.2) * talkGestureBeat);
+    const talkGestureBeat = eventSeries(cycle, [10.8, 13.6], 0.18, 0.08, 0.34) * Number(talking);
+    addMotion(talkSide + "UpperArm", -0.012 * talkGestureBeat, 0, (talkSide === "right" ? -0.055 : 0.055) * talkGestureBeat);
+    addMotion(talkSide + "LowerArm", -0.075 * talkGestureBeat, 0, (talkSide === "right" ? 0.018 : -0.018) * talkGestureBeat);
+    addMotion(talkSide + "Hand", 0, 0, 0.018 * Math.sin(localTime * 2.4) * talkGestureBeat);
 
-    // A five-second, one-hand greeting: lift, a few gentle wrist beats, settle.
-    // Each avatar waves with the hand facing the centre of the 3+2 composition.
-    const waveSign = waveSide === "right" ? -1 : 1;
-    const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting;
-    addMotion(waveSide + "Shoulder", -0.055 * greeting, 0, waveSign * 0.10 * greeting);
-    addMotion(waveSide + "UpperArm", -0.16 * greeting, 0, waveSign * 0.66 * greeting);
-    addMotion(waveSide + "LowerArm", -0.62 * greeting, 0, waveSign * 0.12 * greeting);
-    addMotion(waveSide + "Hand", 0, 0, waveWrist * 0.19);
+    // A quiet greeting near the chest; no arm lift or fast wrist waving.
+    const greetingBeat = Math.sin((cycle - 22.0) * 2.8) * greeting;
+    addMotion(gestureSide + "Shoulder", 0, 0, (gestureSide === "right" ? -0.025 : 0.025) * greeting);
+    addMotion(gestureSide + "UpperArm", -0.012 * greeting, 0, (gestureSide === "right" ? -0.075 : 0.075) * greeting);
+    addMotion(gestureSide + "LowerArm", -0.055 * greeting, 0, 0.012 * greeting);
+    addMotion(gestureSide + "Hand", 0, 0, 0.045 * greetingBeat);
 
-    // Delight is a chest-level reaction rather than a wide overhead cheer.
-    addMotion("leftUpperArm", -0.05 * delighted, 0, 0.28 * delighted);
-    addMotion("rightUpperArm", -0.05 * delighted, 0, -0.28 * delighted);
-    addMotion("leftLowerArm", -0.20 * delighted, 0, -0.08 * delighted);
-    addMotion("rightLowerArm", -0.20 * delighted, 0, 0.08 * delighted);
+    // A small happy shoulder response, keeping both elbows beside the torso.
+    addMotion("leftUpperArm", -0.012 * delighted, 0, 0.055 * delighted);
+    addMotion("rightUpperArm", -0.012 * delighted, 0, -0.055 * delighted);
+    addMotion("leftLowerArm", -0.045 * delighted, 0, -0.018 * delighted);
+    addMotion("rightLowerArm", -0.045 * delighted, 0, 0.018 * delighted);
+
+    // Final arm damping runs after all gestures, returning elbows and hands
+    // toward the character's own lowered rest pose.
+    for (const [boneName, influence] of RELAXED_ARM_BONE_INFLUENCE) {
+      const rest = targetRest.get(boneName);
+      const current = pose.get(boneName);
+      if (!rest || !current) continue;
+      pose.set(boneName, BABYLON.Quaternion.Slerp(rest, current, influence).normalize());
+    }
 
     // Slight head settling after every gesture; no full yaw/spin.
     addMotion("head", 0.018 * headSettle, 0, 0.016 * headSettle);
@@ -490,8 +493,8 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
 
     const smile = talking
       ? 0.085 + 0.035 * Math.sin(localTime * 1.3)
-      : (greeting > 0.05 || delighted > 0.05 || dancing > 0.05 || casting > 0.05
-        ? 0.18
+      : (greeting > 0.05 || delighted > 0.05
+        ? 0.12
         : (listening > 0.05 ? 0.075 : 0.035));
     if (presetName("joy")) setPreset("joy", smile);
     else if (smileName) manager.morphing(smileName, smile);
