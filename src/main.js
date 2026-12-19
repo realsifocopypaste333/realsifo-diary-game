@@ -16,25 +16,24 @@ const engine = new BABYLON.Engine(canvas, true, {
 });
 const scene = new BABYLON.Scene(engine);
 scene.clearColor = new BABYLON.Color4(0.46, 0.68, 0.9, 1);
-scene.ambientColor = new BABYLON.Color3(0.42, 0.47, 0.58);
+scene.ambientColor = new BABYLON.Color3(0.23, 0.25, 0.31);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
-const FEATURED_STAGE_X = 2.4;
-const FEATURED_STAGE_Z = 8.5;
+const STAGE_CENTER_X = 0;
+const STAGE_Z = 8.5;
 const camera = new BABYLON.ArcRotateCamera(
-  "idol-pinguin-fixed-title-camera",
+  "idol-pinguin-fixed-cast-camera",
   Math.PI / 2,
   1.34,
-  8.5,
-  new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, FEATURED_STAGE_Z),
+  14.5,
+  new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z),
   scene
 );
 camera.fov = 0.58;
-// Show one selected hero avatar at a time. The close, fixed -Z camera frames
-// the character from the waist upward so the face and upper-body pose dominate.
-camera.setTarget(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, FEATURED_STAGE_Z));
-camera.setPosition(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, 0));
+// Keep all five characters in one fixed, front-facing waist-up lineup.
+camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z));
+camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, -6));
 camera.lowerRadiusLimit = camera.radius;
 camera.upperRadiusLimit = camera.radius;
 camera.lowerBetaLimit = camera.beta;
@@ -43,11 +42,11 @@ camera.upperBetaLimit = camera.beta;
 camera.detachControl();
 
 const hemi = new BABYLON.HemisphericLight("anime-sky-fill", new BABYLON.Vector3(0, 1, 0), scene);
-hemi.intensity = 0.94;
-hemi.groundColor = new BABYLON.Color3(0.34, 0.35, 0.43);
+hemi.intensity = 0.72;
+hemi.groundColor = new BABYLON.Color3(0.24, 0.25, 0.31);
 const sun = new BABYLON.DirectionalLight("anime-morning-sun", new BABYLON.Vector3(-0.4, -1, 0.38), scene);
 sun.position = new BABYLON.Vector3(-22, 34, 28);
-sun.intensity = 1.52;
+sun.intensity = 1.02;
 const shadowGenerator = new BABYLON.ShadowGenerator(2048, sun);
 shadowGenerator.useBlurExponentialShadowMap = true;
 shadowGenerator.blurKernel = 26;
@@ -55,7 +54,7 @@ shadowGenerator.bias = 0.00035;
 scene.metadata.shadowGenerator = shadowGenerator;
 const rimLight = new BABYLON.PointLight("character-stage-rim-light", new BABYLON.Vector3(0, 7, 14), scene);
 rimLight.diffuse = BABYLON.Color3.FromHexString("#83dfff");
-rimLight.intensity = 0.42;
+rimLight.intensity = 0.14;
 
 scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
 scene.fogDensity = 0.00065;
@@ -64,19 +63,19 @@ scene.fogColor = new BABYLON.Color3(0.61, 0.74, 0.86);
 const animePipeline = new BABYLON.DefaultRenderingPipeline("idol-pinguin-anime-cinematic-pipeline", true, scene, [camera]);
 animePipeline.fxaaEnabled = true;
 animePipeline.bloomEnabled = true;
-animePipeline.bloomThreshold = 0.74;
-animePipeline.bloomWeight = 0.2;
+animePipeline.bloomThreshold = 0.88;
+animePipeline.bloomWeight = 0.07;
 animePipeline.bloomKernel = 72;
 animePipeline.imageProcessingEnabled = true;
-animePipeline.imageProcessing.contrast = 1.12;
-animePipeline.imageProcessing.exposure = 1.06;
+animePipeline.imageProcessing.contrast = 1.16;
+animePipeline.imageProcessing.exposure = 0.9;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "TECH SUPPORT", phase: 2.4 },
-  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-darkness.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -4.25, z: STAGE_Z, height: 10.8, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.125, z: STAGE_Z, height: 10.8, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: STAGE_Z, height: 10.8, role: "SECURITY CLUB", phase: 4.8 },
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.125, z: STAGE_Z, height: 10.8, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-darkness.vrm", x: 4.25, z: STAGE_Z, height: 10.8, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
@@ -124,10 +123,8 @@ menuButtons.forEach((button, index) => button.addEventListener("click", () => {
 function selectCharacter(id) {
   selectedCharacter = id;
   characterCards.forEach(card => card.classList.toggle("selected", card.dataset.character === id));
-  for (const [characterId, slot] of avatarSlots) {
-    slot.position.x = FEATURED_STAGE_X;
-    slot.setEnabled(characterId === id);
-  }
+  // Cards select/highlight a character, but the full cast remains visible.
+  // No selection handler disables or moves another avatar.
   // The camera is waist-up, so ground rings are intentionally hidden.
   for (const ring of avatarStageRings.values()) ring.setEnabled(false);
   const character = roster.find(item => item.id === id);
@@ -162,8 +159,8 @@ function attachModel(item, rootNode, meshes) {
   const scale = item.height / bounds.height;
   slot.scaling.setAll(scale);
   const baseY = -bounds.minY * scale;
-  slot.position.set(FEATURED_STAGE_X, baseY, item.z);
-  slot.setEnabled(item.id === selectedCharacter);
+  slot.position.set(item.x, baseY, item.z);
+  slot.setEnabled(true);
   // Keep the imported model facing the camera. No automatic yaw or turning.
   slot.rotation.set(0, 0, 0);
   slot.metadata = { characterId: item.id, baseY, baseScale: scale };
@@ -182,11 +179,20 @@ function attachModel(item, rootNode, meshes) {
   ring.visibility = item.id === selectedCharacter ? 1 : 0.24;
   avatarStageRings.set(item.id, ring);
 
+  const avatarMaterials = new Set();
   for (const mesh of meshes || []) {
     if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
     mesh.isPickable = false;
     mesh.receiveShadows = true;
     shadowGenerator.addShadowCaster(mesh, false);
+    if (mesh.material) avatarMaterials.add(mesh.material);
+  }
+  // Preserve the VRM's original texture maps, but reduce the light energy
+  // applied to them so skin, hair and fabric keep their intended colours.
+  for (const material of avatarMaterials) {
+    if (typeof material.directIntensity === "number") material.directIntensity = Math.min(material.directIntensity, 0.78);
+    if (typeof material.environmentIntensity === "number") material.environmentIntensity = Math.min(material.environmentIntensity, 0.38);
+    if (typeof material.emissiveIntensity === "number") material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.65);
   }
   ring.receiveShadows = true;
   return slot;
@@ -422,7 +428,7 @@ async function loadCharacters() {
     setCardPortrait(item);
     try {
       if (!rosterItem) throw new Error("Missing roster entry for " + item.id);
-      await loadCharacter(rosterItem);
+      await loadCharacter({ ...item, ...rosterItem, file: item.file, thumbnail_file: item.thumbnail_file });
       ready += 1;
     } catch (error) {
       const status = document.querySelector('[data-character="' + item.id + '"] .portrait-status');
@@ -432,9 +438,9 @@ async function loadCharacters() {
     }
   }
   renderStatus.textContent = ready === 5
-    ? "5/5 VRM AVATARS READY · SINGLE HALF-BODY HERO VIEW"
-    : ready + "/5 RIGGED AVATARS READY · CHECK MODELS";
-  if (ready === 5) showToast("Five rigged avatars are ready. Idol Penguin is featured on the main stage.");
+    ? "5/5 VRM CHARACTERS READY · ALL FIVE HALF-BODY"
+    : ready + "/5 VRM CHARACTERS READY · CHECK MODEL STATUS";
+  if (ready === 5) showToast("All five rigged characters are visible together on the main stage.");
   selectCharacter(selectedCharacter);
 }
 
@@ -503,7 +509,7 @@ engine.runRenderLoop(() => {
   for (const [id, slot] of avatarSlots) {
     const item = roster.find(row => row.id === id);
     if (!item) continue;
-    // A subtle root bob only; no character yaw, head turning or continuous spin.
+    // Subtle independent breathing/bobbing keeps the complete cast lively.
     slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.018;
   }
   for (const [id, manager] of avatarManagers) {
