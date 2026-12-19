@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildPenguinModel } from "./build-penguin.mjs";
 import { fileURLToPath } from "node:url";
@@ -51,7 +51,7 @@ async function download(url, destination, validate, attempts = 5) {
       return;
     } catch (error) {
       lastError = error;
-      try { await import("node:fs/promises").then(fs => fs.unlink(temp)); } catch {}
+      await unlink(temp).catch(() => {});
       if (attempt < attempts) {
         const delay = Math.min(1500 * attempt, 6000);
         console.warn("Retry " + attempt + "/" + attempts + " for " + destination.split("/").pop() + ": " + error.message);
@@ -60,8 +60,6 @@ async function download(url, destination, validate, attempts = 5) {
     }
   }
   throw new Error("Asset download failed after " + attempts + " attempts: " + url + " — " + lastError?.message);
-  await rename(temp, destination);
-  console.log("Downloaded:", destination.split("/").pop());
 }
 
 for (const item of manifest.humanoids) {
