@@ -84,6 +84,39 @@ function parseVrm(bytes, label) {
 }
 
 
+function inspectSkinTextureDimensions(bytes, label) {
+  const jsonLength = bytes.readUInt32LE(12);
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+  const vrm = document.extensions?.VRM;
+  const properties = vrm?.materialProperties || [];
+  const binStart = 20 + jsonLength + 8;
+  const readPng = (textureIndex, materialName) => {
+    const imageIndex = document.textures?.[textureIndex]?.source;
+    const image = Number.isInteger(imageIndex) ? document.images?.[imageIndex] : null;
+    assert.ok(image && Number.isInteger(image.bufferView), label + " " + materialName + " must keep its original embedded texture");
+    const view = document.bufferViews?.[image.bufferView];
+    assert.ok(view, label + " " + materialName + " texture buffer view must exist");
+    const offset = binStart + (view.byteOffset || 0);
+    assert.equal(bytes.toString("hex", offset, offset + 8), "89504e470d0a1a0a", label + " " + materialName + " texture must be embedded PNG data");
+    return {
+      width: bytes.readUInt32BE(offset + 16),
+      height: bytes.readUInt32BE(offset + 20)
+    };
+  };
+  const getMainTexture = name => {
+    const property = properties.find(item => String(item.name || "").endsWith(name));
+    assert.ok(property, label + " must keep VRM material " + name);
+    const textureIndex = property.textureProperties?._MainTex;
+    assert.ok(Number.isInteger(textureIndex), label + " " + name + " must retain _MainTex");
+    return readPng(textureIndex, name);
+  };
+  const face = getMainTexture("Face_00_SKIN");
+  const body = getMainTexture("Body_00_SKIN");
+  assert.deepEqual(face, { width: 1024, height: 1024 }, label + " face skin map must be the audited 1K original");
+  assert.deepEqual(body, { width: 2048, height: 2048 }, label + " body skin map must be the audited 2K original");
+  return { face, body };
+}
+
 function buildSyntheticMotionGroup(name, angle) {
   const sourceBones = [
     ["pelvis", "hips"], ["spine_01", "spine"], ["spine_02", "chest"],
@@ -277,7 +310,13 @@ assert.doesNotMatch(main, /idol-penguin\\.gltf/, "The old generated penguin anim
 for (const item of [...manifest.humanoids, manifest.mascot]) {
   const bytes = await readFile(new URL("../public/models/" + item.file, import.meta.url));
   const facts = parseVrm(bytes, item.display_name);
-  console.log("VTuber-ready VRM:", item.display_name, facts.triangles, "triangles |", facts.mappedBoneCount, "mapped bones |", facts.blendShapeCount, "facial expressions");
+  const textureFacts = inspectSkinTextureDimensions(bytes, item.display_name);
+  console.log(
+    "VTuber-ready VRM:", item.display_name,
+    facts.triangles, "triangles |", facts.mappedBoneCount, "mapped bones |", facts.blendShapeCount,
+    "facial expressions | face", textureFacts.face.width + "x" + textureFacts.face.height,
+    "| body", textureFacts.body.width + "x" + textureFacts.body.height
+  );
 }
 for (const item of manifest.humanoids) {
   const portrait = await readFile(new URL("../public/models/" + item.id + "-portrait.webp", import.meta.url));
