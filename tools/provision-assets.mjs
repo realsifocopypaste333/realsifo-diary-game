@@ -23,7 +23,7 @@ async function isValidVrm(path) {
     const chunkLength = handle.readUInt32LE(12);
     if (version !== 2 || declaredLength !== handle.length || handle.toString("ascii", 16, 20) !== "JSON") return false;
     if (chunkLength <= 0 || 20 + chunkLength > handle.length) return false;
-    const json = JSON.parse(handle.toString("utf8", 20, 20 + chunkLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+    const json = JSON.parse(handle.toString("utf8", 20, 20 + chunkLength).replace(/[\\0\\t\\r\n ]+$/g, ""));
     return Boolean(json.asset && json.asset.version);
   } catch {
     return false;
@@ -99,7 +99,7 @@ async function isValidGlb(path, minimumMeshes = 1) {
     if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
     const jsonLength = bytes.readUInt32LE(12);
     if (bytes.toString("ascii", 16, 20) !== "JSON" || jsonLength < 20 || 20 + jsonLength > bytes.length) return false;
-    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\n ]+$/g, ""));
     return document.asset?.version === "2.0" && Array.isArray(document.meshes) && document.meshes.length >= minimumMeshes;
   } catch {
     return false;
@@ -137,12 +137,12 @@ await download(
 );
 
 await writeFile(join(audioDir, "MUSIC-CREDITS.txt"),
-  "Afterschool Sunbeam (PM-19) — Purple Maple (AI王紫楓)\\n" +
-  "Source: https://bgm.ai-purplemaple.com/\\n" +
-  "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\\n" +
-  "Track file: audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg\\n" +
-  "Track license: CC0 1.0 Universal (track-level metadata).\\n" +
-  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered to approximately -16 LUFS by Purple Maple.\\n"
+  "Afterschool Sunbeam (PM-19) — Purple Maple (AI王紫楓)\n" +
+  "Source: https://bgm.ai-purplemaple.com/\n" +
+  "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\n" +
+  "Track file: audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg\n" +
+  "Track license: CC0 1.0 Universal (track-level metadata).\n" +
+  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered to approximately -16 LUFS by Purple Maple.\n"
 );
 
 await buildPenguinModel(join(publicDir, manifest.mascot.file));
