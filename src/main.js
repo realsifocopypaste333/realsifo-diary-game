@@ -42,8 +42,11 @@ hemi.groundColor = new BABYLON.Color3(0.34, 0.35, 0.43);
 const sun = new BABYLON.DirectionalLight("anime-morning-sun", new BABYLON.Vector3(-0.4, -1, 0.38), scene);
 sun.position = new BABYLON.Vector3(-22, 34, 28);
 sun.intensity = 1.52;
-sun.autoUpdateExtends = true;
-sun.shadowEnabled = true;
+const shadowGenerator = new BABYLON.ShadowGenerator(2048, sun);
+shadowGenerator.useBlurExponentialShadowMap = true;
+shadowGenerator.blurKernel = 26;
+shadowGenerator.bias = 0.00035;
+scene.metadata.shadowGenerator = shadowGenerator;
 const rimLight = new BABYLON.PointLight("character-stage-rim-light", new BABYLON.Vector3(0, 7, 14), scene);
 rimLight.diffuse = BABYLON.Color3.FromHexString("#83dfff");
 rimLight.intensity = 0.42;
@@ -173,7 +176,9 @@ function attachModel(item, rootNode, meshes) {
     if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
     mesh.isPickable = false;
     mesh.receiveShadows = true;
+    shadowGenerator.addShadowCaster(mesh, false);
   }
+  ring.receiveShadows = true;
   return slot;
 }
 
