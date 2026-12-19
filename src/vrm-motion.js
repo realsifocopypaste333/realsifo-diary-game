@@ -305,10 +305,12 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     return peak;
   };
 
-  const chooseClip = () => {
-    // Keep the authored relaxed idle as the only automatic body clip. The
-    // broad dance/cast/jump poses stay archived but are not played on this
-    // half-body VTuber stage.
+  const chooseClip = localTime => {
+    const cycle = ((localTime % 42) + 42) % 42;
+    // The demo loads only Idle_Loop, so its normal runtime stays calm. Keep an
+    // optional restrained talking transition for future callers that explicitly
+    // provide the dedicated conversational clip.
+    if (clips.has("Idle_Talking_Loop") && cycle > 9.0 && cycle < 15.6) return "Idle_Talking_Loop";
     return "Idle_Loop";
   };
 
