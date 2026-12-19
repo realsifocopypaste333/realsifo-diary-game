@@ -72,9 +72,31 @@ async function isValidVrm(path) {
     const jsonLength = bytes.readUInt32LE(12);
     if (bytes.toString("ascii", 16, 20) !== "JSON" || 20 + jsonLength > bytes.length) return false;
     const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
-    return Boolean(document.asset?.version === "2.0" &&
-      (document.extensions?.VRM || document.extensionsUsed?.includes("VRM")) &&
-      Array.isArray(document.skins) && document.skins.length > 0);
+    const vrm = document.extensions?.VRM;
+    if (document.asset?.version !== "2.0" || !vrm || !Array.isArray(document.skins) || !document.skins.length) return false;
+
+    // A VTuber avatar needs mapped humanoid bones, vertex skin weights and facial
+    // blendshapes—not merely a GLB file with an arbitrary skin attached.
+    const humanBones = vrm.humanoid?.humanBones;
+    if (!Array.isArray(humanBones)) return false;
+    const mappedBones = new Set(humanBones.map(entry => entry?.bone).filter(Boolean));
+    const requiredBones = ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
+    if (!requiredBones.every(name => mappedBones.has(name))) return false;
+
+    const hasWeightedGeometry = (document.meshes || []).some(mesh =>
+      (mesh.primitives || []).some(primitive =>
+        Number.isInteger(primitive.attributes?.JOINTS_0) &&
+        Number.isInteger(primitive.attributes?.WEIGHTS_0)
+      )
+    );
+    if (!hasWeightedGeometry || !document.skins.some(skin => (skin.joints || []).length >= 15)) return false;
+
+    const groups = vrm.blendShapeMaster?.blendShapeGroups || [];
+    const hasBlink = groups.some(group =>
+      /blink/i.test(String(group.presetName || "") + " " + String(group.name || "")) &&
+      Array.isArray(group.binds) && group.binds.length > 0
+    );
+    return hasBlink;
   } catch {
     return false;
   }
