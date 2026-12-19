@@ -61,8 +61,7 @@ const CORE_BONES = [
 
 export const REQUIRED_MOTION_CLIPS = [
   "Idle_Loop",
-  "Idle_Talking_Loop",
-  "Interact"
+  "Idle_Talking_Loop"
 ];
 
 function quaternionFromNode(node) {
@@ -512,7 +511,9 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
       smoothedPointerX += (pointerX - smoothedPointerX) * smoothing;
       smoothedPointerY += (pointerY - smoothedPointerY) * smoothing;
       const state = applyClipPose(time, smoothedPointerX, smoothedPointerY, focus);
-      this.mode = state.talking ? "talking" : (state.interacting ? "interacting" : state.activeClip);
+      this.mode = state.talking
+        ? "talking"
+        : (state.greeting ? "greeting" : (state.listening ? "listening" : (state.delighted ? "delighted" : state.activeClip)));
       return state;
     }
   };
