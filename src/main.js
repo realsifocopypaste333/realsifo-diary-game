@@ -383,9 +383,13 @@ function setCardPortrait(item) {
     status.hidden = false;
     status.textContent = "LOADING PORTRAIT…";
   }
-  image.addEventListener("load", () => {
+  const hideLoadedPortraitStatus = () => {
     if (status) status.hidden = true;
-  }, { once: true });
+  };
+  image.addEventListener("load", hideLoadedPortraitStatus, { once: true });
+  // The HTML ships the same local preview up front, so it may already be loaded
+  // before the runtime manifest is read and this listener is attached.
+  if (image.complete && image.naturalWidth > 0) hideLoadedPortraitStatus();
   image.addEventListener("error", () => {
     if (status) {
       status.hidden = false;
