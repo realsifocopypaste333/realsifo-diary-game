@@ -31,53 +31,80 @@ function parseGlb(bytes, label, minTriangles = 1) {
 }
 
 function parseVrm(bytes, label) {
-  assert.ok(bytes.length > 500000, label + " must be a full-size rigged anime VRM");
+  assert.ok(bytes.length > 500000, label + " must be a full-size rigged anime VTuber model");
   assert.equal(bytes.toString("ascii", 0, 4), "glTF", label + " must have a GLB container signature");
   assert.equal(bytes.readUInt32LE(4), 2, label + " must use GLB 2.0");
   assert.equal(bytes.readUInt32LE(8), bytes.length, label + " declared length must match");
   const jsonLength = bytes.readUInt32LE(12);
   const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
-  assert.ok(document.extensions?.VRM || document.extensionsUsed?.includes("VRM"), label + " must have VRM metadata");
-  assert.ok(document.skins?.length > 0, label + " must have a real humanoid skeleton");
+  const vrm = document.extensions?.VRM;
+  assert.ok(vrm, label + " must carry VRM 0.x avatar metadata");
+  assert.ok(Array.isArray(document.skins) && document.skins.length > 0, label + " must contain an actual glTF skin");
+
+  const humanBones = vrm.humanoid?.humanBones;
+  assert.ok(Array.isArray(humanBones), label + " must contain the VRM humanoid bone map");
+  const mappedBones = new Set(humanBones.map(entry => entry?.bone).filter(Boolean));
+  for (const bone of ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"]) {
+    assert.ok(mappedBones.has(bone), label + " must map the " + bone + " humanoid bone");
+  }
+  assert.ok(document.skins.some(skin => (skin.joints || []).length >= 15), label + " must have a full-body humanoid skeleton");
+
   let triangles = 0;
+  let hasWeightedGeometry = false;
   for (const mesh of document.meshes || []) {
     for (const primitive of mesh.primitives || []) {
       triangles += Math.floor((document.accessors?.[primitive.indices]?.count || document.accessors?.[primitive.attributes?.POSITION]?.count || 0) / 3);
+      if (Number.isInteger(primitive.attributes?.JOINTS_0) && Number.isInteger(primitive.attributes?.WEIGHTS_0)) {
+        hasWeightedGeometry = true;
+      }
     }
   }
   assert.ok(triangles > 10000, label + " must not be a low-detail placeholder avatar");
-  return { document, triangles };
+  assert.ok(hasWeightedGeometry, label + " must have vertex-weighted geometry that deforms with its skeleton");
+
+  const groups = vrm.blendShapeMaster?.blendShapeGroups || [];
+  const hasBlink = groups.some(group =>
+    /blink/i.test(String(group.presetName || "") + " " + String(group.name || "")) &&
+    Array.isArray(group.binds) && group.binds.length > 0
+  );
+  assert.ok(hasBlink, label + " must provide a real facial blink blendshape for VTuber expressions");
+  return { document, triangles, mappedBoneCount: mappedBones.size, blendShapeCount: groups.length };
 }
 
 assert.match(html, /id="world"/, "The real 3D canvas must be present");
 assert.doesNotMatch(html, /id="main-cast"|main-cast-image/, "The former enlarged-thumbnail overlay must be removed");
 assert.match(html, /data-character="idol_penguin"/, "The existing roster card remains selectable");
 assert.match(main, /babylon-vrm-loader/, "The Babylon VRM loader must be active");
-assert.match(main, /SceneLoader\.ImportMeshAsync/, "Actual 3D VRM character models must be loaded");
-assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 8.0, 24.0))"), "The title camera must be explicitly positioned in front of the +Z-facing VRM cast");
+assert.match(main, /SceneLoader\\.ImportMeshAsync/, "Actual VRM character models must be loaded as scene geometry");
+assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 8.0, 24.0))"), "The title camera must remain explicitly in front of the cast");
 assert.ok(main.includes("height: 5.0"), "The five main-stage characters must use a consistent proportional height");
 assert.match(main, /setCardPortrait/, "The approved bottom-card portrait artwork must remain loaded");
-assert.match(main, /image\.src = "\.\/models\/" \+ item\.thumbnail_file/, "The card portraits must keep their original local image files");
-assert.match(main, /createHumanoidMotionController/, "The live cast must use skeleton-based animation");
+assert.match(main, /image\\.src = "\\.\\/models\\/" \\+ item\\.thumbnail_file/, "Bottom-card portrait files must remain separate from 3D meshes");
+assert.match(main, /createHumanoidMotionController/, "The live cast must use skeleton-based body animation");
+assert.match(main, /manager\\.getMorphingList/, "The runtime must inspect real VRM facial expressions");
+assert.match(main, /manager\\.morphing\\(smileName, smile\\)/, "The runtime must animate authored VRM smile blendshapes");
+assert.match(main, /manager\\.morphing\\(name, Math\\.max\\(0, blink\\)\\)/, "The runtime must animate authored VRM blink blendshapes");
 assert.match(main, /addPenguinGirlCostume/, "The penguin mascot must be an anime girl in a 3D penguin costume");
-assert.doesNotMatch(main, /camera\.alpha\s*=|slot\.rotation\.y\s*=|slot\.rotation\.set\([^)]*[, ]y/i, "Camera and full characters must not yaw/spin around");
-assert.match(main, /getMorphingList/, "Humanoid facial blink morphs must be animated");
+assert.doesNotMatch(main, /camera\\.alpha\\s*=|slot\\.rotation\\.y\\s*=|slot\\.rotation\\.set\\([^)]*[, ]y/i, "Camera and full characters must not yaw/spin around");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
+assert.match(provisioner, /humanBones/, "Asset provisioning must reject avatars without a humanoid mapping");
+assert.match(provisioner, /JOINTS_0/, "Asset provisioning must reject non-skinned mesh geometry");
+assert.match(provisioner, /blendShapeGroups/, "Asset provisioning must require genuine VRM facial expressions");
 
 assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
 assert.equal(manifest.mascot.id, "idol_penguin");
 assert.equal(manifest.mascot.license, "CC0 1.0");
-assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.model_url.startsWith("https://handy.moe/3d/files/")), "Lead characters must use their original licensed VRM sources");
+assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.model_url.startsWith("https://handy.moe/3d/files/")), "Lead avatars must use their original licensed VRM sources");
 assert.ok(manifest.mascot.model_url.endsWith("/base-female.vrm"), "Penguin girl must be based on a real rigged anime female VRM");
 assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
-assert.doesNotMatch(provisioner, /await unlink\(join\(publicDir, item\.file\)\)/, "The provisioner must not delete the VRM models after download");
-assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete low-detail mascot generator must stay removed");
+assert.doesNotMatch(provisioner, /await unlink\\(join\\(publicDir, item\\.file\\)\\)/, "The provisioner must not delete the VRM models after download");
+assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete generated mascot must stay removed");
 assert.doesNotMatch(main, /idol-penguin\\.gltf/, "The old generated penguin animal mesh must not be loaded");
 
 for (const item of [...manifest.humanoids, manifest.mascot]) {
   const bytes = await readFile(new URL("../public/models/" + item.file, import.meta.url));
   const facts = parseVrm(bytes, item.display_name);
-  console.log("Rigged anime model:", item.display_name, facts.triangles, "triangles");
+  console.log("VTuber-ready VRM:", item.display_name, facts.triangles, "triangles |", facts.mappedBoneCount, "mapped bones |", facts.blendShapeCount, "facial expressions");
 }
 for (const item of manifest.humanoids) {
   const portrait = await readFile(new URL("../public/models/" + item.id + "-portrait.webp", import.meta.url));
@@ -86,13 +113,13 @@ for (const item of manifest.humanoids) {
 
 assert.equal(campusManifest.assets.length, 5, "The grand campus must be assembled from multiple detailed architecture/landscape assets");
 assert.ok(campusManifest.assets.every(asset => asset.license === "CC0 1.0" && asset.triangles >= 18000), "Campus assets must be textured CC0 models with detailed geometry");
-assert.match(environmentSource, /japanese-school-building\.glb/, "Main Japanese school building must be loaded");
-assert.match(environmentSource, /modern-university-building\.glb/, "University wing must be loaded");
-assert.match(environmentSource, /college-building\.glb/, "College hall must be loaded");
-assert.match(environmentSource, /red-brick-schoolhouse\.glb/, "Secondary schoolhouse must be loaded");
-assert.match(environmentSource, /japanese-maple-tree\.glb/, "Campus landscape must include detailed trees");
+assert.match(environmentSource, /japanese-school-building\\.glb/, "Main Japanese school building must be loaded");
+assert.match(environmentSource, /modern-university-building\\.glb/, "University wing must be loaded");
+assert.match(environmentSource, /college-building\\.glb/, "College hall must be loaded");
+assert.match(environmentSource, /red-brick-schoolhouse\\.glb/, "Secondary schoolhouse must be loaded");
+assert.match(environmentSource, /japanese-maple-tree\\.glb/, "Campus landscape must include detailed trees");
 assert.match(environmentSource, /width: 180, height: 150/, "The campus landscape must be genuinely large");
-assert.doesNotMatch(environmentSource, /komputek-campus\.glb|anime-classroom\.glb|CreateBox\(/, "The old campus and box-built fallback must not return");
+assert.doesNotMatch(environmentSource, /komputek-campus\\.glb|anime-classroom\\.glb|CreateBox\\(/, "The old campus and box-built fallback must not return");
 
 for (const item of campusManifest.assets) {
   const bytes = await readFile(new URL("../public/environment/" + item.file, import.meta.url));
@@ -111,4 +138,4 @@ assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded")
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five rigged anime 3D characters, smooth penguin-girl costume, fixed facing animation, and a large detailed multi-building campus.");
+console.log("Demo checks passed: five full-body VRM VTuber avatars with facial blendshapes, fixed facing, detailed penguin-girl costume, and a grand multi-building campus.");
