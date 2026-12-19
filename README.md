@@ -1,10 +1,10 @@
-# IDOL PINGUIN — Babylon.js 3D Title Menu Demo
+# IDOL PINGUIN — Babylon.js 3D Anime Title Menu
 
-This is a new menu-only demo built specifically for the supplied IDOL PINGUIN title-screen reference. The menu scene is rendered by Babylon.js 5.19.0; it does not use Three.js or a starter-template game UI.
+An original menu-only demo built for the supplied IDOL PINGUIN reference. The scene uses Babylon.js 5.19.0 and the VRM 0.x humanoid loader. It does not use Three.js or a starter-template UI.
 
 ## Run locally
 
-Requirements: Node.js 22+ and npm. The first start needs internet access to fetch the four public CC0 VRM preview avatars.
+Requirements: Node.js 22+ and npm. The first start downloads four CC0 VRoid anime models from handy.moe and generates the local penguin glTF.
 
 ```bash
 git clone -b demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
@@ -15,32 +15,50 @@ npm start
 
 Open http://127.0.0.1:8000/.
 
-For a later start after assets have been downloaded:
+After the assets have been downloaded, `npm start` reuses the local models and rebuilds the menu.
 
-```bash
-npm start
-```
+## Anime 3D cast and character motion
 
-## The 3D stage
+The demo automatically provisions four real rigged VRM 0.x anime preview models from VRoid Project (pixiv Inc.), distributed under CC0:
+- Shila — Hair sample (female), twin tails and cat-ear hairstyle.
+- Realsifo — Sakurada Fumiriya, school-uniform boy.
+- Silvia — Sendagaya Shino, school-uniform girl.
+- Handoko — Hair sample (male), dark hair and hoodie.
 
-- The Babylon.js scene builds the Komputek School facade, clock tower and clock face, windows, entrance, courtyard, planters, sakura trees, morning lighting, and animated falling sakura petals.
-- Four public CC0 VRM 0.x preview avatars are downloaded and loaded into the 3D stage automatically at startup. Their models are from Polygonal-Mind's 100Avatars R1 collection and are verified as GLB containers before use.
-- Idol Penguin is a separate original glTF 2.0 penguin mascot model generated locally by `tools/build-penguin.mjs`; it is not a humanoid VRM stand-in.
-- The character models gently bob and turn in the menu stage. The bottom cards show local portrait thumbnails when the source provides a valid image.
+The model files, thumbnails, source pages and licence labels are listed in `assets/models/character-manifest.json`. Their CC0 licence permits commercial use, modification and redistribution. The four preview models are not presented as final canon likenesses; the game's final character designs can be customized and approved separately.
 
-**Character identity note:** the four CC0 avatars are generic preview bases, not approved final likenesses of Shila, Realsifo, Silvia or Handoko. The stage auto-loads real 3D geometry to make the menu demonstrable; final character appearance selection, customization and approval remain separate work.
+The Babylon.js stage animates the actual VRM humanoid skeletons—not just their root objects—with a looping five-part choreography:
+- Idle breathing, head look and subtle body sway.
+- Wave with shoulder, elbow, wrist and finger motion.
+- Peace pose with a raised hand and finger articulation.
+- Cheer with both arms raised.
+- Dance with alternating arm, hip and leg movements.
+
+The status label on each character card shows the current animation. Optional bones and face-blink morphs are used only when the loaded VRM has them.
+
+Idol Penguin is a separate original glTF 2.0 mascot. Its two flippers are independent nodes and flap in the live Babylon.js stage.
+
+## Campus scene
+
+The original Babylon.js scene builds the Komputek School facade, clock tower and clock face, windows, entrance, courtyard, planters, sakura trees, morning lighting and animated falling petals.
 
 ## Original background music
 
-The menu includes an original, looping instrumental title theme made with Web Audio API. It is a multi-layer arrangement with sustained chord pads, plucked arpeggios, bass, kick, snare, hi-hats, a melodic lead, reverb and master compression. The loop runs at 112 BPM.
+The menu includes an original looping instrumental theme made with Web Audio API: sustained chord pads, plucked arpeggios, bass, kick, snare, hi-hats, melodic lead, reverb and master compression at 112 BPM.
 
-Browsers may block audio autoplay until user interaction. The title theme starts automatically when the browser permits it; otherwise the first click or key press unlocks audio. Use the **♫ MUSIC** control in the bottom bar to mute or resume it.
+Browsers may block autoplay until user interaction. The theme starts automatically where permitted; otherwise the first click or key press unlocks it. The **♫ MUSIC** control in the bottom bar mutes or resumes it.
 
-## Menu controls
+## External animation research
 
-- Mouse or touch: select a menu item or character card.
-- Left / Right arrows or Up / Down arrows: move the menu selection.
-- Enter: confirm the highlighted item.
+The code uses direct humanoid-bone choreography for these five menu actions. Useful CC0 source libraries for a future larger motion-capture pass include Quaternius Universal Animation Library (120+ universal-rig clips) and Universal Animation Library 2 (130+ clips). Those packs are source motion libraries requiring retargeting to the VRM skeleton before use; the repository does not claim their raw clips are already integrated.
+
+Mixamo is another large royalty-free humanoid motion source for personal, commercial and game projects, but downloading and retargeting those clips is a separate asset pipeline.
+
+## Menu controls and scope
+
+- Mouse/touch: select a menu item or character card.
+- Arrow keys: move menu selection.
+- Enter: confirm.
 - Escape: return to the title menu.
 
-This is intentionally a title-menu and 3D stage demo. The New Game, Continue, Chapter, Gallery, Settings, Credits and Exit controls currently provide demo feedback; the full story/save/gallery/settings pages are not implemented in this branch.
+This remains a title-menu and 3D stage demo. New Game, Continue, Chapter, Gallery, Settings, Credits and Exit currently provide menu feedback; story gameplay, saves, gallery and settings screens are outside this branch.
