@@ -210,7 +210,7 @@ assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Botto
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("createVrmMotionDriver(item, manager)"), "The selected VRM must use the new rest-pose procedural controller");
 assert.ok(!main.includes("parseVrmaAnimation") && !main.includes("loadMotionLibrary") && !main.includes("VRMA"), "The browser runtime must not load a legacy animation pack");
-assert.ok(motionRuntime.includes("procedural-natural-idle") && motionRuntime.includes("const breathWave =") && motionRuntime.includes("const slowSway ="), "The new controller must generate breathing and balance motion from scratch");
+assert.ok(motionRuntime.includes("procedural-natural-idle") && motionRuntime.includes("const breathFactor =") && motionRuntime.includes("const slowSway ="), "The new controller must generate breathing and balance motion from scratch");
 assert.ok(motionRuntime.includes("writeBone(\"chest\"") && motionRuntime.includes("writeBone(\"head\""), "The controller must use separate torso and head motion layers");
 assert.ok(motionRuntime.includes("nextGazeAt") && motionRuntime.includes("gazeEndsAt") && motionRuntime.includes("nextBlinkAt"), "Gaze and blinks must be occasional, eased events");
 assert.ok(!/leftUpperArm|rightUpperArm|leftLowerArm|rightLowerArm|leftHand|rightHand/.test(motionRuntime), "The new motion source must never write arm or hand bones");
