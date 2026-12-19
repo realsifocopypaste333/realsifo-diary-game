@@ -4,6 +4,7 @@ import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
+import { buildMotionLibrary, createVrmMotionDriver } from "./vrm-motion.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -90,6 +91,7 @@ let selectedMenuIndex = 0;
 let toastTimer = null;
 let frameTime = 0;
 let campusState = null;
+let motionLibrary = null;
 let pointerGazeX = 0;
 let pointerGazeY = 0;
 
@@ -166,7 +168,7 @@ function modelBounds(meshes) {
   return { minY, maxY, height: maxY - minY, width: maxX - minX };
 }
 
-function attachModel(item, rootNode, meshes) {
+function attachModel(item, rootNode, meshes, manager) {
   const bounds = modelBounds(meshes);
   const slot = new BABYLON.TransformNode("live-3d-slot-" + item.id, scene);
   rootNode.parent = slot;
@@ -177,11 +179,25 @@ function attachModel(item, rootNode, meshes) {
   slot.setEnabled(true);
   // Keep the imported model facing the camera. No automatic yaw or turning.
   slot.rotation.set(0, 0, 0);
+  const humanoid = manager.humanoidBone;
+  slot.computeWorldMatrix(true);
+  const leftShoulder = humanoid.leftShoulder || humanoid.leftUpperArm;
+  const rightShoulder = humanoid.rightShoulder || humanoid.rightUpperArm;
+  leftShoulder?.computeWorldMatrix(true);
+  rightShoulder?.computeWorldMatrix(true);
+  const shoulderSpan = leftShoulder && rightShoulder
+    ? Math.abs(leftShoulder.getAbsolutePosition().x - rightShoulder.getAbsolutePosition().x)
+    : 0;
+  // Bind-pose bounds include the T-pose armspan. Use the actual shoulder span
+  // plus a head-width allowance instead, so the camera can stay waist-up.
+  const bodySilhouetteWidth = Math.max(item.height * 0.18, shoulderSpan * 1.2, 1.72);
   slot.metadata = {
     characterId: item.id,
     baseY,
     baseScale: scale,
-    worldWidth: Math.max(1.45, bounds.width * scale)
+    worldHeight: item.height,
+    shoulderSpan,
+    worldWidth: bodySilhouetteWidth
   };
   avatarSlots.set(item.id, slot);
 
@@ -198,6 +214,8 @@ function attachModel(item, rootNode, meshes) {
   ring.visibility = item.id === selectedCharacter ? 1 : 0.24;
   avatarStageRings.set(item.id, ring);
 
+  const vrmMaterialProperties = manager.ext?.materialProperties || [];
+  const materialPropertyByName = new Map(vrmMaterialProperties.map(property => [String(property.name || ""), property]));
   const avatarMaterials = new Map();
   for (const mesh of meshes || []) {
     if (!mesh?.getTotalVertices?.() || mesh.getTotalVertices() === 0) continue;
@@ -205,8 +223,13 @@ function attachModel(item, rootNode, meshes) {
     mesh.receiveShadows = true;
     shadowGenerator.addShadowCaster(mesh, false);
     if (mesh.material) {
+      const property = materialPropertyByName.get(String(mesh.material.name || ""));
       const hints = avatarMaterials.get(mesh.material) || [];
-      hints.push(String(mesh.name || ""), String(mesh.material.name || ""));
+      hints.push(
+        String(mesh.name || ""),
+        String(mesh.material.name || ""),
+        String(property?.name || "")
+      );
       avatarMaterials.set(mesh.material, hints);
     }
   }
@@ -214,20 +237,23 @@ function attachModel(item, rootNode, meshes) {
   const multiplyColor = (color, tint) => new BABYLON.Color3(
     color.r * tint.r, color.g * tint.g, color.b * tint.b
   );
-  const neutralTint = new BABYLON.Color3(0.96, 0.95, 0.94);
-  // A deliberate warm peach multiplier is applied only to skin/face materials.
-  // This darkens chalk-white skin without recolouring hair, eyes or clothing.
-  const skinTint = new BABYLON.Color3(0.91, 0.79, 0.75);
+  const neutralTint = new BABYLON.Color3(0.98, 0.97, 0.96);
+  // The model's own material/mesh names and VRM material-property records are
+  // combined. Skin tokens are explicit; hair, clothing and eye materials are
+  // excluded before a warm skin correction is applied.
+  const skinTint = new BABYLON.Color3(0.82, 0.68, 0.64);
+  const skinShadeTint = new BABYLON.Color3(0.68, 0.54, 0.52);
+  const skinPattern = /skin|face|eyelid|cheek|flesh|ear|nose|mouth|neck|hand|arm|leg|(^|[ _.-])body([ _.-]|$)|肌|顔|皮膚|肌色/i;
+  const nonSkinPattern = /hair|brow|lash|eyeline|eyelash|eye|iris|pupil|coat|dress|shirt|cloth|skirt|shoe|boot|glove|accessory/i;
   let skinMaterials = 0;
+  let mtoonMaterials = 0;
 
   for (const [material, hints] of avatarMaterials) {
     const descriptor = hints.join(" ").toLowerCase();
-    const isSkin = /skin|face|eyelid|cheek|(^|[ _.-])body([ _.-]|$)/i.test(descriptor);
+    const isSkin = skinPattern.test(descriptor) && !nonSkinPattern.test(descriptor);
     const tint = isSkin ? skinTint : neutralTint;
     if (isSkin) skinMaterials += 1;
 
-    // Preserve the original color maps, but make sure color maps use the sRGB
-    // path and keep high-quality anisotropic sampling.
     for (const texture of [
       material.diffuseTexture,
       material.albedoTexture,
@@ -253,34 +279,37 @@ function attachModel(item, rootNode, meshes) {
     }
 
     if (typeof material.shadeToony === "number") {
+      mtoonMaterials += 1;
       if (material.shadeColor && typeof material.shadeColor.r === "number") {
-        const shadeTint = isSkin
-          ? new BABYLON.Color3(0.78, 0.67, 0.66)
-          : new BABYLON.Color3(0.84, 0.84, 0.86);
-        material.shadeColor = multiplyColor(material.shadeColor, shadeTint);
+        material.shadeColor = multiplyColor(material.shadeColor, isSkin ? skinShadeTint : new BABYLON.Color3(0.90, 0.90, 0.91));
       }
-      material.shadeToony = isSkin ? 0.82 : Math.max(0.84, Math.min(material.shadeToony, 0.96));
-      material.shadeShift = isSkin ? -0.10 : Math.min(material.shadeShift, -0.025);
-      material.receiveShadowRate = isSkin ? 0.24 : 0.82;
-      material.lightColorAttenuation = Math.max(material.lightColorAttenuation, 0.42);
-      material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.10);
-      material.rimColor = BABYLON.Color3.FromHexString("#8fb6d0");
-      material.rimLightingMix = Math.min(material.rimLightingMix, 0.035);
-      material.rimFresnelPower = Math.max(material.rimFresnelPower, 2.8);
-      material.rimLift = Math.min(material.rimLift, 0.02);
+      material.shadeToony = isSkin ? 0.84 : Math.max(0.84, Math.min(material.shadeToony, 0.96));
+      material.shadeShift = isSkin ? -0.12 : Math.min(material.shadeShift, -0.025);
+      material.receiveShadowRate = isSkin ? 0.30 : 0.86;
+      material.lightColorAttenuation = Math.max(material.lightColorAttenuation, 0.48);
+      material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.075);
+      material.rimColor = BABYLON.Color3.FromHexString("#819fb8");
+      material.rimLightingMix = Math.min(material.rimLightingMix, 0.02);
+      material.rimFresnelPower = Math.max(material.rimFresnelPower, 3.0);
+      material.rimLift = Math.min(material.rimLift, 0.015);
       material.outlineWidthMode = 2;
       material.outlineColorMode = 0;
       material.outlineColor = BABYLON.Color3.FromHexString("#292431");
-      material.outlineWidth = 0.18;
-      material.outlineLightingMix = 0.18;
+      material.outlineWidth = 0.16;
+      material.outlineLightingMix = 0.16;
     } else {
-      if (typeof material.directIntensity === "number") material.directIntensity = Math.min(material.directIntensity, isSkin ? 0.44 : 0.54);
-      if (typeof material.environmentIntensity === "number") material.environmentIntensity = Math.min(material.environmentIntensity, 0.18);
-      if (typeof material.emissiveIntensity === "number") material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.12);
-      if (isSkin && material.roughness !== undefined) material.roughness = Math.max(material.roughness || 0, 0.78);
+      if (typeof material.directIntensity === "number") material.directIntensity = Math.min(material.directIntensity, isSkin ? 0.38 : 0.50);
+      if (typeof material.environmentIntensity === "number") material.environmentIntensity = Math.min(material.environmentIntensity, 0.14);
+      if (typeof material.emissiveIntensity === "number") material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.08);
+      if (isSkin && material.roughness !== undefined) material.roughness = Math.max(material.roughness || 0, 0.80);
     }
   }
-  console.info("VRM anime material tuning:", item.id, "|", skinMaterials, "skin/face materials | original maps preserved");
+  console.info(
+    "VRM texture audit:", item.id,
+    "|", skinMaterials, "skin/face materials",
+    "|", mtoonMaterials, "MToon materials",
+    "|", avatarMaterials.size, "total material slots"
+  );
   ring.receiveShadows = true;
   return slot;
 }
@@ -294,17 +323,19 @@ function arrangeCast() {
 
   const widths = entries.map(entry => entry.slot.metadata.worldWidth);
   const widest = Math.max(...widths);
-  const gap = Math.max(0.9, widest * 0.36);
-  const totalWidth = widths.reduce((sum, width) => sum + width * 1.08, 0) + gap * (entries.length - 1);
+  const gap = Math.max(0.42, widest * 0.20);
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0) + gap * (entries.length - 1);
   let cursor = -totalWidth / 2;
+  let targetYTotal = 0;
 
   for (let index = 0; index < entries.length; index += 1) {
-    const { item, slot, ring } = entries[index];
-    const width = widths[index] * 1.08;
+    const { slot, ring } = entries[index];
+    const width = widths[index];
     const centerX = cursor + width / 2;
     slot.position.x = centerX;
-    slot.position.z = STAGE_Z + (index % 2 === 0 ? 0 : 0.12);
+    slot.position.z = STAGE_Z + (index % 2 === 0 ? 0 : 0.08);
     slot.metadata.baseX = centerX;
+    targetYTotal += slot.metadata.baseY + slot.metadata.worldHeight * 0.76;
     if (ring) {
       ring.position.x = centerX;
       ring.position.z = slot.position.z;
@@ -312,12 +343,15 @@ function arrangeCast() {
     cursor += width + gap;
   }
 
-  // Derive the camera distance from the true combined model bounds, not
-  // guessed fixed offsets. This keeps every hairstyle/shoulder silhouette clear.
+  // Fit from shoulder/head silhouettes and the intended waist-to-head frame.
+  // Full T-pose armspan is deliberately excluded from the horizontal bounds.
   const aspect = Math.max(0.55, engine.getAspectRatio(camera));
   const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
-  const radius = Math.max(9.2, (totalWidth / 2 + 0.22) / Math.tan(horizontalHalfFov));
-  const halfBodyTargetY = 8.18;
+  const horizontalRadius = (totalWidth / 2 + 0.16) / Math.tan(horizontalHalfFov);
+  const waistUpFrameHeight = Math.max(6.1, Math.max(...entries.map(entry => entry.slot.metadata.worldHeight * 0.56)) + 0.65);
+  const verticalRadius = (waistUpFrameHeight / 2) / Math.tan(camera.fov / 2);
+  const radius = Math.max(8.6, horizontalRadius, verticalRadius);
+  const halfBodyTargetY = targetYTotal / entries.length;
   camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, halfBodyTargetY, STAGE_Z));
   camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, halfBodyTargetY, STAGE_Z - radius));
   camera.lowerRadiusLimit = radius;
@@ -375,209 +409,6 @@ function buildPenguinIdolOutfit(manager) {
     sphere("penguin-idol-" + side + "-snow-hair-tip", head, snow, [sign * 0.48, 0.055, 0.015], [0.045, 0.05, 0.035], 48);
   }
 }
-function createHumanoidMotionController(item, manager) {
-  const humanoid = manager.humanoidBone;
-  const names = [
-    "hips", "spine", "chest", "upperChest", "neck", "head",
-    "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm",
-    "leftLowerArm", "rightLowerArm", "leftHand", "rightHand",
-    "leftEye", "rightEye",
-    "leftThumbProximal", "leftIndexProximal", "leftMiddleProximal", "leftRingProximal", "leftLittleProximal",
-    "rightThumbProximal", "rightIndexProximal", "rightMiddleProximal", "rightRingProximal", "rightLittleProximal"
-  ];
-  const nodes = {};
-  const baseRotations = {};
-  for (const name of names) {
-    try {
-      const node = humanoid[name];
-      if (!node) continue;
-      if (!node.rotationQuaternion) {
-        node.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(node.rotation.x, node.rotation.y, node.rotation.z);
-      }
-      nodes[name] = node;
-      baseRotations[name] = node.rotationQuaternion.clone();
-    } catch {
-      // Optional VRM humanoid bones vary between samples and are safely ignored.
-    }
-  }
-  if (!nodes.head || !nodes.hips || (!nodes.leftUpperArm && !nodes.rightUpperArm)) {
-    throw new Error(item.name + " VRM is missing core humanoid bones.");
-  }
-
-  const morphingNames = typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [];
-  const groups = manager.ext?.blendShapeMaster?.blendShapeGroups || [];
-  const presetNames = new Map();
-  for (const group of groups) {
-    if (group?.presetName) presetNames.set(String(group.presetName).toLowerCase(), String(group.presetName));
-  }
-  const customName = pattern => morphingNames.find(name => pattern.test(String(name)));
-  const presetName = key => presetNames.get(key.toLowerCase()) || null;
-  const blinkName = customName(/blink/i);
-  const smileName = customName(/joy|happy|smile|fun/i);
-  const waveSide = item.id === "silvia" || item.id === "handoko" ? "left" : "right";
-  const clamp = value => Math.max(0, Math.min(1, value));
-  const ease = value => {
-    const t = clamp(value);
-    return t * t * (3 - 2 * t);
-  };
-  const mix = (from, to, amount) => from + (to - from) * amount;
-  const windowBlend = (time, start, end, fade = 0.75) => {
-    const enter = ease((time - start) / fade);
-    const leave = 1 - ease((time - (end - fade)) / fade);
-    return clamp(enter * leave);
-  };
-  const setPreset = (key, value) => {
-    const preset = presetName(key);
-    if (preset && typeof manager.morphingPreset === "function") {
-      manager.morphingPreset(preset, clamp(value));
-    }
-  };
-  const setBlink = value => {
-    if (presetName("blink")) setPreset("blink", value);
-    else if (blinkName) manager.morphing(blinkName, clamp(value));
-  };
-
-  let seed = [...String(item.id)].reduce((sum, char) => (sum * 33 + char.charCodeAt(0)) >>> 0, 5381);
-  const random = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  let nextBlinkAt = 0.8 + random() * 1.7;
-  let blinkDoubleAt = -1;
-  let gazeFromX = 0;
-  let gazeToX = 0;
-  let gazeFromY = 0;
-  let gazeToY = 0;
-  let gazeStart = 0;
-  let gazeEnd = 0.4;
-  let nextGazeAt = 1.0 + random() * 1.8;
-
-  return {
-    item,
-    manager,
-    nodes,
-    baseRotations,
-    phase: item.phase,
-    mode: "idle",
-    update(time) {
-      const t = ((time + this.phase) % 28 + 28) % 28;
-      const greeting = windowBlend(t, 4.0, 6.9, 0.78);
-      const explaining = windowBlend(t, 12.1, 15.1, 0.85);
-      const delighted = windowBlend(t, 21.0, 23.4, 0.85);
-      this.mode = greeting > 0.05 ? "greeting" : (explaining > 0.05 ? "explaining" : (delighted > 0.05 ? "delighted" : "idle"));
-
-      // Natural idle is layered, not a single periodic bob: slow chest breathing,
-      // very small weight shifts, asymmetrical head motion and long pauses.
-      const breath = Math.sin(time * 1.28 + this.phase) * 0.021;
-      const secondaryBreath = Math.sin(time * 2.55 + this.phase * 0.71) * 0.004;
-      const bodySway = Math.sin(time * 0.43 + this.phase) * 0.012
-        + Math.sin(time * 0.17 + this.phase * 1.61) * 0.007;
-      const headSway = Math.sin(time * 0.51 + this.phase * 1.23) * 0.016
-        + Math.sin(time * 0.19 + this.phase) * 0.010;
-      const nod = Math.sin(time * 0.83 + this.phase * 0.8) * 0.010;
-
-      // Occasionally glance a little away, then return to the viewer. Pointer input
-      // adds a soft gaze target, never a large head turn or camera orbit.
-      if (time >= nextGazeAt) {
-        gazeFromX = gazeToX;
-        gazeFromY = gazeToY;
-        gazeToX = random() < 0.32 ? 0 : (random() - 0.5) * 0.34;
-        gazeToY = (random() - 0.5) * 0.16;
-        gazeStart = time;
-        gazeEnd = time + 0.38 + random() * 0.38;
-        nextGazeAt = gazeEnd + 1.4 + random() * 2.3;
-      }
-      const gazeMix = ease((time - gazeStart) / Math.max(0.001, gazeEnd - gazeStart));
-      const idleGazeX = mix(gazeFromX, gazeToX, gazeMix);
-      const idleGazeY = mix(gazeFromY, gazeToY, gazeMix);
-      const pointerGain = item.id === selectedCharacter ? 0.22 : 0.12;
-      const gazeX = clamp(idleGazeX + pointerGazeX * pointerGain, -0.32, 0.32);
-      const gazeY = clamp(idleGazeY + pointerGazeY * pointerGain * 0.58, -0.18, 0.18);
-
-      const pose = {};
-      const put = (bone, x = 0, y = 0, z = 0) => { pose[bone] = [x, y, z]; };
-      const armNeutral = { left: 0.88, right: -0.88 };
-
-      put("hips", 0, 0, bodySway + Math.sin(time * 0.71 + this.phase) * 0.006);
-      put("spine", breath * 0.46 + secondaryBreath, 0, bodySway * 0.52);
-      put("chest", breath + secondaryBreath * 0.35, 0, Math.sin(time * 0.7 + this.phase) * 0.007);
-      put("upperChest", breath * 0.40, 0, 0);
-      put("neck", nod * 0.45, 0, headSway * 0.3);
-      // Keep the face looking at the viewer; only micro-pitch, micro-yaw and tilt.
-      put("head", nod + 0.012 * delighted - gazeY * 0.028, gazeX * 0.035, headSway + gazeX * 0.012);
-      put("leftShoulder", 0.01 + breath * 0.16, 0, 0.032 + bodySway * 0.32);
-      put("rightShoulder", 0.01 + breath * 0.16, 0, -0.032 + bodySway * 0.32);
-      put("leftUpperArm", 0.015, 0, armNeutral.left + Math.sin(time * 0.72 + this.phase) * 0.012);
-      put("rightUpperArm", 0.015, 0, armNeutral.right - Math.sin(time * 0.72 + this.phase) * 0.012);
-      put("leftLowerArm", -0.12 + Math.sin(time * 0.64 + this.phase) * 0.012, 0, -0.075);
-      put("rightLowerArm", -0.12 + Math.sin(time * 0.64 + this.phase) * 0.012, 0, 0.075);
-      put("leftHand", 0, 0, 0.008 * Math.sin(time * 0.92 + this.phase));
-      put("rightHand", 0, 0, -0.008 * Math.sin(time * 0.92 + this.phase));
-
-      const lift = waveSide;
-      const other = lift === "right" ? "left" : "right";
-      const neutralZ = armNeutral[lift];
-      const raisedZ = lift === "right" ? -0.18 : 0.18;
-      // A small greeting stays within the silhouette instead of stretching over a neighbour.
-      put(lift + "UpperArm", 0.015 - 0.065 * greeting, 0,
-        mix(neutralZ, raisedZ, greeting));
-      put(lift + "LowerArm", mix(-0.12, -0.76, greeting), 0,
-        mix(lift === "right" ? 0.075 : -0.075, 0.10, greeting));
-      put(lift + "Hand", 0, 0, Math.sin(time * 5.2 + this.phase) * 0.13 * greeting);
-      put(other + "UpperArm", 0.015, 0, armNeutral[other] + (other === "right" ? -0.025 : 0.025) * greeting);
-      put(other + "LowerArm", -0.12 - 0.04 * greeting, 0, other === "right" ? 0.075 : -0.075);
-
-      // An explaining gesture: the hand lifts only a little, with a relaxed elbow.
-      const talkSide = lift === "right" ? "left" : "right";
-      put(talkSide + "UpperArm", mix(pose[talkSide + "UpperArm"][0], -0.045, explaining), 0,
-        mix(pose[talkSide + "UpperArm"][2], talkSide === "right" ? -0.48 : 0.48, explaining));
-      put(talkSide + "LowerArm", mix(pose[talkSide + "LowerArm"][0], -0.42, explaining), 0,
-        talkSide === "right" ? 0.05 : -0.05);
-      put(talkSide + "Hand", 0, 0, 0.035 * Math.sin(time * 3.2 + this.phase) * explaining);
-
-      // A gentle delighted pose: forearms move toward the chest, not overhead.
-      put("leftUpperArm", mix(pose.leftUpperArm[0], -0.04, delighted), 0,
-        mix(pose.leftUpperArm[2], 0.64, delighted));
-      put("rightUpperArm", mix(pose.rightUpperArm[0], -0.04, delighted), 0,
-        mix(pose.rightUpperArm[2], -0.64, delighted));
-      put("leftLowerArm", mix(pose.leftLowerArm[0], -0.44, delighted), 0, -0.11);
-      put("rightLowerArm", mix(pose.rightLowerArm[0], -0.44, delighted), 0, 0.11);
-
-      for (const [name, node] of Object.entries(nodes)) {
-        const [x, y, z] = pose[name] || [0, 0, 0];
-        node.rotationQuaternion = baseRotations[name].multiply(BABYLON.Quaternion.FromEulerAngles(x, y, z));
-      }
-
-      // VRM 0.x standard look expressions plus soft pointer-follow focus.
-      setPreset("lookleft", Math.max(0, -gazeX));
-      setPreset("lookright", Math.max(0, gazeX));
-      setPreset("lookup", Math.max(0, gazeY));
-      setPreset("lookdown", Math.max(0, -gazeY));
-
-      // Randomized natural blink cadence, with an occasional gentle double blink.
-      let blink = 0;
-      const blinkEnvelope = start => {
-        const elapsed = time - start;
-        if (elapsed < 0 || elapsed > 0.19) return 0;
-        if (elapsed < 0.075) return ease(elapsed / 0.075);
-        return 1 - ease((elapsed - 0.075) / 0.115);
-      };
-      if (time >= nextBlinkAt) {
-        blinkDoubleAt = random() < 0.16 ? time + 0.27 : -1;
-        nextBlinkAt = time + (blinkDoubleAt > 0 ? 0.27 + 0.20 : 0) + 2.7 + random() * 2.7;
-        // Store this event at the exact time it began for a non-clockwork blink rhythm.
-        this.lastBlinkAt = time;
-      }
-      if (typeof this.lastBlinkAt === "number") blink = Math.max(blinkEnvelope(this.lastBlinkAt), blinkEnvelope(blinkDoubleAt));
-      setBlink(blink);
-
-      const smile = 0.035 + 0.10 * greeting + 0.11 * explaining + 0.20 * delighted;
-      if (presetName("joy")) setPreset("joy", smile);
-      else if (smileName) manager.morphing(smileName, smile);
-    }
-  };
-}
-
 function setCardPortrait(item) {
   const card = document.querySelector('[data-character="' + item.id + '"]');
   const image = card?.querySelector(".portrait-image");
@@ -608,6 +439,34 @@ function setCardPortrait(item) {
   }, { once: true });
 }
 
+async function loadMotionLibrary() {
+  renderStatus.textContent = "LOADING CC0 HUMANOID MOTION LIBRARY";
+  const firstGroupIndex = scene.animationGroups.length;
+  const imported = await BABYLON.SceneLoader.ImportMeshAsync(
+    "", "./motions/", "universal-animation-library.glb", scene
+  );
+  const groups = imported.animationGroups?.length
+    ? imported.animationGroups
+    : scene.animationGroups.slice(firstGroupIndex);
+  const library = buildMotionLibrary(groups);
+  const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"].filter(name => !library.has(name));
+  if (missing.length) throw new Error("Motion library is missing usable clips: " + missing.join(", "));
+  for (const group of groups) group.dispose();
+  for (const mesh of imported.meshes || []) {
+    mesh.isPickable = false;
+    mesh.receiveShadows = false;
+    mesh.isVisible = false;
+    mesh.visibility = 0;
+    mesh.setEnabled(false);
+  }
+  console.info(
+    "Retargeted Quaternius CC0 motions:",
+    [...library.keys()].join(", "),
+    "| source mannequin hidden | no root translation"
+  );
+  return library;
+}
+
 async function loadCharacter(item) {
   const card = document.querySelector('[data-character="' + item.id + '"]');
   const status = card?.querySelector(".portrait-status");
@@ -622,10 +481,9 @@ async function loadCharacter(item) {
   if (!Array.isArray(morphingNames) || !morphingNames.some(name => /blink/i.test(name))) {
     throw new Error(item.file + " is not VTuber-ready: a working VRM blink blendshape is required.");
   }
-  const slot = attachModel(item, manager.rootMesh, imported.meshes);
+  const slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
   if (item.mascot) buildPenguinIdolOutfit(manager);
-  manager.update(engine.getDeltaTime());
-  const motion = createHumanoidMotionController(item, manager);
+  const motion = createVrmMotionDriver(item, manager, motionLibrary);
   avatarMotions.set(item.id, motion);
   avatarManagers.set(item.id, manager);
   if (status && !status.hidden) status.textContent = "3D VTUBER READY";
@@ -634,6 +492,7 @@ async function loadCharacter(item) {
 
 async function loadCharacters() {
   renderStatus.textContent = "LOADING 5 RIGGED VRM VTUBER AVATARS";
+  motionLibrary = await loadMotionLibrary();
   const response = await fetch("./models/manifest.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
   const manifest = await response.json();
@@ -729,9 +588,13 @@ engine.runRenderLoop(() => {
     slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.034;
     slot.position.x = slot.metadata.baseX + Math.sin(frameTime * 0.58 + item.phase) * 0.018;
   }
+  const springDeltaMs = Math.min(engine.getDeltaTime(), 16.666);
   for (const [id, manager] of avatarManagers) {
-    if (typeof manager.update === "function") manager.update(engine.getDeltaTime());
-    avatarMotions.get(id)?.update(frameTime);
+    const motion = avatarMotions.get(id);
+    motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter);
+    // VRM's authored hair/clothing spring bones must run after the humanoid pose,
+    // gaze and expressions have been applied for this frame.
+    if (typeof manager.update === "function") void manager.update(springDeltaMs);
   }
   scene.render();
 });
