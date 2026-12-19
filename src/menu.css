@@ -144,8 +144,8 @@ kbd{min-width:27px;padding:4px 6px;text-align:center;color:white;border:1px soli
   48% { transform: translate3d(0, -4px, 0) scale(1.008, 1.014); }
 }
 @keyframes anime-penguin-idle {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
-  50% { transform: translate3d(0, -5px, 0) rotate(1deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  50% { transform: translate3d(0, -5px, 0) scale(1, 1.012); }
 }
 @keyframes soft-title-glow {
   0%, 100% { filter: drop-shadow(0 6px 0 #174178) drop-shadow(0 0 8px rgba(103, 207, 255, .12)); }
@@ -189,9 +189,6 @@ kbd{min-width:27px;padding:4px 6px;text-align:center;color:white;border:1px soli
 .main-cast-member:nth-child(4) .main-cast-image { animation-delay: -3.3s; }
 .main-cast-penguin { animation: anime-penguin-idle 4.2s ease-in-out infinite; }
 .bloom { animation: scene-light-breathe 6s ease-in-out infinite; }
-.roster-card { transition: transform .24s cubic-bezier(.2,.8,.2,1), filter .24s ease, box-shadow .24s ease; }
-.roster-card.selected { transform: skew(-5deg) translateY(-8px) scale(1.015); }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
