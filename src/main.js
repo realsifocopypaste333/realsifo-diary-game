@@ -24,15 +24,15 @@ const camera = new BABYLON.ArcRotateCamera(
   "idol-pinguin-fixed-title-camera",
   Math.PI / 2,
   1.34,
-  10.52,
-  new BABYLON.Vector3(0, 5.6, 8.5),
+  9.02,
+  new BABYLON.Vector3(0, 6.2, 8.5),
   scene
 );
 camera.fov = 0.54;
 // VRM 0.x avatars face -Z. The close, fixed camera crops the cast to a
 // deliberate waist-up title portrait, not a distant full-body lineup.
-camera.setTarget(new BABYLON.Vector3(0, 5.6, 8.5));
-camera.setPosition(new BABYLON.Vector3(0, 6.25, -2.0));
+camera.setTarget(new BABYLON.Vector3(0, 6.2, 8.5));
+camera.setPosition(new BABYLON.Vector3(0, 6.85, -0.5));
 camera.lowerRadiusLimit = camera.radius;
 camera.upperRadiusLimit = camera.radius;
 camera.lowerBetaLimit = camera.beta;
@@ -70,11 +70,11 @@ animePipeline.imageProcessing.contrast = 1.12;
 animePipeline.imageProcessing.exposure = 1.06;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: -3.8, z: 8.5, height: 8.2, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -1.9, z: 8.5, height: 8.2, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -3.0, z: 8.5, height: 8.2, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -1.5, z: 8.5, height: 8.2, role: "TECH SUPPORT", phase: 2.4 },
   { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 8.2, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 1.9, z: 8.5, height: 8.2, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-victoria.vrm", x: 3.8, z: 8.5, height: 8.2, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 1.5, z: 8.5, height: 8.2, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-victoria.vrm", x: 3.0, z: 8.5, height: 8.2, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
