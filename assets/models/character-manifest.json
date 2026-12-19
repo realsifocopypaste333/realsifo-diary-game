@@ -5,16 +5,17 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "The Idol Penguin mascot now uses the CC0 Darkness anime-girl VRM as its base, replacing the previous Victoria Rubin and Vita candidates. Her silver hair, pink eyes and black frock coat are preserved with only small penguin-inspired jewelry accents. The main stage features one large waist-up character at a time; every roster card uses the matching official portrait for its exact VRM source.",
+  "notice": "All five approved CC0 VRM characters now remain visible together in one front-facing, waist-up main-stage lineup. The Realsifo avatar has an explicit position between Shila and Silvia. Original model texture maps are preserved while direct/environment lighting is reduced to prevent pale, washed-out colours. The bottom roster cards continue to use matching portraits.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
     "authored Blink facial blendshape",
     "bone-driven idle, greeting wave and cheer",
-    "front-facing fixed stage camera with no automatic yaw",
-    "single large waist-up hero avatar on the main stage",
+    "front-facing fixed camera with no automatic yaw",
+    "all five characters visible together in a half-body main-stage lineup",
+    "Realsifo explicitly placed as the second character in the live cast",
     "five selectable roster cards with matching model portraits",
-    "natural relaxed asymmetric idle pose with subtle breathing",
+    "original textures preserved with balanced direct and environment lighting",
     "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories"
   ],
   "vtuber_runtime_not_included": [
@@ -82,5 +83,5 @@
     "format": "VRM 0.x humanoid skeleton; original Darkness anime-girl design with small monochrome penguin-idol jewelry accents",
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
-  "runtime_display": "One large waist-up selected VRM avatar centered on the main stage; five selectable cards display their matching model portraits."
+  "runtime_display": "All five VRM characters visible together in a front-facing half-body lineup; five matching portrait cards remain selectable."
 }
