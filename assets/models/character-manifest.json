@@ -5,16 +5,22 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "All five approved CC0 VRM characters remain visible together in a front-facing waist-up lineup. Runtime layout measures each model's actual scaled width and calculates spacing and camera framing to keep hair, shoulders and silhouettes from overlapping. Original VRM maps are preserved, filtered anisotropically, and rendered with tuned MToon cel shading, restrained ink outlines and lower highlight/bloom energy. The five cards continue to use matching portraits.",
+  "notice": "All five approved CC0 VRM characters remain visible together in a front-facing waist-up lineup with padded model-bound spacing and a tighter camera crop from waist to head. Original VRM textures are preserved with sRGB colour-map handling and anisotropic filtering. Skin/face materials receive a separate warm-peach correction, reduced indirect/emissive light and richer MToon shade; white bloom is disabled. Natural motion uses irregular blinks, VRM LookLeft/Right/Up/Down expressions, pointer-follow gaze, breathing, small head movement and staggered conversational gestures.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
     "authored Blink facial blendshape",
-    "bone-driven breathing, staggered smooth greeting waves and celebratory poses",
-    "natural double-blink and gesture-linked smile blendshapes",
+    "bone-driven breathing, soft posture shifts and asymmetrical head micro-motion",
+    "irregular natural blink cadence with occasional double blinks",
+    "VRM LookLeft/LookRight/LookUp/LookDown gaze expressions",
+    "pointer-follow gaze with gentle smoothing",
+    "staggered small greeting, explaining and delighted gestures",
     "bounds-aware collision-free horizontal cast spacing",
     "screen-space MToon ink outlines and richer cel-shaded material response",
+    "warm-peach skin/face colour correction without tinting hair or clothing",
+    "sRGB colour-texture handling and linear normal maps",
     "anisotropic filtering for original VRM texture maps",
+    "reduced white ambient, emissive and bloom contribution",
     "front-facing fixed camera with no automatic yaw",
     "all five characters visible together in a half-body main-stage lineup",
     "Realsifo explicitly placed as the second character in the live cast",
@@ -87,5 +93,5 @@
     "format": "VRM 0.x humanoid skeleton; original Darkness anime-girl design with small monochrome penguin-idol jewelry accents",
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
-  "runtime_display": "All five VRM characters visible together in a non-overlapping front-facing half-body lineup with richer MToon anime shading, restrained outlines and staggered natural animations; five matching portrait cards remain selectable."
+  "runtime_display": "All five VRM characters visible together in a non-overlapping front-facing waist-up lineup with warm corrected skin tones, richer MToon anime shading, restrained outlines, natural gaze, irregular blinks and smooth staggered gestures; five matching portrait cards remain selectable."
 }
