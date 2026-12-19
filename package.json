@@ -2,7 +2,7 @@
   "name": "idol-pinguin-menu-demo",
   "version": "0.3.0",
   "private": true,
-  "description": "Full-screen Babylon.js anime campus stage with auto-loaded 3D VRM cast and licensed CC0 loop soundtrack.",
+  "description": "Babylon.js anime campus menu with identical character portraits on cards and main screen plus CC0 title music.",
   "engines": {
     "node": ">=22"
   },
@@ -15,7 +15,6 @@
   "dependencies": {
     "@babylonjs/core": "5.19.0",
     "@babylonjs/loaders": "5.19.0",
-    "babylon-vrm-loader": "2.0.0",
     "@babylonjs/materials": "5.19.0"
   },
   "devDependencies": {
