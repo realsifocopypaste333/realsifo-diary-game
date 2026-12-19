@@ -37,6 +37,9 @@ The output is one ZIP with a click-to-open HTML entry point and its complete off
 
 ## Canonical character and art direction
 
+> **Mandatory art-direction rule: LOW-POLY IS STRICTLY PROHIBITED.** This applies to every character, environment, building, prop, prototype, and release on every branch. Detailed, polished 3D art is required; anime styling and cel shading are allowed, but never as a justification for low-detail or faceted geometry. Existing procedural prototype meshes are not automatically approved as final art and must meet the quality gate before release. See the [mandatory art-direction standard](docs/ART_DIRECTION.md).
+
+
 Character identity must remain stable across chapters. The browser prototype's original mesh cast uses one fixed palette, proportions, hair silhouette, uniform, face, and accessory identity for each character:
 
 | Character | Fixed visual identity |
