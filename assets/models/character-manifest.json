@@ -1,57 +1,55 @@
 {
-  "schema_version": 1,
-  "registry": "https://github.com/ToxSam/open-source-avatars",
-  "project_id": "100avatars-r1",
-  "project_name": "100Avatars R1",
-  "creator": "Polygonal-Mind",
-  "project_license": "CC0",
+  "schema_version": 2,
+  "registry": "https://handy.moe/3d/",
+  "creator": "VRoid Project (pixiv Inc.)",
+  "project_license": "CC0 1.0",
   "project_public": true,
-  "format": "VRM 0.x",
-  "notice": "These are generic CC0 preview avatars and are not approved likenesses of the named IDOL PINGUIN story characters. They are auto-loaded solely to demonstrate the Babylon.js VTuber stage.",
+  "format": "VRM 0.x (glTF 2.0) with humanoid skeleton",
+  "notice": "These are CC0 anime-style VRoid preview models for the live demo, not the final custom likenesses of Shila, Realsifo, Silvia or Handoko. Their source licence allows modification and redistribution.",
   "humanoids": [
     {
       "id": "shila",
       "display_name": "Shila",
-      "preview_model": "Rose",
-      "number": "057",
+      "preview_model": "Hair sample (female)",
       "file": "shila.vrm",
-      "model_url": "https://arweave.net/Ea1KXujzJatQgCFSMzGOzp_UtHqB1pyia--U3AtkMAY",
-      "thumbnail_url": "https://arweave.net/MsKV9G8Dvzv1rOfU8aCLlxZ2PtzQ-J9ijkdkFU-ExPo",
-      "license": "CC0",
-      "source_project": "100Avatars R1"
+      "model_url": "https://handy.moe/3d/files/hair-sample-female.vrm",
+      "thumbnail_url": "https://handy.moe/3d/img/hair-sample-female.webp",
+      "source_page": "https://handy.moe/3d/hair-sample-female/",
+      "license": "CC0 1.0",
+      "source_project": "VRoid Project (pixiv Inc.)"
     },
     {
       "id": "realsifo",
       "display_name": "Realsifo",
-      "preview_model": "Robert",
-      "number": "070",
+      "preview_model": "Sakurada Fumiriya",
       "file": "realsifo.vrm",
-      "model_url": "https://arweave.net/gwG7w4bY-A5c3R6A6GOz3xBCgbPvkFQmqPIDtvnNsYI",
-      "thumbnail_url": "https://arweave.net/gaFPebQ9hSZDa_xNHkja8CH0Qde2y41L95VQTtroWNA",
-      "license": "CC0",
-      "source_project": "100Avatars R1"
+      "model_url": "https://handy.moe/3d/files/sakurada-fumiriya.vrm",
+      "thumbnail_url": "https://handy.moe/3d/img/sakurada-fumiriya.webp",
+      "source_page": "https://handy.moe/3d/sakurada-fumiriya/",
+      "license": "CC0 1.0",
+      "source_project": "VRoid Project (pixiv Inc.)"
     },
     {
       "id": "silvia",
       "display_name": "Silvia",
-      "preview_model": "Olivia",
-      "number": "056",
+      "preview_model": "Sendagaya Shino",
       "file": "silvia.vrm",
-      "model_url": "https://arweave.net/MgsNlTetzAoVEC6E-lswj65vp7StkOZXXd5OjjqzYZI",
-      "thumbnail_url": "https://arweave.net/5wQlWAKsJjepBJacFSYjF72M0b5lbCOqWwDgoPZ8Hhw",
-      "license": "CC0",
-      "source_project": "100Avatars R1"
+      "model_url": "https://handy.moe/3d/files/sendagaya-shino.vrm",
+      "thumbnail_url": "https://handy.moe/3d/img/sendagaya-shino.webp",
+      "source_page": "https://handy.moe/3d/sendagaya-shino/",
+      "license": "CC0 1.0",
+      "source_project": "VRoid Project (pixiv Inc.)"
     },
     {
       "id": "handoko",
       "display_name": "Handoko",
-      "preview_model": "Erika",
-      "number": "053",
+      "preview_model": "Hair sample (male)",
       "file": "handoko.vrm",
-      "model_url": "https://arweave.net/GZkfa0SNnrBWluRL_pXpakg7T3K3d4l87__wR4mD3UM",
-      "thumbnail_url": "https://arweave.net/C3HkA5xa9jXxSySEJCZEhtrFkrCyccD4RR25QfXIpyE",
-      "license": "CC0",
-      "source_project": "100Avatars R1"
+      "model_url": "https://handy.moe/3d/files/hair-sample-male.vrm",
+      "thumbnail_url": "https://handy.moe/3d/img/hair-sample-male.webp",
+      "source_page": "https://handy.moe/3d/hair-sample-male/",
+      "license": "CC0 1.0",
+      "source_project": "VRoid Project (pixiv Inc.)"
     }
   ],
   "mascot": {
@@ -60,6 +58,6 @@
     "file": "idol-penguin.gltf",
     "license": "Original model for this demo; project-code license applies.",
     "source": "tools/build-penguin.mjs",
-    "format": "glTF 2.0, procedurally generated original mascot geometry"
+    "format": "Original glTF 2.0 mascot with separately rigged flippers"
   }
 }
