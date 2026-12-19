@@ -551,7 +551,7 @@ async function loadMotionLibrary() {
     ? imported.animationGroups
     : scene.animationGroups.slice(firstGroupIndex);
   const library = buildMotionLibrary(groups);
-  const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"].filter(name => !library.has(name));
+  const missing = ["Idle_Loop", "Idle_Talking_Loop"].filter(name => !library.has(name));
   if (missing.length) throw new Error("Motion library is missing usable clips: " + missing.join(", "));
   for (const group of groups) group.dispose();
   for (const mesh of imported.meshes || []) {
