@@ -29,7 +29,7 @@ assert.match(html, /id="world"/, "Full-screen Babylon canvas must be present");
 assert.match(html, /id="main-cast"/, "Main cast portrait layer must be present");
 assert.match(html, /id="music-toggle"/, "Music control must be present");
 assert.match(main, /loadAnimeCampus/, "Main scene must load the real detailed campus GLB");
-assert.doesNotMatch(main, /camera\\.alpha\\s*=/, "The main menu camera must stay fixed without orbiting around the scene");
+assert.doesNotMatch(main, /camera\.alpha\s*=/, "The main menu camera must stay fixed without orbiting around the scene");
 assert.ok(testCss.includes("anime-idle-breathe"), "The main character portraits must have gentle anime idle motion");
 assert.ok(testCss.includes("cast-entrance"), "The cast must enter with a cinematic staged reveal");
 assert.match(main, /setCharacterPortrait/, "Main character images must use the roster portrait loader");
