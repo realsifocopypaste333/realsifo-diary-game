@@ -75,3 +75,52 @@ kbd{min-width:27px;padding:4px 6px;text-align:center;color:white;border:1px soli
   .music-toggle { margin-left:auto; font-size:8px; padding:4px 6px; }
   .status-right { display:none; }
 }
+
+
+/* Main cast reuses the exact portrait file already shown in each roster card.
+   Low-detail VRM/avatar meshes are intentionally not rendered. */
+.main-cast {
+  position: absolute; z-index: 3; left: 21.5%; right: 21.5%;
+  top: 17%; bottom: 18%; display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end; gap: clamp(5px, .8vw, 14px); pointer-events: none;
+}
+.main-cast-member {
+  min-width: 0; height: 100%; margin: 0; display: flex;
+  flex-direction: column; align-items: center; justify-content: flex-end;
+  opacity: .88; transform: translateY(0) scale(.96);
+  transform-origin: center bottom;
+  transition: transform .2s ease, opacity .2s ease, filter .2s ease;
+  filter: drop-shadow(0 10px 16px rgba(2, 10, 32, .36));
+}
+.main-cast-member.selected {
+  opacity: 1; transform: translateY(-7px) scale(1.06);
+  filter: drop-shadow(0 0 13px rgba(113, 218, 255, .62)) drop-shadow(0 10px 16px rgba(2, 10, 32, .38));
+}
+.main-cast-image {
+  display: block; width: 100%; height: calc(100% - 26px);
+  min-height: 0; object-fit: contain; object-position: center bottom;
+}
+.main-cast-image[hidden] { display: none; }
+.main-cast-member figcaption {
+  width: 100%; margin-top: 4px; color: #f2faff;
+  font-size: clamp(8px, .72vw, 12px); font-weight: 950;
+  letter-spacing: .12em; text-align: center;
+  text-shadow: 0 2px 5px #00112f, 0 0 10px #235d9e;
+}
+.main-cast-penguin {
+  flex: 1; width: 100%; display: grid; place-items: center;
+  color: white; font-size: clamp(66px, 7vw, 118px);
+  line-height: 1; text-shadow: 0 8px 10px rgba(0,0,0,.35);
+}
+@media(max-width: 900px) {
+  .main-cast { left: 23%; right: 23%; top: 20%; bottom: 18%; gap: 3px; }
+  .main-cast-member figcaption { font-size: 7px; }
+}
+@media(max-width: 650px) {
+  .main-cast { left: 37%; right: 3%; top: 17%; bottom: 31%; gap: 2px; }
+  .main-cast-member { opacity: .82; }
+  .main-cast-member.selected { transform: translateY(-4px) scale(1.04); }
+  .main-cast-member figcaption { font-size: 5px; letter-spacing: .04em; }
+  .main-cast-penguin { font-size: clamp(30px, 9vw, 54px); }
+}
