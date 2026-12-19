@@ -132,8 +132,8 @@ export async function buildPenguinModel(targetPath) {
   const binary=Buffer.concat(chunks);
   const gltf={
     asset:{version:"2.0",generator:"IDOL PINGUIN original mascot mesh builder"},
-    scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],
-    nodes,meshes,materials:MATERIALS.map(m=>({
+    scene:0,scenes:[{nodes:[0]}],
+    nodes:[{name:"Idol Penguin Root",children:nodes.map((_,i)=>i+1)},...nodes],meshes,materials:MATERIALS.map(m=>({
       name:m.name,
       pbrMetallicRoughness:{baseColorFactor:m.color,metallicFactor:m.metallic,roughnessFactor:m.roughness},
       doubleSided:true
