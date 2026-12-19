@@ -20,19 +20,21 @@ scene.ambientColor = new BABYLON.Color3(0.42, 0.47, 0.58);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
+const FEATURED_STAGE_X = 2.4;
+const FEATURED_STAGE_Z = 8.5;
 const camera = new BABYLON.ArcRotateCamera(
   "idol-pinguin-fixed-title-camera",
   Math.PI / 2,
   1.34,
-  9.02,
-  new BABYLON.Vector3(0, 6.2, 8.5),
+  8.5,
+  new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, FEATURED_STAGE_Z),
   scene
 );
-camera.fov = 0.54;
-// VRM 0.x avatars face -Z. The close, fixed camera crops the cast to a
-// deliberate waist-up title portrait, not a distant full-body lineup.
-camera.setTarget(new BABYLON.Vector3(0, 6.2, 8.5));
-camera.setPosition(new BABYLON.Vector3(0, 6.85, -0.5));
+camera.fov = 0.58;
+// Show one selected hero avatar at a time. The close, fixed -Z camera frames
+// the character from the waist upward so the face and upper-body pose dominate.
+camera.setTarget(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, FEATURED_STAGE_Z));
+camera.setPosition(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, 0));
 camera.lowerRadiusLimit = camera.radius;
 camera.upperRadiusLimit = camera.radius;
 camera.lowerBetaLimit = camera.beta;
@@ -70,11 +72,11 @@ animePipeline.imageProcessing.contrast = 1.12;
 animePipeline.imageProcessing.exposure = 1.06;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: -3.0, z: 8.5, height: 8.2, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -1.5, z: 8.5, height: 8.2, role: "TECH SUPPORT", phase: 2.4 },
-  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 8.2, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 1.5, z: 8.5, height: 8.2, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-victoria.vrm", x: 3.0, z: 8.5, height: 8.2, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
+  { id: "shila", name: "Shila", file: "shila.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "SECURITY CLUB", phase: 4.8 },
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-darkness.vrm", x: FEATURED_STAGE_X, z: FEATURED_STAGE_Z, height: 10.8, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
@@ -84,7 +86,7 @@ const avatarSlots = new Map();
 const avatarMotions = new Map();
 const avatarManagers = new Map();
 const avatarStageRings = new Map();
-let selectedCharacter = "shila";
+let selectedCharacter = "idol_penguin";
 let selectedMenuIndex = 0;
 let toastTimer = null;
 let frameTime = 0;
@@ -122,10 +124,12 @@ menuButtons.forEach((button, index) => button.addEventListener("click", () => {
 function selectCharacter(id) {
   selectedCharacter = id;
   characterCards.forEach(card => card.classList.toggle("selected", card.dataset.character === id));
-  for (const [characterId, ring] of avatarStageRings) {
-    ring.visibility = characterId === id ? 1 : 0.24;
-    ring.scaling.setAll(characterId === id ? 1.16 : 1);
+  for (const [characterId, slot] of avatarSlots) {
+    slot.position.x = FEATURED_STAGE_X;
+    slot.setEnabled(characterId === id);
   }
+  // The camera is waist-up, so ground rings are intentionally hidden.
+  for (const ring of avatarStageRings.values()) ring.setEnabled(false);
   const character = roster.find(item => item.id === id);
   if (character) showToast(character.name + " selected.");
 }
@@ -158,7 +162,8 @@ function attachModel(item, rootNode, meshes) {
   const scale = item.height / bounds.height;
   slot.scaling.setAll(scale);
   const baseY = -bounds.minY * scale;
-  slot.position.set(item.x, baseY, item.z);
+  slot.position.set(FEATURED_STAGE_X, baseY, item.z);
+  slot.setEnabled(item.id === selectedCharacter);
   // Keep the imported model facing the camera. No automatic yaw or turning.
   slot.rotation.set(0, 0, 0);
   slot.metadata = { characterId: item.id, baseY, baseScale: scale };
@@ -167,7 +172,8 @@ function attachModel(item, rootNode, meshes) {
   const ring = BABYLON.MeshBuilder.CreateTorus("character-selection-ring-" + item.id, {
     diameter: 1.72, thickness: 0.042, tessellation: 96
   }, scene);
-  ring.position.set(item.x, 0.09, item.z);
+  ring.position.set(FEATURED_STAGE_X, 0.09, item.z);
+  ring.setEnabled(false);
   const ringMaterial = new BABYLON.StandardMaterial("character-ring-material-" + item.id, scene);
   ringMaterial.diffuseColor = BABYLON.Color3.FromHexString(item.id === "idol_penguin" ? "#ffe18b" : "#71dcff");
   ringMaterial.emissiveColor = ringMaterial.diffuseColor.scale(0.68);
@@ -201,11 +207,11 @@ function buildPenguinIdolOutfit(manager) {
   const chest = bones.chest || bones.spine;
   if (!head || !chest) throw new Error("The penguin idol VRM is missing head/chest bones.");
 
-  const navy = makeMaterial("penguin-idol-navy-capelet", "#15264d", 0.48, 0.04);
-  const snow = makeMaterial("penguin-idol-snow-trim", "#f8fbff", 0.55, 0);
-  const ice = makeMaterial("penguin-idol-glacier-ribbon", "#75dff2", 0.34, 0.03);
-  const rose = makeMaterial("penguin-idol-rose-bow", "#f2a8c8", 0.42, 0.01);
-  const gold = makeMaterial("penguin-idol-brooch-gold", "#ffd987", 0.28, 0.18);
+  const ink = makeMaterial("penguin-idol-midnight-ink", "#17213b", 0.42, 0.05);
+  const snow = makeMaterial("penguin-idol-snow-white", "#f8fbff", 0.52, 0);
+  const ice = makeMaterial("penguin-idol-glacier-accent", "#82dff2", 0.32, 0.04);
+  const rose = makeMaterial("penguin-idol-soft-rose", "#efa4c8", 0.4, 0.02);
+  const gold = makeMaterial("penguin-idol-starlight", "#ffda8a", 0.28, 0.18);
 
   function sphere(name, parent, material, position, scaling, segments = 64) {
     const mesh = BABYLON.MeshBuilder.CreateSphere(name, { diameter: 1, segments }, scene);
@@ -217,42 +223,22 @@ function buildPenguinIdolOutfit(manager) {
     return mesh;
   }
 
-  // Preserve Victoria Rubin's original blonde side ponytail, face and frilled
-  // pink-white dress. Only add small penguin-idol accessories that harmonize
-  // with the authored model; no animal head, beak, face patch or mascot helmet.
-  const capelet = BABYLON.MeshBuilder.CreateCapsule("penguin-idol-soft-shoulder-capelet", {
-    radius: 0.19, height: 0.66, subdivisions: 10, tessellation: 72
-  }, scene);
-  capelet.parent = chest;
-  capelet.position.set(0, 0.16, 0.025);
-  capelet.scaling.set(1.85, 0.48, 0.72);
-  capelet.material = navy;
-  capelet.isPickable = false;
+  // Keep Darkness's original silver-haired face and black frock coat visible.
+  // Penguin identity is conveyed by small jewelry accents, never an animal hood.
+  sphere("penguin-idol-ribbon-left", chest, rose, [-0.105, 0.015, -0.245], [0.12, 0.07, 0.045], 56);
+  sphere("penguin-idol-ribbon-right", chest, rose, [0.105, 0.015, -0.245], [0.12, 0.07, 0.045], 56);
+  sphere("penguin-idol-ribbon-knot", chest, gold, [0, 0.015, -0.285], [0.055, 0.06, 0.04], 48);
 
-  const collar = BABYLON.MeshBuilder.CreateTorus("penguin-idol-snow-collar", {
-    diameter: 0.53, thickness: 0.055, tessellation: 96
-  }, scene);
-  collar.parent = chest;
-  collar.position.set(0, 0.28, -0.025);
-  collar.rotation.x = Math.PI / 2;
-  collar.material = snow;
-  collar.isPickable = false;
+  // A tiny monochrome penguin crest sits on the coat; no bulky costume pieces.
+  sphere("penguin-idol-crest-body", chest, ink, [0.245, -0.22, -0.235], [0.095, 0.125, 0.045], 56);
+  sphere("penguin-idol-crest-belly", chest, snow, [0.245, -0.235, -0.275], [0.06, 0.078, 0.025], 48);
+  sphere("penguin-idol-crest-star", chest, ice, [0.245, -0.085, -0.275], [0.04, 0.04, 0.024], 40);
 
-  sphere("penguin-idol-ribbon-left", chest, rose, [-0.13, 0.02, -0.25], [0.16, 0.085, 0.055], 56);
-  sphere("penguin-idol-ribbon-right", chest, rose, [0.13, 0.02, -0.25], [0.16, 0.085, 0.055], 56);
-  sphere("penguin-idol-ribbon-knot", chest, gold, [0, 0.02, -0.295], [0.07, 0.075, 0.045], 48);
-
-  // Tiny penguin crest: a smooth black oval, white belly and blue ice star.
-  sphere("penguin-idol-crest-body", chest, navy, [0.25, -0.24, -0.24], [0.105, 0.14, 0.05], 56);
-  sphere("penguin-idol-crest-belly", chest, snow, [0.25, -0.25, -0.285], [0.066, 0.09, 0.026], 48);
-  sphere("penguin-idol-crest-star", chest, ice, [0.25, -0.08, -0.285], [0.045, 0.045, 0.025], 40);
-
-  // Small wing-shaped hair ornaments sit outside the face and leave the eyes
-  // and the side ponytail unobstructed.
+  // Delicate wing-shaped hair pins sit outside the face and preserve her short hair.
   for (const side of ["left", "right"]) {
     const sign = side === "left" ? -1 : 1;
-    sphere("penguin-idol-" + side + "-wing-hair-pin", head, navy, [sign * 0.48, 0.18, 0.06], [0.085, 0.15, 0.055], 56);
-    sphere("penguin-idol-" + side + "-snow-hair-tip", head, snow, [sign * 0.48, 0.08, 0.02], [0.055, 0.06, 0.04], 48);
+    sphere("penguin-idol-" + side + "-wing-hair-pin", head, ink, [sign * 0.48, 0.14, 0.04], [0.07, 0.12, 0.045], 56);
+    sphere("penguin-idol-" + side + "-snow-hair-tip", head, snow, [sign * 0.48, 0.055, 0.015], [0.045, 0.05, 0.035], 48);
   }
 }
 function createHumanoidMotionController(item, manager) {
@@ -300,7 +286,9 @@ function createHumanoidMotionController(item, manager) {
     mode: "idle",
     update(time) {
       const t = (time + this.phase) % 18;
-      const mode = t > 5.5 && t < 8.7 ? "wave" : (t > 12.2 && t < 14.6 ? "cheer" : "idle");
+      const mode = item.id === "idol_penguin"
+        ? "idle"
+        : (t > 5.5 && t < 8.7 ? "wave" : (t > 12.2 && t < 14.6 ? "cheer" : "idle"));
       this.mode = mode;
       const blend = Math.min(1, Math.max(0, (t > 5.5 && t < 8.7) ? Math.min((t - 5.5) / 0.45, (8.7 - t) / 0.45) : (t > 12.2 && t < 14.6 ? Math.min((t - 12.2) / 0.45, (14.6 - t) / 0.45) : 0)));
       const breath = Math.sin(time * 1.7 + this.phase) * 0.022;
@@ -320,10 +308,11 @@ function createHumanoidMotionController(item, manager) {
       // elbows stay softly bent and shoulders settle naturally (never T-pose).
       put("leftShoulder", 0.015, 0, 0.045);
       put("rightShoulder", 0.015, 0, -0.045);
-      put("leftUpperArm", 0.025, 0, 0.96);
-      put("rightUpperArm", 0.025, 0, -0.96);
-      put("leftLowerArm", -0.12, 0, -0.09);
-      put("rightLowerArm", -0.12, 0, 0.09);
+      const mascotIdle = item.id === "idol_penguin";
+      put("leftUpperArm", 0.025, 0, mascotIdle ? 0.90 : 0.96);
+      put("rightUpperArm", 0.015, 0, mascotIdle ? -0.82 : -0.96);
+      put("leftLowerArm", -0.14, 0, -0.10);
+      put("rightLowerArm", mascotIdle ? -0.28 : -0.12, 0, 0.10);
       put("leftHand", 0, 0, 0);
       put("rightHand", 0, 0, 0);
       put("leftUpperLeg", Math.sin(time * 1.2 + this.phase) * 0.01, 0, 0);
@@ -442,8 +431,10 @@ async function loadCharacters() {
       showToast(item.display_name + " could not load. Check the provisioned VRM files.");
     }
   }
-  renderStatus.textContent = ready === 5 ? "5/5 FULL-SIZE 3D VTUBER AVATARS READY" : ready + "/5 RIGGED 3D AVATARS READY · CHECK MODELS";
-  if (ready === 5) showToast("All five real rigged 3D VTuber avatars are on the main stage.");
+  renderStatus.textContent = ready === 5
+    ? "5/5 VRM AVATARS READY · SINGLE HALF-BODY HERO VIEW"
+    : ready + "/5 RIGGED AVATARS READY · CHECK MODELS";
+  if (ready === 5) showToast("Five rigged avatars are ready. Idol Penguin is featured on the main stage.");
   selectCharacter(selectedCharacter);
 }
 
