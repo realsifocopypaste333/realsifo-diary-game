@@ -87,6 +87,64 @@ for (const item of manifest.humanoids) {
   }
 }
 
+const environmentDir = join(root, "public", "environment");
+const audioDir = join(root, "public", "audio");
+await mkdir(environmentDir, { recursive: true });
+await mkdir(audioDir, { recursive: true });
+
+async function isValidGlb(path, minimumMeshes = 1) {
+  try {
+    const bytes = await readFile(path);
+    if (bytes.length < 1024 || bytes.toString("ascii", 0, 4) !== "glTF") return false;
+    if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
+    const jsonLength = bytes.readUInt32LE(12);
+    if (bytes.toString("ascii", 16, 20) !== "JSON" || jsonLength < 20 || 20 + jsonLength > bytes.length) return false;
+    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+    return document.asset?.version === "2.0" && Array.isArray(document.meshes) && document.meshes.length >= minimumMeshes;
+  } catch {
+    return false;
+  }
+}
+
+async function isValidOgg(path) {
+  try {
+    const bytes = await readFile(path);
+    return bytes.length > 250000 && bytes.toString("ascii", 0, 4) === "OggS";
+  } catch {
+    return false;
+  }
+}
+
+// Full 3D school-campus environment (46 CC0 models composed into one 165-mesh GLB).
+await download(
+  "https://cdn.3dassets.dev/assets/30098/v1/model.glb",
+  join(environmentDir, "komputek-campus.glb"),
+  path => isValidGlb(path, 100)
+);
+
+// Stylized anime classroom diorama (CC0 1.0, from Mint).
+await download(
+  "https://cdn.mint.gg/owned-artifacts/50d73ac3d53def35588dfccb78251099e5034cd4bd5f8917cea062d9a79fe0f8",
+  join(environmentDir, "anime-classroom.glb"),
+  path => isValidGlb(path, 1)
+);
+
+// Actual seamless instrumental title BGM, CC0 1.0 (Purple Maple, track PM-19).
+await download(
+  "https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm/resolve/main/audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg?download=true",
+  join(audioDir, "afterschool-sunbeam-loop.ogg"),
+  isValidOgg
+);
+
+await writeFile(join(audioDir, "MUSIC-CREDITS.txt"),
+  "Afterschool Sunbeam (PM-19) — Purple Maple (AI王紫楓)\\n" +
+  "Source: https://bgm.ai-purplemaple.com/\\n" +
+  "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\\n" +
+  "Track file: audio/vn-daily/pm-19-afterschool-sunbeam-loop.ogg\\n" +
+  "Track license: CC0 1.0 Universal (track-level metadata).\\n" +
+  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered to approximately -16 LUFS by Purple Maple.\\n"
+);
+
 await buildPenguinModel(join(publicDir, manifest.mascot.file));
 const mascotSource = JSON.parse(await readFile(join(publicDir, manifest.mascot.file), "utf8"));
 if (mascotSource.asset?.version !== "2.0" || !Array.isArray(mascotSource.meshes) || mascotSource.meshes.length < 5) {
@@ -95,4 +153,4 @@ if (mascotSource.asset?.version !== "2.0" || !Array.isArray(mascotSource.meshes)
 await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 const files = await Promise.all([...manifest.humanoids.map(item => stat(join(publicDir, item.file))), stat(join(publicDir, manifest.mascot.file))]);
-console.log("3D asset provisioning complete:", files.length, "models ready in public/models/.");
+console.log("3D asset provisioning complete:", files.length, "character models plus full campus, anime classroom and CC0 loop music are ready.");
