@@ -216,15 +216,30 @@ function selectCharacter(id) {
 }
 characterCards.forEach(card=>card.addEventListener("click",()=>selectCharacter(card.dataset.character)));
 
-function attachModelToStage(id, rootNode, targetHeight, x, z, rotation=0) {
+function measureModelBounds(meshes) {
+  const visibleMeshes = (meshes || []).filter(mesh=>mesh && mesh.getTotalVertices && mesh.getTotalVertices()>0);
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for(const mesh of visibleMeshes) {
+    mesh.computeWorldMatrix(true);
+    const bounds = mesh.getBoundingInfo().boundingBox;
+    minY = Math.min(minY,bounds.minimumWorld.y);
+    maxY = Math.max(maxY,bounds.maximumWorld.y);
+  }
+  if(!Number.isFinite(minY) || !Number.isFinite(maxY) || maxY-minY<0.01) {
+    throw new Error("The imported 3D model has no measurable geometry.");
+  }
+  return {minY,maxY,height:maxY-minY};
+}
+
+function attachModelToStage(id, rootNode, meshes, targetHeight, x, z, rotation=0) {
   if(!rootNode) throw new Error("The imported model has no root node.");
+  const bounds = measureModelBounds(meshes);
   const slot = new BABYLON.TransformNode("stage-slot-"+id,scene);
-  const bounds = rootNode.getHierarchyBoundingVectors(true);
-  const height = Math.max(0.01,bounds.max.y-bounds.min.y);
-  const scale = targetHeight/height;
+  const scale = targetHeight/bounds.height;
   rootNode.parent = slot;
   slot.scaling.setAll(scale);
-  slot.position.set(x,-bounds.min.y*scale,z);
+  slot.position.set(x,-bounds.minY*scale,z);
   slot.rotation.y = rotation;
   slot.metadata = { characterId:id, idlePhase:roster.find(item=>item.id===id)?.x || 0 };
   avatarSlots.set(id,slot);
@@ -239,13 +254,12 @@ async function loadHumanoid(item) {
     portrait.src = "./models/"+item.thumbnail_file;
     portrait.hidden = false;
   }
-  const managerCount = scene.metadata.vrmManagers.length;
   const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", item.file, scene);
   const managers = scene.metadata.vrmManagers || [];
-  const manager = managers.length > managerCount ? managers[managers.length-1] : managers[managers.length-1];
+  const manager = managers[managers.length-1];
   if(!manager || !manager.rootMesh) throw new Error("VRM loader did not create a VRM manager for "+item.file);
   const slotInfo = roster.find(row=>row.id===item.id);
-  attachModelToStage(item.id,manager.rootMesh,slotInfo.targetHeight,slotInfo.x,-3.2,item.id==="realsifo"?Math.PI:Math.PI);
+  attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,-3.2,Math.PI);
   if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
   manager.update(engine.getDeltaTime());
   status.textContent = "3D AUTO LOADED";
@@ -260,7 +274,7 @@ async function loadPenguin(mascot) {
     || imported.meshes.find(mesh=>!mesh.parent)
     || imported.transformNodes?.[0];
   if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
-  attachModelToStage("idol_penguin",root,3.8,8.2,-2.2,Math.PI);
+  attachModelToStage("idol_penguin",root,imported.meshes,3.8,8.2,-2.2,Math.PI);
   status.textContent = "3D AUTO LOADED";
 }
 
