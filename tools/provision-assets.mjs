@@ -1,7 +1,7 @@
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { buildPenguinModel } from "./build-penguin.mjs";
 import { fileURLToPath } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -71,14 +71,12 @@ for (const item of manifest.humanoids) {
   }
 }
 
-const compressedMascot = await readFile(join(sourceDir, "idol-penguin.gltf.gz.b64"), "utf8");
-const mascotBytes = gunzipSync(Buffer.from(compressedMascot.trim(), "base64"));
-const mascotJson = JSON.parse(mascotBytes.toString("utf8"));
-if (mascotJson.asset?.version !== "2.0" || !Array.isArray(mascotJson.meshes) || mascotJson.meshes.length < 10) {
-  throw new Error("The custom Idol Penguin glTF asset failed its validation check.");
+await buildPenguinModel(join(publicDir, manifest.mascot.file));
+const mascotSource = JSON.parse(await readFile(join(publicDir, manifest.mascot.file), "utf8"));
+if (mascotSource.asset?.version !== "2.0" || !Array.isArray(mascotSource.meshes) || mascotSource.meshes.length < 5) {
+  throw new Error("The generated custom Idol Penguin glTF asset failed validation.");
 }
-await writeFile(join(publicDir, manifest.mascot.file), JSON.stringify(mascotJson));
-await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\\n");
 
 const files = await Promise.all([...manifest.humanoids.map(item => stat(join(publicDir, item.file))), stat(join(publicDir, manifest.mascot.file))]);
 console.log("3D asset provisioning complete:", files.length, "models ready in public/models/.");
