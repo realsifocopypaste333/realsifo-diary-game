@@ -188,9 +188,22 @@ function attachModel(item, rootNode, meshes, manager) {
   const shoulderSpan = leftShoulder && rightShoulder
     ? Math.abs(leftShoulder.getAbsolutePosition().x - rightShoulder.getAbsolutePosition().x)
     : 0;
-  // Bind-pose bounds include the T-pose armspan. Use the actual shoulder span
-  // plus a head-width allowance instead, so the camera can stay waist-up.
-  const bodySilhouetteWidth = Math.max(item.height * 0.18, shoulderSpan * 1.2, 1.72);
+  // Measure actual head/face/hair mesh bounds separately. Full model bounds are
+  // invalid here because they include bind-pose armspan, but ignoring hair width
+  // lets two large hairstyles overlap even when the shoulder joints are spaced.
+  let headSilhouetteWidth = 0;
+  for (const mesh of meshes || []) {
+    if (!mesh?.getTotalVertices?.() || !/hair|face|head/i.test(String(mesh.name || ""))) continue;
+    mesh.computeWorldMatrix(true);
+    const width = mesh.getBoundingInfo().boundingBox.extendSizeWorld.x * 2;
+    if (Number.isFinite(width)) headSilhouetteWidth = Math.max(headSilhouetteWidth, width);
+  }
+  const bodySilhouetteWidth = Math.max(
+    item.height * 0.18,
+    shoulderSpan * 1.20,
+    headSilhouetteWidth * 1.18,
+    1.72
+  );
   slot.metadata = {
     characterId: item.id,
     baseY,
