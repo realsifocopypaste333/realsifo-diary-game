@@ -11,6 +11,8 @@ const mascotPath = fileURLToPath(new URL("../public/models/idol-penguin.gltf", i
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await mkdir(publicModels, { recursive: true });
+await mkdir(publicEnvironment, { recursive: true });
+await mkdir(publicAudio, { recursive: true });
 
 try {
   await stat(mascotPath);
