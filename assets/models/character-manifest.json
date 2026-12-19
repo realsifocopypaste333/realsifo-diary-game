@@ -4,8 +4,21 @@
   "creator": "VRoid Project (pixiv Inc.)",
   "project_license": "CC0 1.0",
   "project_public": true,
-  "format": "VRM 0.x (glTF 2.0) with humanoid skeleton",
-  "notice": "Four existing lead characters are loaded as real rigged VRM models in the main scene; their official portraits remain unchanged in the bottom cards. The mascot is a fifth rigged CC0 anime female VRM fitted with a custom smooth penguin hoodie costume for the live 3D stage.",
+  "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
+  "notice": "The four lead characters and the Idol Penguin base are real rigged VRM 0.x humanoid 3D avatars. The runtime uses the VRM skeleton for body animation and authored facial blendshapes for blinking and available smiles. Source files are CC0 VRoid sample/preview models, not bespoke final character likenesses. The bottom cards retain their separate approved portrait artwork.",
+  "vtuber_runtime_capabilities": [
+    "VRM 0.x humanoid bone mapping",
+    "vertex-weighted skinned geometry",
+    "authored Blink facial blendshape",
+    "bone-driven idle, greeting wave and cheer",
+    "front-facing stage camera with no automatic yaw"
+  ],
+  "vtuber_runtime_not_included": [
+    "webcam face tracking",
+    "microphone lip-sync",
+    "VMC/OSC tracking input",
+    "desktop VTuber tracking application"
+  ],
   "humanoids": [
     {
       "id": "shila",
@@ -61,7 +74,7 @@
     "source_page": "https://handy.moe/3d/base-female/",
     "license": "CC0 1.0",
     "source_project": "VRoid Project (pixiv Inc.)",
-    "format": "VRM 0.x humanoid skeleton; custom smooth penguin hoodie costume attached to skeleton bones"
+    "format": "VRM 0.x humanoid skeleton; custom smooth penguin costume meshes are attached to the avatar bones"
   },
-  "runtime_display": "Shared card portrait image"
+  "runtime_display": "Full-size imported VRM meshes on the main stage; the original card portraits remain separate"
 }
