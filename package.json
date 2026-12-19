@@ -2,7 +2,7 @@
   "name": "idol-pinguin-menu-demo",
   "version": "0.4.0",
   "private": true,
-  "description": "Babylon.js anime campus title menu with one selected live VRM VTuber and original procedural natural idle motion.",
+  "description": "Babylon.js anime campus title menu with one selected live VRM VTuber.",
   "engines": {
     "node": ">=22"
   },

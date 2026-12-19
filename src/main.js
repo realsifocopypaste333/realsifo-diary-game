@@ -4,7 +4,6 @@ import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
-import { createVrmMotionDriver } from "./vrm-motion.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -87,8 +86,6 @@ const menuButtons = [...document.querySelectorAll(".menu-button")];
 const characterCards = [...document.querySelectorAll(".roster-card")];
 const musicButton = document.querySelector("#music-toggle");
 const avatarSlots = new Map();
-const avatarMotions = new Map();
-const avatarManagers = new Map();
 const avatarStageRings = new Map();
 let selectedCharacter = "idol_penguin";
 let selectedMenuIndex = 0;
@@ -99,20 +96,7 @@ let manifestItems = new Map();
 let currentAvatar = null;
 let selectionGeneration = 0;
 let selectionQueue = Promise.resolve();
-let pointerGazeX = 0;
-let pointerGazeY = 0;
 
-const clampUnit = value => Math.max(-1, Math.min(1, value));
-window.addEventListener("pointermove", event => {
-  const bounds = canvas.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) return;
-  pointerGazeX = clampUnit(((event.clientX - bounds.left) / bounds.width - 0.5) * 2);
-  pointerGazeY = clampUnit((0.5 - (event.clientY - bounds.top) / bounds.height) * 2);
-});
-window.addEventListener("pointerleave", () => {
-  pointerGazeX = 0;
-  pointerGazeY = 0;
-});
 
 function showToast(message) {
   toast.textContent = message;
@@ -147,8 +131,6 @@ function disposeAvatar(avatar) {
   if (!avatar) return;
   const id = avatar.item?.id;
   if (id) {
-    avatarMotions.delete(id);
-    avatarManagers.delete(id);
     avatarSlots.delete(id);
     avatarStageRings.delete(id);
   }
@@ -603,7 +585,6 @@ async function loadCharacter(item) {
   const managers = scene.metadata.vrmManagers || [];
   const manager = managers[managers.length - 1];
   let slot = null;
-  let motion = null;
   try {
     if (!manager?.rootMesh || !manager.humanoidBone) {
       throw new Error("VRM loader could not create a humanoid manager for " + item.file);
@@ -614,19 +595,16 @@ async function loadCharacter(item) {
     }
     slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
     if (item.mascot) buildPenguinIdolOutfit(manager);
-    motion = createVrmMotionDriver(item, manager);
-    avatarMotions.set(item.id, motion);
-    avatarManagers.set(item.id, manager);
     if (status && !status.hidden) status.textContent = "3D VTUBER READY";
-    return { item, slot, manager, motion, imported, ring: avatarStageRings.get(item.id) };
+    return { item, slot, manager, imported, ring: avatarStageRings.get(item.id) };
   } catch (error) {
-    disposeAvatar({ item, slot, manager, motion, imported, ring: avatarStageRings.get(item.id) });
+    disposeAvatar({ item, slot, manager, imported, ring: avatarStageRings.get(item.id) });
     throw error;
   }
 }
 
 async function loadCharacters() {
-  renderStatus.textContent = "LOADING VRM VTUBERS · BUILDING NATURAL MOTION";
+  renderStatus.textContent = "LOADING VRM VTUBERS";
   const response = await fetch("./models/manifest.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
   const manifest = await response.json();
@@ -711,8 +689,6 @@ engine.runRenderLoop(() => {
   if (currentAvatar) {
     const id = currentAvatar.item.id;
     const manager = currentAvatar.manager;
-    const motion = currentAvatar.motion;
-    motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter);
     if (typeof manager.update === "function") void manager.update(springDeltaMs);
   }
   scene.render();
