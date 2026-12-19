@@ -8,23 +8,17 @@ import { pipeline } from "node:stream/promises";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const sourceDir = join(root, "assets", "models");
 const publicDir = join(root, "public", "models");
+const environmentDir = join(root, "public", "environment");
+const audioDir = join(root, "public", "audio");
 const manifest = JSON.parse(await readFile(join(sourceDir, "character-manifest.json"), "utf8"));
-const userAgent = "IDOL-PINGUIN-Demo-Asset-Provisioner/1.0";
+const campusManifest = JSON.parse(await readFile(join(root, "assets", "environment", "campus-assets.json"), "utf8"));
+const userAgent = "IDOL-PINGUIN-Demo-Asset-Provisioner/2.0";
 
-await mkdir(publicDir, { recursive: true });
-
-async function isValidImage(path) {
-  try {
-    const bytes = await readFile(path);
-    if (bytes.length < 256) return false;
-    const png = bytes.length > 8 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a";
-    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-    return png || jpeg || webp;
-  } catch {
-    return false;
-  }
-}
+await Promise.all([
+  mkdir(publicDir, { recursive: true }),
+  mkdir(environmentDir, { recursive: true }),
+  mkdir(audioDir, { recursive: true })
+]);
 
 async function download(url, destination, validate, attempts = 5) {
   if (validate && await validate(destination)) {
@@ -41,7 +35,7 @@ async function download(url, destination, validate, attempts = 5) {
       });
       if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
       await pipeline(Readable.fromWeb(response.body), createWriteStream(temp));
-      if (validate && !(await validate(temp))) throw new Error("Downloaded asset failed its format check.");
+      if (validate && !(await validate(temp))) throw new Error("Downloaded asset failed format/detail validation.");
       await rename(temp, destination);
       console.log("Downloaded:", destination.split("/").pop());
       return;
@@ -58,84 +52,126 @@ async function download(url, destination, validate, attempts = 5) {
   throw new Error("Asset download failed after " + attempts + " attempts: " + url + " — " + lastError?.message);
 }
 
-// One portrait file is downloaded per character and shared by its card and main-screen display.
+async function isValidImage(path) {
+  try {
+    const bytes = await readFile(path);
+    const png = bytes.length > 8 && bytes.toString("hex", 0, 8) === "89504e470d0a1a0a";
+    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+    return bytes.length > 256 && (png || jpeg || webp);
+  } catch {
+    return false;
+  }
+}
+
+async function isValidVrm(path) {
+  try {
+    const bytes = await readFile(path);
+    if (bytes.length < 500000 || bytes.toString("ascii", 0, 4) !== "glTF") return false;
+    if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
+    const jsonLength = bytes.readUInt32LE(12);
+    if (bytes.toString("ascii", 16, 20) !== "JSON" || 20 + jsonLength > bytes.length) return false;
+    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+    return Boolean(document.asset?.version === "2.0" &&
+      (document.extensions?.VRM || document.extensionsUsed?.includes("VRM")) &&
+      Array.isArray(document.skins) && document.skins.length > 0);
+  } catch {
+    return false;
+  }
+}
+
+async function inspectGlb(path) {
+  const bytes = await readFile(path);
+  if (bytes.length < 500000 || bytes.toString("ascii", 0, 4) !== "glTF") {
+    throw new Error("GLB is missing or too small: " + path);
+  }
+  if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
+    throw new Error("GLB header/version/length is invalid: " + path);
+  }
+  const jsonLength = bytes.readUInt32LE(12);
+  if (bytes.toString("ascii", 16, 20) !== "JSON" || 20 + jsonLength > bytes.length) {
+    throw new Error("GLB JSON chunk is invalid: " + path);
+  }
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+  if (document.asset?.version !== "2.0" || !Array.isArray(document.meshes) || document.meshes.length < 1) {
+    throw new Error("GLB does not contain glTF 2.0 mesh geometry: " + path);
+  }
+  let triangles = 0;
+  for (const mesh of document.meshes) {
+    for (const primitive of mesh.primitives || []) {
+      if (Number.isInteger(primitive.indices)) {
+        triangles += Math.floor((document.accessors?.[primitive.indices]?.count || 0) / 3);
+      } else {
+        triangles += Math.floor((document.accessors?.[primitive.attributes?.POSITION]?.count || 0) / 3);
+      }
+    }
+  }
+  return { bytes: bytes.length, triangles, meshes: document.meshes.length, textures: document.textures?.length || 0 };
+}
+
+async function isValidDetailedGlb(path, asset) {
+  try {
+    const facts = await inspectGlb(path);
+    return facts.bytes >= asset.minimum_bytes && facts.triangles >= asset.triangles * 0.85 &&
+      facts.textures >= 1;
+  } catch {
+    return false;
+  }
+}
+
+// Four existing lead characters: keep official portrait files for the bottom cards,
+// and restore their corresponding rigged VRM models for the large main 3D stage.
 for (const item of manifest.humanoids) {
+  await download(item.model_url, join(publicDir, item.file), isValidVrm);
   const filename = item.id + "-portrait.webp";
   await download(item.thumbnail_url, join(publicDir, filename), isValidImage);
   item.thumbnail_file = filename;
-
-  // Remove obsolete low-detail model files so they cannot be used as an accidental fallback.
-  await unlink(join(publicDir, item.file)).catch(() => {});
 }
-await unlink(join(publicDir, manifest.mascot.file)).catch(() => {});
-await unlink(join(publicDir, "idol-penguin.bin")).catch(() => {});
 
-const environmentDir = join(root, "public", "environment");
-const audioDir = join(root, "public", "audio");
-await mkdir(environmentDir, { recursive: true });
-await mkdir(audioDir, { recursive: true });
+// The fifth character is a real rigged female anime VRM, dressed as the penguin girl
+// at runtime with smooth high-subdivision costume meshes attached to her skeleton.
+await download(manifest.mascot.model_url, join(publicDir, manifest.mascot.file), isValidVrm);
+
+// Remove the old generated penguin animal mesh and stale image-only main-cast fallbacks.
+for (const obsolete of ["idol-penguin.gltf", "idol-penguin.bin"]) {
+  await unlink(join(publicDir, obsolete)).catch(() => {});
+}
+
+// Replace the former small campus pack with a complete campus assembled from
+// separate realistic, textured CC0 school/university building and landscape models.
+for (const asset of campusManifest.assets) {
+  const path = join(environmentDir, asset.file);
+  await download(asset.url, path, file => isValidDetailedGlb(file, asset));
+  const facts = await inspectGlb(path);
+  console.log(
+    "Validated campus asset:", asset.display_name,
+    "|", facts.triangles, "triangles |", facts.meshes, "meshes |", facts.textures, "textures"
+  );
+}
+
+// Remove the previous 165-mesh small-campus scene and classroom diorama so they
+// cannot silently reappear as fallback assets.
+for (const obsolete of ["komputek-campus.glb", "anime-classroom.glb"]) {
+  await unlink(join(environmentDir, obsolete)).catch(() => {});
+}
+await writeFile(join(environmentDir, "manifest.json"), JSON.stringify(campusManifest, null, 2) + "\n");
+
+// Keep the current licensed title soundtrack unchanged.
 await unlink(join(audioDir, "afterschool-sunbeam-loop.ogg")).catch(() => {});
-
-async function isValidGlb(path, minimumMeshes = 1) {
-  try {
-    const bytes = await readFile(path);
-    if (bytes.length < 1024 || bytes.toString("ascii", 0, 4) !== "glTF") return false;
-    if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) return false;
-    const jsonLength = bytes.readUInt32LE(12);
-    if (bytes.toString("ascii", 16, 20) !== "JSON" || jsonLength < 20 || 20 + jsonLength > bytes.length) return false;
-    const document = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
-    return document.asset?.version === "2.0" && Array.isArray(document.meshes) && document.meshes.length >= minimumMeshes;
-  } catch {
-    return false;
-  }
-}
-
-async function isValidOgg(path) {
-  try {
-    const bytes = await readFile(path);
-    return bytes.length > 250000 && bytes.toString("ascii", 0, 4) === "OggS";
-  } catch {
-    return false;
-  }
-}
-
-// Full 3D school-campus environment (46 CC0 models composed into one 165-mesh GLB).
-await download(
-  "https://cdn.3dassets.dev/assets/30098/v1/model.glb",
-  join(environmentDir, "komputek-campus.glb"),
-  path => isValidGlb(path, 100)
-);
-
-// Stylized anime classroom diorama (CC0 1.0, from Mint).
-await download(
-  "https://cdn.mint.gg/owned-artifacts/50d73ac3d53def35588dfccb78251099e5034cd4bd5f8917cea062d9a79fe0f8",
-  join(environmentDir, "anime-classroom.glb"),
-  path => isValidGlb(path, 1)
-);
-
-// Brighter Visual Novel Daily title BGM: PM-50, 120 BPM, G major, dialogue-friendly, track-level CC0.
-await download(
-  "https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm/resolve/main/audio/vn-daily/pm-50-berry-soda-loading-loop.ogg?download=true",
-  join(audioDir, "berry-soda-loading-loop.ogg"),
-  isValidOgg
-);
-
-await writeFile(join(audioDir, "MUSIC-CREDITS.txt"),
-  "Berry Soda Loading (PM-50) — Purple Maple (AI王紫楓)\n" +
-  "Source: https://bgm.ai-purplemaple.com/\n" +
-  "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\n" +
-  "Track file: audio/vn-daily/pm-50-berry-soda-loading-loop.ogg\n" +
-  "Genre: Visual Novel Daily · 120 BPM · G Major · dialogue-friendly loop.\n" +
-  "Track license: CC0 1.0 Universal (track-level metadata).\n" +
-  "The track is AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered by Purple Maple.\n"
-);
-
 await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
-const readyFiles = await Promise.all([
-  ...manifest.humanoids.map(item => stat(join(publicDir, item.thumbnail_file))),
-  stat(join(environmentDir, "komputek-campus.glb")),
-  stat(join(environmentDir, "anime-classroom.glb")),
+const required = [
+  ...manifest.humanoids.flatMap(item => [
+    stat(join(publicDir, item.file)),
+    stat(join(publicDir, item.thumbnail_file))
+  ]),
+  stat(join(publicDir, manifest.mascot.file)),
+  ...campusManifest.assets.map(asset => stat(join(environmentDir, asset.file))),
   stat(join(audioDir, "berry-soda-loading-loop.ogg"))
-]);
-console.log("Asset provisioning complete:", readyFiles.length, "runtime assets (4 shared card portraits, 2 detailed 3D environments and 1 upbeat CC0 title track) are ready.");
+];
+const readyFiles = await Promise.all(required);
+console.log(
+  "Asset provisioning complete:", readyFiles.length,
+  "runtime files: 5 rigged VRM characters, 4 unchanged card portraits,",
+  campusManifest.assets.length, "detailed campus/environment models and title music."
+);
