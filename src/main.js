@@ -36,7 +36,7 @@ const camera = new BABYLON.ArcRotateCamera(
   new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z),
   scene
 );
-camera.fov = 0.86;
+camera.fov = 0.58;
 // Keep all five characters in one fixed, front-facing waist-up lineup.
 camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, STAGE_Z));
 camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, -6));
@@ -509,7 +509,7 @@ function arrangeCast() {
   const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
   const horizontalRadius = (totalWidth / 2 + 0.28) / Math.tan(horizontalHalfFov);
   const verticalRadius = (frameHeight / 2) / Math.tan(camera.fov / 2);
-  const radius = Math.max(7.8, horizontalRadius, verticalRadius);
+  const radius = Math.max(4.6, horizontalRadius, verticalRadius);
   camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z));
   camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z - radius));
   camera.lowerRadiusLimit = radius;

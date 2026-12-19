@@ -225,7 +225,7 @@ assert.ok(main.includes("function arrangeCast()") && main.includes("const entrie
 assert.ok(main.includes("const gap = Math.max(0.62, widest * 0.22)") && main.includes("slot.position.set(centerX, slot.metadata.baseY, STAGE_Z)"), "Each character must have a distinct measured silhouette gap on the same baseline");
 assert.ok(main.includes("function setUpperBodyClip(slot, enabled, waistY)") && main.includes("setUpperBodyClip(slot, true, slot.metadata.waistY)"), "Every model must be clipped at its own waist for a genuine half-body portrait");
 assert.ok(main.includes("const frameHeight = Math.max(1, upperHeadY - lowerWaistY + verticalPadding)") && main.includes("const targetY = (upperHeadY + lowerWaistY) / 2"), "The camera must fit the common waist line through the tallest head");
-assert.ok(main.includes("camera.fov = 0.86") && main.includes("Math.max(7.8, horizontalRadius, verticalRadius)"), "The selected character is framed larger than the old five-character lineup");
+assert.ok(main.includes("camera.fov = 0.58") && main.includes("Math.max(4.6, horizontalRadius, verticalRadius)"), "The selected character is framed as a large single waist-up VTuber");
 assert.ok(main.includes("texture.anisotropicFilteringLevel = Math.max(texture.anisotropicFilteringLevel || 1, 8)"), "Original VRM textures must use higher-quality filtering");
 assert.doesNotMatch(main, /FEATURED_STAGE_X/, "No stale single-hero coordinate may break avatar loading");
 assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
@@ -298,7 +298,7 @@ for (const [file, expectedName] of vrmaFiles) {
   await stat(new URL("../dist/motions/vrma/" + file + ".b64", import.meta.url));
 }
 assert.equal(parsedVrma.size, 4, "All four CC0 VRMA clips must be present in the build");
-assert.ok(main.includes("await selectCharacter(selectedCharacter)") && main.includes("options = [...manifest.humanoids, manifest.mascot]"), "Five card portraits remain selectable while only one 3D model is loaded");
+assert.ok(main.includes("await selectCharacter(selectedCharacter)") && main.includes("for (const item of [...manifest.humanoids, manifest.mascot])"), "All five card portraits remain selectable while only one 3D model is loaded");
 assert.ok(main.includes("for (const { mesh, phase, speed } of petals)"), "The render loop avoids allocating a particle array per frame");
 
 const motionDocumentLength = motionBytes.readUInt32LE(12);

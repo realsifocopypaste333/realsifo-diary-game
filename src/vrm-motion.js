@@ -297,8 +297,11 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   const eventPulse = (time, start, rise, hold, fall) =>
     clamp(smoothstep((time - start) / rise) *
       (1 - smoothstep((time - start - rise - hold) / fall)));
-  const eventSeries = (time, events, rise, hold, fall) =>
-    Math.max(0, ...events.map(start => eventPulse(time, start, rise, hold, fall)));
+  const eventSeries = (time, events, rise, hold, fall) => {
+    let peak = 0;
+    for (const start of events) peak = Math.max(peak, eventPulse(time, start, rise, hold, fall));
+    return peak;
+  };
 
   const chooseClip = localTime => {
     const cycle = ((localTime % 42) + 42) % 42;
