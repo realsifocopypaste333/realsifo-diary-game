@@ -10,7 +10,7 @@
 </head>
 <body>
   <main id="app" aria-label="IDOL PINGUIN title menu">
-    <canvas id="world" aria-label="Full-screen detailed 3D campus with five rigged anime characters and a penguin-girl mascot"></canvas>
+    <canvas id="world" aria-label="Detailed 3D campus with one large waist-up selected anime VTuber mascot"></canvas>
     <div class="world-vignette" aria-hidden="true"></div>
     <div class="bloom" aria-hidden="true"></div>
 
@@ -39,7 +39,7 @@
     <section class="roster" aria-label="Character roster — select one of the live 3D characters">
       <div class="roster-heading"><span>THE KOMPUTEK FIVE</span><small>LIVE 3D CAST · SELECT CHARACTER</small></div>
       <div class="roster-cards">
-        <article class="roster-card blue selected" data-character="shila">
+        <article class="roster-card blue" data-character="shila">
           <div class="portrait-window"><img class="portrait-image" src="./models/shila-portrait.webp" alt="Shila — matching 3D VRM avatar portrait" decoding="async"><span class="portrait-status">PORTRAIT LOADING…</span></div>
           <strong>Shila</strong><small>LEAD VOCAL</small>
         </article>
@@ -55,8 +55,8 @@
           <div class="portrait-window"><img class="portrait-image" src="./models/handoko-portrait.webp" alt="Handoko — matching 3D VRM avatar portrait" decoding="async"><span class="portrait-status">PORTRAIT LOADING…</span></div>
           <strong>Handoko</strong><small>CREATIVE LAB</small>
         </article>
-        <article class="roster-card violet" data-character="idol_penguin">
-          <div class="portrait-window"><img class="portrait-image" src="./models/idol_penguin-victoria-portrait.webp" alt="Victoria Rubin — matching penguin-idol VTuber portrait" decoding="async"><span class="portrait-status">PORTRAIT LOADING…</span></div>
+        <article class="roster-card violet selected" data-character="idol_penguin">
+          <div class="portrait-window"><img class="portrait-image" src="./models/idol_penguin-darkness-portrait.webp" alt="Darkness — matching penguin-idol VTuber portrait" decoding="async"><span class="portrait-status">PORTRAIT LOADING…</span></div>
           <strong>Idol Penguin</strong><small>PENGUIN IDOL · VTUBER</small>
         </article>
       </div>
@@ -72,7 +72,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div class="keyboard-help"><kbd>←</kbd><kbd>→</kbd><span>PILIH MENU</span><kbd>ENTER</kbd><span>KONFIRMASI</span><kbd>ESC</kbd><span>KEMBALI</span></div>
     <footer class="status-bar">
-      <span class="status-dot"></span><strong>v0.2.0-demo</strong><i></i><span>Babylon.js</span><i></i><span>LIVE RIGGED 3D CAST</span><i></i><span>5 Full-size 3D Models · Grand Campus</span>
+      <span class="status-dot"></span><strong>v0.2.0-demo</strong><i></i><span>Babylon.js</span><i></i><span>LIVE RIGGED 3D CAST</span><i></i><span>Half-body Hero VTuber · Grand Campus</span>
       <span class="status-right" id="render-status">ANIME CAMPUS LOADING</span>
       <button id="music-toggle" class="music-toggle" type="button" aria-pressed="true">♫ KOMPUTEK THEME</button>
     </footer>
