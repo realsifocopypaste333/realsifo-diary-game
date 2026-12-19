@@ -21,11 +21,12 @@ function renderBounds(BABYLON, meshes) {
   return { min, max, size: max.subtract(min) };
 }
 
-function makeSurface(BABYLON, scene, name, width, depth, x, z, color, options = {}) {
+function makeSurface(BABYLON, scene, name, width, depth, x, z, color, options = {}, parent = null) {
   const mesh = BABYLON.MeshBuilder.CreateGround(name, {
     width, height: depth, subdivisions: 1
   }, scene);
   mesh.position.set(x, options.y ?? 0.015, z);
+  if (parent) mesh.parent = parent;
   const mat = new BABYLON.StandardMaterial(name + "-material", scene);
   mat.diffuseColor = BABYLON.Color3.FromHexString(color);
   mat.specularColor = new BABYLON.Color3(0.08, 0.08, 0.08);
@@ -73,7 +74,7 @@ function makeGroundTexture(BABYLON, scene) {
   return texture;
 }
 
-function addPathMarkings(BABYLON, scene) {
+function addPathMarkings(BABYLON, scene, campusRoot) {
   const lineMaterial = new BABYLON.StandardMaterial("campus-walkway-markings", scene);
   lineMaterial.diffuseColor = BABYLON.Color3.FromHexString("#e7e4d7");
   lineMaterial.emissiveColor = new BABYLON.Color3(0.045, 0.04, 0.03);
@@ -84,6 +85,7 @@ function addPathMarkings(BABYLON, scene) {
       width: 1.05, height: 5.8, subdivisions: 1
     }, scene);
     stripe.position.set(x, 0.055, 17);
+    stripe.parent = campusRoot;
     stripe.material = lineMaterial;
     markings.push(stripe);
   }
@@ -166,6 +168,9 @@ async function addMapleTrees(BABYLON, scene, campusRoot, positions) {
 
 export async function loadAnimeCampus(BABYLON, scene) {
   const campusRoot = new BABYLON.TransformNode("komputek-grand-campus-root", scene);
+  // The VRM0 front-facing camera looks from -Z. Move the whole campus behind
+  // the cast so the characters stand in front of the actual school buildings.
+  campusRoot.position.z = 90;
 
   // A broad 180 m × 150 m landscaped site with a textured lawn, large paved arrival
   // court, road network and tiled pedestrian spine. Architecture is imported GLB,
@@ -184,15 +189,15 @@ export async function loadAnimeCampus(BABYLON, scene) {
   lawn.material = groundMaterial;
   lawn.receiveShadows = true;
 
-  makeSurface(BABYLON, scene, "main-campus-arrival-road", 170, 10, 0, 28, "#343c43");
-  makeSurface(BABYLON, scene, "west-campus-road", 11, 104, -69, -29, "#343c43");
-  makeSurface(BABYLON, scene, "east-campus-road", 11, 104, 69, -29, "#343c43");
-  makeSurface(BABYLON, scene, "grand-entrance-plaza", 66, 26, 0, 6, "#aaa99d", { y: 0.035 });
-  makeSurface(BABYLON, scene, "central-pedestrian-spine", 9, 52, 0, -19, "#c4c3b8", { y: 0.04 });
-  makeSurface(BABYLON, scene, "north-campus-quad", 48, 22, 0, -48, "#6d8360", { y: 0.025 });
-  makeSurface(BABYLON, scene, "west-courtyard", 24, 19, -42, -18, "#a7a69b", { y: 0.032 });
-  makeSurface(BABYLON, scene, "east-courtyard", 24, 19, 42, -18, "#a7a69b", { y: 0.032 });
-  addPathMarkings(BABYLON, scene);
+  makeSurface(BABYLON, scene, "main-campus-arrival-road", 170, 10, 0, 28, "#343c43", {}, campusRoot);
+  makeSurface(BABYLON, scene, "west-campus-road", 11, 104, -69, -29, "#343c43", {}, campusRoot);
+  makeSurface(BABYLON, scene, "east-campus-road", 11, 104, 69, -29, "#343c43", {}, campusRoot);
+  makeSurface(BABYLON, scene, "grand-entrance-plaza", 66, 26, 0, 6, "#aaa99d", { y: 0.035 }, campusRoot);
+  makeSurface(BABYLON, scene, "central-pedestrian-spine", 9, 52, 0, -19, "#c4c3b8", { y: 0.04 }, campusRoot);
+  makeSurface(BABYLON, scene, "north-campus-quad", 48, 22, 0, -48, "#6d8360", { y: 0.025 }, campusRoot);
+  makeSurface(BABYLON, scene, "west-courtyard", 24, 19, -42, -18, "#a7a69b", { y: 0.032 }, campusRoot);
+  makeSurface(BABYLON, scene, "east-courtyard", 24, 19, 42, -18, "#a7a69b", { y: 0.032 }, campusRoot);
+  addPathMarkings(BABYLON, scene, campusRoot);
 
   const buildings = [];
   for (const spec of BUILDINGS) {
