@@ -408,7 +408,7 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     addMotion(talkSide + "LowerArm", -0.22 * talkGestureBeat, 0, (talkSide === "right" ? 0.035 : -0.035) * talkGestureBeat);
     addMotion(talkSide + "Hand", 0, 0, 0.035 * Math.sin(localTime * 3.2) * talkGestureBeat);
 
-    // A five-second, one-hand greeting: lift, three gentle wrist beats, settle.
+    // A five-second, one-hand greeting: lift, a few gentle wrist beats, settle.
     // Each avatar waves with the hand facing the centre of the 3+2 composition.
     const waveSign = waveSide === "right" ? -1 : 1;
     const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting;
