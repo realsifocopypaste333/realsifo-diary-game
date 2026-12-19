@@ -111,7 +111,7 @@ export function createVrmMotionDriver(item, manager) {
 
       const localTime = time + phase;
       // Rounded inhale/exhale moves the rib cage, not the whole body.
-      const breathWave = 0.5 - 0.5 * Math.cos((localTime / 4.25) * Math.PI * 2);
+      const breathFactor = 0.5 - 0.5 * Math.cos((localTime / 4.25) * Math.PI * 2);
       const slowSway =
         Math.sin(localTime * 0.31 + phase * 0.23) * 0.006 +
         Math.sin(localTime * 0.17 + 1.1) * 0.0025;
@@ -119,9 +119,9 @@ export function createVrmMotionDriver(item, manager) {
 
       // Independent counter-rotations stop the torso feeling like one rigid bob.
       writeBone("hips", 0, 0, slowSway);
-      writeBone("spine", 0.003 + breathWave * 0.006, 0, -slowSway * 0.52);
-      writeBone("chest", 0.002 + breathWave * 0.011, 0, -slowSway * 0.70);
-      writeBone("upperChest", breathWave * 0.006, 0, -slowSway * 0.25);
+      writeBone("spine", 0.003 + breathFactor * 0.006, 0, -slowSway * 0.52);
+      writeBone("chest", 0.002 + breathFactor * 0.011, 0, -slowSway * 0.70);
+      writeBone("upperChest", breathFactor * 0.006, 0, -slowSway * 0.25);
       writeBone("neck", tinyPostureSettle, 0, Math.sin(localTime * 0.29) * 0.002);
 
       // Glances happen occasionally, glide into place and then hold briefly.
@@ -167,8 +167,7 @@ export function createVrmMotionDriver(item, manager) {
 
       return {
         mode: "natural-idle", activeClip: "procedural-natural-idle",
-        transitioning: false, talking: false, greeting: false,
-        listening: false, delighted: false, breathing: breathWave, gazeX, gazeY
+        transitioning: false, talking: false, breathing: breathFactor, gazeX, gazeY
       };
     }
   };

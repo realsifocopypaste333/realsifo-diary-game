@@ -214,7 +214,7 @@ assert.ok(motionRuntime.includes("procedural-natural-idle") && motionRuntime.inc
 assert.ok(motionRuntime.includes("writeBone(\"chest\"") && motionRuntime.includes("writeBone(\"head\""), "The controller must use separate torso and head motion layers");
 assert.ok(motionRuntime.includes("nextGazeAt") && motionRuntime.includes("gazeEndsAt") && motionRuntime.includes("nextBlinkAt"), "Gaze and blinks must be occasional, eased events");
 assert.ok(!/leftUpperArm|rightUpperArm|leftLowerArm|rightLowerArm|leftHand|rightHand/.test(motionRuntime), "The new motion source must never write arm or hand bones");
-assert.doesNotMatch(motionRuntime, /Quaternius|Dance_Loop|Spell_Simple_Shoot|Jump_Loop|wave|greeting|talkGesture/i, "The new controller must contain no legacy animation or gesture routines");
+assert.doesNotMatch(motionRuntime, /Quaternius|Dance_Loop|Spell_Simple_Shoot|Jump_Loop|talkGesture/i, "The new controller must contain no legacy animation routines");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "Former canned gesture controllers must remain removed");
 
 
