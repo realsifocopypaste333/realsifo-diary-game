@@ -158,6 +158,29 @@ await writeFile(join(environmentDir, "manifest.json"), JSON.stringify(campusMani
 
 // Keep the current licensed title soundtrack unchanged.
 await unlink(join(audioDir, "afterschool-sunbeam-loop.ogg")).catch(() => {});
+// Download the pinned CC0 title soundtrack on clean CI builds and fresh installs.
+await download(
+  "https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm/resolve/main/audio/vn-daily/pm-50-berry-soda-loading-loop.ogg?download=true",
+  join(audioDir, "berry-soda-loading-loop.ogg"),
+  async path => {
+    try {
+      const bytes = await readFile(path);
+      return bytes.length > 250000 && bytes.toString("ascii", 0, 4) === "OggS";
+    } catch {
+      return false;
+    }
+  }
+);
+await writeFile(join(audioDir, "MUSIC-CREDITS.txt"),
+  "Berry Soda Loading (PM-50) — Purple Maple (AI王紫楓)\\n" +
+  "Source: https://bgm.ai-purplemaple.com/\\n" +
+  "Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm\\n" +
+  "Track file: audio/vn-daily/pm-50-berry-soda-loading-loop.ogg\\n" +
+  "Genre: Visual Novel Daily · 120 BPM · G Major · dialogue-friendly loop.\\n" +
+  "Track license: CC0 1.0 Universal (track-level metadata).\\n" +
+  "AI-assisted (ACE-Step 1.5), curated, loop-engineered and mastered by Purple Maple.\\n"
+);
+
 await writeFile(join(publicDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 const required = [
