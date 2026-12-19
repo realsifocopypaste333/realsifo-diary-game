@@ -127,7 +127,7 @@ assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must 
 assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
 assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-idol-soft-hood-back"), "The old animal-like penguin head/hood must be fully removed");
 assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
-assert.ok(main.includes("slot.position.x = slot.metadata.baseX + Math.sin(frameTime * 0.58 + item.phase) * 0.018"), "The stage idle movement must stay subtle and not reintroduce character collisions");
+assert.doesNotMatch(main, /slot\.position\.(?:x|y)\s*=\s*slot\.metadata\.base(?:X|Y)\s*\+/, "Stage anchors must remain fixed; authored bone animation and spring bones drive the character motion");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
 assert.ok(buildSource.includes("publicMotions") && buildSource.includes("dist/motions"), "The authored humanoid motion library must be copied into the browser build");
 assert.ok(provisioner.includes("humanBones"), "Asset provisioning must reject avatars without a humanoid mapping");
