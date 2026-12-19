@@ -581,13 +581,6 @@ engine.runRenderLoop(() => {
     }
   }
 
-  for (const [id, slot] of avatarSlots) {
-    const item = roster.find(row => row.id === id);
-    if (!item) continue;
-    // Subtle independent breathing/bobbing keeps the complete cast lively.
-    slot.position.y = slot.metadata.baseY + Math.sin(frameTime * 1.35 + item.phase) * 0.034;
-    slot.position.x = slot.metadata.baseX + Math.sin(frameTime * 0.58 + item.phase) * 0.018;
-  }
   const springDeltaMs = Math.min(engine.getDeltaTime(), 16.666);
   for (const [id, manager] of avatarManagers) {
     const motion = avatarMotions.get(id);
