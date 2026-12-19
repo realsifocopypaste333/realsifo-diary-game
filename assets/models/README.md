@@ -9,11 +9,11 @@ Five main-stage characters load as VRM 0.x humanoid avatars:
 - Realsifo — VRoid Project Sakurada Fumiriya sample.
 - Silvia — VRoid Project Sendagaya Shino sample.
 - Handoko — VRoid Project male sample.
-- Idol Penguin — VRoid Project female base with a smooth custom 3D penguin outfit attached to the avatar's humanoid bones.
+- Idol Penguin — the Vita silver-haired anime-girl VRM, with the old generic base-female asset removed and a redesigned 3D penguin-idol costume attached to humanoid bones.
 
-These are actual skinned 3D meshes. The provisioner and CI verify VRM metadata, mapped humanoid bones, full-body skin joints, vertex weights and an authored Blink facial blendshape. The Babylon runtime updates the VRM manager and animates real bones; blinks and optional smiles use the model's facial blendshapes. The front-facing title camera does not orbit or turn the cast.
+These are actual skinned 3D meshes. The provisioner and CI verify VRM metadata, mapped humanoid bones, full-body skin joints, vertex weights and an authored Blink facial blendshape. The Babylon runtime updates the VRM manager and animates real bones; blinks and optional smiles use the model's facial blendshapes. The title camera sits on the VRM 0.x front side (-Z), remains fixed, and frames the enlarged 6.4 m cast. The whole detailed campus is positioned behind the lineup.
 
-The VRoid sources are CC0 1.0 sample/preview avatars, not bespoke final character likenesses. The penguin girl is a humanoid anime avatar wearing an authored 3D penguin costume, rather than a standalone penguin creature. The original portrait artwork remains on the bottom cards, separate from the 3D stage models.
+The VRoid sources are CC0 1.0 sample/preview avatars, not bespoke final character likenesses. The penguin girl is the distinct Vita anime-girl avatar wearing a redesigned 3D penguin-idol outfit. Her human face, eyes and hair remain visible; the animal-like penguin head, beak and eye patches from the former costume were removed. Five matching portrait previews are provisioned for the five bottom roster cards. The original portrait artwork remains on the bottom cards, separate from the 3D stage models.
 
 This demo has bone-driven idle, wave and cheer motion. It does not yet implement webcam face capture, microphone lip-sync, VMC/OSC tracking input or a desktop VTuber tracking app.
 
