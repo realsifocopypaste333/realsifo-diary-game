@@ -77,6 +77,7 @@ assert.ok(ogg.length > 250000, "The soundtrack must be a real full-length OGG fi
 assert.equal(ogg.toString("ascii", 0, 4), "OggS", "The soundtrack must have a valid OGG page signature");
 const credits = await readFile(new URL("../public/audio/MUSIC-CREDITS.txt", import.meta.url), "utf8");
 assert.ok(credits.includes("CC0 1.0"), "The selected soundtrack must have track-level CC0 metadata");
+assert.ok(credits.includes("\n"), "The music credits must be formatted as readable lines");
 
 assert.equal(manifest.mascot.file, "idol-penguin.gltf");
 assert.equal(penguin.asset?.version, "2.0");
