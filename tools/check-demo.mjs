@@ -244,7 +244,7 @@ assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have 
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("buildMotionLibrary") && main.includes("createVrmMotionDriver"), "The live cast must use retargeted animation clips rather than canned sinusoidal poses");
-assert.ok(!main.includes('"Interact"') || main.includes("Interact") === false, "The title scene must not require the generic broad Interact clip as its greeting");
+assert.ok(main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop"].filter(name => !library.has(name));') && !main.includes('const missing = ["Idle_Loop", "Idle_Talking_Loop", "Interact"]'), "The title scene must require only the idle/talking base clips, never a generic broad Interact greeting");
 assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting"), "Greetings must use a character-specific inner hand with small wrist beats");
 assert.ok(motionRuntime.includes("const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85)") && motionRuntime.includes("addMotion(\"spine\", -0.020 * listening"), "Listening must have a dedicated attentive lean and acknowledgement nods");
 assert.ok(motionRuntime.includes("const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1]") && motionRuntime.includes("talkGestureBeat"), "Talking must use irregular nods and compact conversational hand beats");
