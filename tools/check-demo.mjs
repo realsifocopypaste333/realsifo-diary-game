@@ -79,11 +79,14 @@ assert.ok(html.includes('class="roster-card violet selected"'), "The penguin car
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
-assert.ok(main.includes("slot.setEnabled(characterId === id)") && main.includes("slot.setEnabled(item.id === selectedCharacter)"), "Only the selected character may occupy the hero stage");
+assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "All five live VRM characters must remain enabled at their own stage positions");
 assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
-assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(FEATURED_STAGE_X, 8.2, 0))"), "The title camera must face the selected hero from the VRM 0.x front side");
+assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, -6))"), "The title camera must frame all five characters from the VRM 0.x front side");
 assert.ok(main.includes("height: 10.8"), "The featured model must be enlarged for a dominant waist-up title composition");
-assert.ok(main.includes("camera.fov = 0.58"), "The fixed camera must tightly frame the half-body hero");
+assert.ok(main.includes("camera.fov = 0.58") && main.includes("14.5"), "The fixed camera must frame the five-character half-body lineup");
+assert.ok(main.includes('{ id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.125'), "Realsifo must have a visible main-stage position");
+assert.ok(main.includes("material.directIntensity = Math.min(material.directIntensity, 0.78)") && main.includes("material.environmentIntensity = Math.min(material.environmentIntensity, 0.38)"), "Imported VRM texture lighting must be toned down without replacing textures");
+assert.ok(main.includes("hemi.intensity = 0.72") && main.includes("sun.intensity = 1.02") && main.includes("imageProcessing.exposure = 0.9"), "The scene lighting must prevent washed-out character textures");
 assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have its portrait restored before loading its live 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
@@ -93,7 +96,7 @@ assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect re
 assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
 assert.ok(main.includes("manager.morphing(name, Math.max(0, blink))"), "The runtime must animate authored VRM blink blendshapes");
 assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the redesigned anime-girl idol outfit");
-assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The selected silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
+assert.ok(main.includes("Darkness") && main.includes("Keep Darkness"), "The silver-haired anime girl identity must be preserved beneath restrained penguin accessories");
 assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-idol-soft-hood-back"), "The old animal-like penguin head/hood must be fully removed");
 assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
@@ -155,4 +158,4 @@ assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded")
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five selectable CC0 VRM avatars, one large natural half-body hero, matching card portraits and a detailed campus.");
+console.log("Demo checks passed: five simultaneous half-body CC0 VRM avatars, visible Realsifo, matching card portraits, natural poses and balanced materials.");
