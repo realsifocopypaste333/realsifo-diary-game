@@ -377,7 +377,9 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     phase: item.phase,
     mode: "idle",
     update(time, pointerX = 0, pointerY = 0, focus = false) {
-      applyClipPose(time, pointerX, pointerY, focus);
+      const state = applyClipPose(time, pointerX, pointerY, focus);
+      this.mode = state.talking ? "talking" : state.activeClip;
+      return state;
     }
   };
 }
