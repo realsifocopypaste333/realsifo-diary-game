@@ -1,10 +1,23 @@
 {
   "name": "idol-pinguin-menu-demo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Original Babylon.js 3D title-menu demo for IDOL PINGUIN.",
-  "engines": { "node": ">=22" },
-  "scripts": { "build": "node tools/build.mjs", "start": "npm run build && node tools/serve.mjs", "serve": "node tools/serve.mjs" },
-  "dependencies": { "@babylonjs/core": "5.19.0", "@babylonjs/loaders": "5.19.0", "babylon-vrm-loader": "2.0.0" },
-  "devDependencies": { "esbuild": "0.25.5" }
+  "description": "Original Babylon.js 3D IDOL PINGUIN menu, auto-provisioned CC0 VRM preview cast and original layered background score.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "assets": "node tools/provision-assets.mjs",
+    "build": "node tools/build.mjs",
+    "start": "npm run assets && npm run build && node tools/serve.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "5.19.0",
+    "@babylonjs/loaders": "5.19.0",
+    "babylon-vrm-loader": "2.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
 }
