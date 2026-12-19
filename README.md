@@ -1,10 +1,10 @@
-# IDOL PINGUIN — Babylon.js 3D Anime Title Menu
+# IDOL PINGUIN — Full-screen Babylon.js Anime Campus Demo
 
-An original menu-only demo built for the supplied IDOL PINGUIN reference. The scene uses Babylon.js 5.19.0 and the VRM 0.x humanoid loader. It does not use Three.js or a starter-template UI.
+An original 3D title-screen demo based on the supplied IDOL PINGUIN reference. The whole background is now a real imported GLB campus environment, and the animated VRM cast is placed at full size in the foreground. The project uses Babylon.js 5.19.0 — not Three.js and not a flat image of a 3D scene.
 
 ## Run locally
 
-Requirements: Node.js 22+ and npm. The first start downloads four CC0 VRoid anime models from handy.moe and generates the local penguin glTF.
+Requirements: Node.js 22+ and npm. First start needs internet to provision the CC0 3D environment, character models and soundtrack. All files are cached under `public/` for later offline starts.
 
 ```bash
 git clone -b demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
@@ -15,50 +15,40 @@ npm start
 
 Open http://127.0.0.1:8000/.
 
-After the assets have been downloaded, `npm start` reuses the local models and rebuilds the menu.
+## Full 3D anime campus
 
-## Anime 3D cast and character motion
+- The stage imports the complete **Japanese School and City Street** scene from 3DAssets.dev: 165 meshes, 56k triangles, gate, school blocks, classrooms, covered walkways, fences, courtyard, bikes, cherry trees, vending machine and street. The scene has a true GLB model hierarchy — it is not rebuilt from primitive boxes.
+- A separate stylized **Anime School Classroom** GLB from Mint is added as a cutaway classroom diorama.
+- Babylon.js applies ink outlines, cinematic light/fog, bloom, a circular character stage and drifting sakura petals to give the full 3D scene an anime-game look.
+- The environment contains imported animation clips where the source asset provides them; foliage also receives a subtle wind sway.
 
-The demo automatically provisions four real rigged VRM 0.x anime preview models from VRoid Project (pixiv Inc.), distributed under CC0:
-- Shila — Hair sample (female), twin tails and cat-ear hairstyle.
-- Realsifo — Sakurada Fumiriya, school-uniform boy.
-- Silvia — Sendagaya Shino, school-uniform girl.
-- Handoko — Hair sample (male), dark hair and hoodie.
+Both environment models are CC0 1.0 and are downloaded to `public/environment/` automatically. 3DAssets.dev reports its 46-model pack as AI-assisted CC0 geometry; the Mint anime classroom is also CC0 1.0.
 
-The model files, thumbnails, source pages and licence labels are listed in `assets/models/character-manifest.json`. Their CC0 licence permits commercial use, modification and redistribution. The four preview models are not presented as final canon likenesses; the game's final character designs can be customized and approved separately.
+## Full-size 3D character cast
 
-The Babylon.js stage animates the actual VRM humanoid skeletons—not just their root objects—with a looping five-part choreography:
-- Idle breathing, head look and subtle body sway.
-- Wave with shoulder, elbow, wrist and finger motion.
-- Peace pose with a raised hand and finger articulation.
-- Cheer with both arms raised.
-- Dance with alternating arm, hip and leg movements.
+Five 3D characters are loaded into the foreground stage automatically:
+- Shila — VRoid Project CC0 female sample.
+- Realsifo — VRoid Project CC0 male sample.
+- Silvia — VRoid Project CC0 female sample.
+- Handoko — VRoid Project CC0 male sample.
+- Idol Penguin — original glTF mascot with independently animated left/right flippers.
 
-The status label on each character card shows the current animation. Optional bones and face-blink morphs are used only when the loaded VRM has them.
+The four rigged VRM models are CC0 VRoid Project (pixiv Inc.) sample assets. They are preview bases, not final approved likenesses for the named story characters.
 
-Idol Penguin is a separate original glTF 2.0 mascot. Its two flippers are independent nodes and flap in the live Babylon.js stage.
+The Babylon.js humanoid controller drives actual skeleton bones through a staggered loop of breathing/idle, wave, peace, cheer and dance. It animates available shoulders, arms, wrists, fingers, head, chest, hips and legs. Character models occupy the main screen; the bottom cards are selectors/portraits only.
 
-## Campus scene
+## Background music — real audio file
 
-The original Babylon.js scene builds the Komputek School facade, clock tower and clock face, windows, entrance, courtyard, planters, sakura trees, morning lighting and animated falling petals.
+The previous oscillator-generated placeholder was removed. The demo now downloads **Afterschool Sunbeam (PM-19)**, a seamless-loop OGG track from Purple Maple's anime game BGM library. The track-level metadata marks this track CC0 1.0; it is loop-engineered and mastered around -16 LUFS. The music is AI-assisted (ACE-Step 1.5), curated and released by Purple Maple (AI王紫楓).
 
-## Original background music
+The local OGG is stored in `public/audio/afterschool-sunbeam-loop.ogg`. The audio control starts, pauses/mutes and resumes the actual music file. Browsers may block autoplay until the first click or key press; this is handled automatically. Track source and credits are retained in `public/audio/MUSIC-CREDITS.txt`.
 
-The menu includes an original looping instrumental theme made with Web Audio API: sustained chord pads, plucked arpeggios, bass, kick, snare, hi-hats, melodic lead, reverb and master compression at 112 BPM.
-
-Browsers may block autoplay until user interaction. The theme starts automatically where permitted; otherwise the first click or key press unlocks it. The **♫ MUSIC** control in the bottom bar mutes or resumes it.
-
-## External animation research
-
-The code uses direct humanoid-bone choreography for these five menu actions. Useful CC0 source libraries for a future larger motion-capture pass include Quaternius Universal Animation Library (120+ universal-rig clips) and Universal Animation Library 2 (130+ clips). Those packs are source motion libraries requiring retargeting to the VRM skeleton before use; the repository does not claim their raw clips are already integrated.
-
-Mixamo is another large royalty-free humanoid motion source for personal, commercial and game projects, but downloading and retargeting those clips is a separate asset pipeline.
-
-## Menu controls and scope
+## Controls
 
 - Mouse/touch: select a menu item or character card.
 - Arrow keys: move menu selection.
 - Enter: confirm.
-- Escape: return to the title menu.
+- Escape: return to title menu.
+- **♫ AFTERSCHOOL BGM**: mute or resume the soundtrack.
 
-This remains a title-menu and 3D stage demo. New Game, Continue, Chapter, Gallery, Settings, Credits and Exit currently provide menu feedback; story gameplay, saves, gallery and settings screens are outside this branch.
+This remains a title-menu and 3D stage demo. New Game, Continue, Chapter, Gallery, Settings, Credits and Exit show demo feedback; the story gameplay and save/gallery/settings pages are outside this branch.
