@@ -29,10 +29,14 @@ const camera = new BABYLON.ArcRotateCamera(
   scene
 );
 camera.fov = 0.72;
-camera.lowerRadiusLimit = 20.5;
-camera.upperRadiusLimit = 20.5;
-camera.lowerBetaLimit = 1.34;
-camera.upperBetaLimit = 1.34;
+// Place the camera explicitly on +Z: glTF/VRM characters face +Z by convention.
+// This guarantees the title screen shows their faces, not side profiles.
+camera.setTarget(new BABYLON.Vector3(0, 3.7, -1.5));
+camera.setPosition(new BABYLON.Vector3(0, 8.0, 24.0));
+camera.lowerRadiusLimit = camera.radius;
+camera.upperRadiusLimit = camera.radius;
+camera.lowerBetaLimit = camera.beta;
+camera.upperBetaLimit = camera.beta;
 // The title camera is deliberately not attached to the pointer and never orbits.
 camera.detachControl();
 
