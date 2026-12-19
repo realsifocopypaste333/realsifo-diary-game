@@ -5,6 +5,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 const environmentSource = await readFile(new URL("../src/environment.js", import.meta.url), "utf8");
 const music = await readFile(new URL("../src/music.js", import.meta.url), "utf8");
+const testCss = await readFile(new URL("../src/menu.css", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/models/character-manifest.json", import.meta.url), "utf8"));
 
 function parseGlb(bytes, label) {
@@ -28,6 +29,9 @@ assert.match(html, /id="world"/, "Full-screen Babylon canvas must be present");
 assert.match(html, /id="main-cast"/, "Main cast portrait layer must be present");
 assert.match(html, /id="music-toggle"/, "Music control must be present");
 assert.match(main, /loadAnimeCampus/, "Main scene must load the real detailed campus GLB");
+assert.doesNotMatch(main, /camera\\.alpha\\s*=/, "The main menu camera must stay fixed without orbiting around the scene");
+assert.ok(testCss.includes("anime-idle-breathe"), "The main character portraits must have gentle anime idle motion");
+assert.ok(testCss.includes("cast-entrance"), "The cast must enter with a cinematic staged reveal");
 assert.match(main, /setCharacterPortrait/, "Main character images must use the roster portrait loader");
 assert.match(main, /stageImage\.src = imageUrl/, "Main stage and card must use the exact same portrait URL");
 assert.match(main, /cardImage\.src = imageUrl/, "Character card must use the shared portrait URL");
