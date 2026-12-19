@@ -1,5 +1,3 @@
-import { CellMaterial } from "@babylonjs/materials/cell/cellMaterial";
-
 const BUILDINGS = [
   { file: "japanese-school-building.glb", name: "Komputek Main School", x: 0, z: -35, height: 16, yaw: 0 },
   { file: "modern-university-building.glb", name: "University Science Wing", x: -40, z: -36, height: 16, yaw: -0.18 },
