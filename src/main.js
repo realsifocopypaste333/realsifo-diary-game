@@ -241,9 +241,10 @@ function attachModelToStage(id, rootNode, meshes, targetHeight, x, z, rotation=0
   const scale = targetHeight/bounds.height;
   rootNode.parent = slot;
   slot.scaling.setAll(scale);
-  slot.position.set(x,-bounds.minY*scale,z);
+  const baseY = -bounds.minY*scale;
+  slot.position.set(x,baseY,z);
   slot.rotation.y = rotation;
-  slot.metadata = { characterId:id, idlePhase:roster.find(item=>item.id===id)?.x || 0 };
+  slot.metadata = { characterId:id, idlePhase:roster.find(item=>item.id===id)?.x || 0, baseY };
   avatarSlots.set(id,slot);
   return slot;
 }
@@ -494,7 +495,7 @@ engine.runRenderLoop(()=>{
   avatarSlots.forEach((slot,id)=>{
     const phase = roster.find(item=>item.id===id)?.x || 0;
     const amplitude = id==="idol_penguin" ? 0.10 : 0.035;
-    slot.position.y = Math.sin(frameTime*1.55 + phase)*amplitude;
+    slot.position.y = (slot.metadata?.baseY || 0) + Math.sin(frameTime*1.55 + phase)*amplitude;
     slot.rotation.y = Math.PI + Math.sin(frameTime*0.35 + phase)*0.035;
   });
   for (const [id,controller] of motionControllers) {
