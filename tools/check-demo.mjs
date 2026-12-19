@@ -177,7 +177,11 @@ assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./model
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
 assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "All five live VRM characters must remain enabled at their own stage positions");
-assert.ok(main.includes("const bodySilhouetteWidth = Math.max(item.height * 0.18, shoulderSpan * 1.2, 1.72)"), "Each avatar's usable stage width must come from measured shoulder and head width, not T-pose armspan");
+assert.ok(main.includes("const bodySilhouetteWidth = Math.max(") && main.includes("headSilhouetteWidth * 1.18") && main.includes("shoulderSpan * 1.20"), "Each avatar spacing bound must include measured shoulder span and real head/hair width, never T-pose armspan");
+const stageMeshesDeclaration = main.indexOf("const stageMeshes = [];");
+const stageMetadataAssignment = main.indexOf("slot.metadata = {");
+assert.ok(stageMeshesDeclaration >= 0 && stageMetadataAssignment >= 0 && stageMeshesDeclaration < stageMetadataAssignment, "The stage mesh registry must be initialized before slot metadata references it");
+assert.ok(main.includes("slot.metadata.skinMaterialCount = skinMaterials") && main.includes("has no verified _SKIN material slots"), "A model without audited skin slots must not silently load with chalk-white materials");
 assert.ok(main.includes("function arrangeCast()") && main.includes('ids: ["shila", "realsifo", "silvia"]') && main.includes('ids: ["handoko", "idol_penguin"]'), "The stage must use the measured 3+2 waist-up group portrait layout");
 assert.ok(main.includes("const gap = Math.max(1.05, widest * 0.42)") && main.includes("slot.position.set(centerX, slot.metadata.baseY + row.lift, row.z)"), "Each character must have a padded silhouette gap and a vertically separated row");
 assert.ok(main.includes("function setUpperBodyClip(slot, enabled, waistY)") && main.includes("new BABYLON.Plane(0, -1, 0, waistY)"), "The upper row must be clipped at the waist using the correctly oriented world plane");
