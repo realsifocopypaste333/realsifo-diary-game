@@ -18,7 +18,18 @@ assert.match(main, /babylon-vrm-loader|vrmManagers/, "VRM loader manager must be
 assert.match(music, /startScheduler/, "Music sequencer must have a scheduler");
 assert.match(music, /kick\(/, "Music must contain a kick drum part");
 assert.match(music, /snare\(/, "Music must contain a snare part");
-assert.equal(manifest.humanoids.length, 4, "Four CC0 VRM preview sources must be defined");
+assert.equal(manifest.humanoids.length, 4, "Four CC0 VRM anime sources must be defined");
+assert.equal(manifest.project_license,"CC0 1.0");
+assert.ok(manifest.humanoids.every(item=>item.model_url.startsWith("https://handy.moe/3d/files/") && item.license==="CC0 1.0"),"Every model must come from the documented CC0 VRoid library");
+assert.match(main,/createHumanoidMotionController/,"Real humanoid-bone animation controller must exist");
+for (const action of ["idle","wave","peace","cheer","dance"]) {
+  assert.ok(main.includes('"'+action+'"') || main.includes('mode === "'+action+'"'),"Humanoid motion must include "+action);
+}
+assert.match(main,/leftUpperArm/,"Animation must articulate upper arms");
+assert.match(main,/leftLowerArm/,"Animation must articulate elbows/forearms");
+assert.match(main,/IndexProximal/,"Animation must articulate fingers where present");
+assert.match(main,/Flipper Left/,"Penguin must have articulated flippers");
+
 for (const item of manifest.humanoids) {
   const modelPath = new URL("../public/models/" + item.file, import.meta.url);
   const bytes = await readFile(modelPath);
@@ -33,8 +44,10 @@ for (const item of manifest.humanoids) {
 }
 assert.equal(manifest.mascot.file, "idol-penguin.gltf");
 assert.equal(penguin.asset?.version, "2.0");
-assert.ok(penguin.nodes?.[0]?.children?.length >= 5, "Penguin parts must share one root node");
+assert.ok(penguin.nodes?.[0]?.children?.length >= 7, "Penguin parts must share one root node");
+assert.ok(penguin.nodes?.some(node=>/Flipper Left/i.test(node.name||"")),"Penguin left flipper must be an independent node");
+assert.ok(penguin.nodes?.some(node=>/Flipper Right/i.test(node.name||"")),"Penguin right flipper must be an independent node");
 assert.ok(penguin.meshes?.length >= 5, "Custom penguin must contain multiple mesh parts");
 assert.ok(penguin.meshes.every(mesh => mesh.primitives?.length), "Every penguin material group must have renderable primitives");
 await stat(penguinPath);
-console.log("Demo checks passed: Babylon canvas, auto-load path, layered music, CC0 manifest and generated 3D penguin glTF.");
+console.log("Demo checks passed: Babylon scene, CC0 anime VRMs, skeleton choreography, layered music and articulated penguin glTF.");
