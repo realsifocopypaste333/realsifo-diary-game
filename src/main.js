@@ -327,7 +327,7 @@ function attachModel(item, rootNode, meshes, manager) {
 }
 
 function setUpperBodyClip(slot, enabled, waistY) {
-  const plane = enabled ? new BABYLON.Plane(0, 1, 0, -waistY) : null;
+  const plane = enabled ? new BABYLON.Plane(0, -1, 0, waistY) : null;
   for (const mesh of slot.metadata.stageMeshes || []) {
     mesh.metadata = mesh.metadata || {};
     let clipState = mesh.metadata.idolPenguinUpperBodyClip;
@@ -391,8 +391,16 @@ function arrangeCast() {
       setUpperBodyClip(slot, row.clip, slot.metadata.waistY);
 
       for (const mesh of slot.metadata.stageMeshes || []) {
-        if (row.clip) shadowGenerator.removeShadowCaster(mesh);
-        else shadowGenerator.addShadowCaster(mesh, false);
+        mesh.metadata = mesh.metadata || {};
+        if (row.clip) {
+          if (mesh.metadata.idolPenguinShadowCaster) {
+            shadowGenerator.removeShadowCaster(mesh);
+            mesh.metadata.idolPenguinShadowCaster = false;
+          }
+        } else if (!mesh.metadata.idolPenguinShadowCaster) {
+          shadowGenerator.addShadowCaster(mesh, false);
+          mesh.metadata.idolPenguinShadowCaster = true;
+        }
       }
 
       if (row.clip) {
