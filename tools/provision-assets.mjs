@@ -138,4 +138,4 @@ const readyFiles = await Promise.all([
   stat(join(environmentDir, "anime-classroom.glb")),
   stat(join(audioDir, "berry-soda-loading-loop.ogg"))
 ]);
-console.log("Asset provisioning complete:", readyFiles.length, "shared card portraits, detailed 3D environments and upbeat CC0 title music are ready.");
+console.log("Asset provisioning complete:", readyFiles.length, "runtime assets (4 shared card portraits, 2 detailed 3D environments and 1 upbeat CC0 title track) are ready.");
