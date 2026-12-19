@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "policy": "Detailed realistic CC0 3D campus assets only. No low-poly or faceted substitute assets.",
+  "assets": [
+    {
+      "id": "japanese_school",
+      "display_name": "Japanese School Building",
+      "file": "japanese-school-building.glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/ebe4a727a163962c153520cd667da643630ef620442c4940944eb1e1830634ea",
+      "source_page": "https://mint.gg/free-3d-models/japanese-school-building",
+      "license": "CC0 1.0",
+      "triangles": 19496,
+      "minimum_bytes": 1800000
+    },
+    {
+      "id": "modern_university",
+      "display_name": "Modern University Building",
+      "file": "modern-university-building.glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/eeb5be2565f5c5a2722f4bc0744e17e994a4083818afd72dd3328f8a520d847c",
+      "source_page": "https://mint.gg/free-3d-models/modern-university-building",
+      "license": "CC0 1.0",
+      "triangles": 19342,
+      "minimum_bytes": 1600000
+    },
+    {
+      "id": "college_building",
+      "display_name": "College Building",
+      "file": "college-building.glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/d0b3e2057a0d1c652f75a183ad6ec9cfb53957b15418335354c60d77364a9467",
+      "source_page": "https://mint.gg/free-3d-models/college-building",
+      "license": "CC0 1.0",
+      "triangles": 19164,
+      "minimum_bytes": 2600000
+    },
+    {
+      "id": "red_brick_schoolhouse",
+      "display_name": "Red Brick Schoolhouse",
+      "file": "red-brick-schoolhouse.glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/6835e06d5320b6c4b7ce89ec0d04b9ec9f732e38214869c5f53c44929b1039e7",
+      "source_page": "https://mint.gg/free-3d-models/red-brick-schoolhouse",
+      "license": "CC0 1.0",
+      "triangles": 19062,
+      "minimum_bytes": 2600000
+    },
+    {
+      "id": "japanese_maple",
+      "display_name": "Japanese Maple Tree",
+      "file": "japanese-maple-tree.glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/1c21e5be4ea577525280f371417023c6eb07088da4c717f8d113534254d351df",
+      "source_page": "https://mint.gg/free-3d-models/japanese-maple-tree",
+      "license": "CC0 1.0",
+      "triangles": 18806,
+      "minimum_bytes": 2400000
+    }
+  ]
+}
