@@ -37,6 +37,11 @@ assert.match(main, /Flipper Left/, "Penguin must have articulated flippers");
 assert.ok(environmentSource.includes("komputek-campus.glb"), "The imported outdoor campus model must be used");
 assert.ok(environmentSource.includes("anime-classroom.glb"), "The separate stylized anime classroom must be used");
 assert.match(environmentSource, /renderOutline = true/, "The environment must have anime ink outlines");
+assert.match(environmentSource,/CellMaterial/,"The campus and classroom must use Babylon.js cel shading");
+assert.match(environmentSource,/computeHighLevel = true/,"Anime shading must use multi-level light bands");
+assert.match(main,/ArcRotateCamera\("campus-camera", Math\\.PI \/ 2/,"The camera must face the foreground character stage");
+assert.ok(main.includes("slotInfo.z"),"The main cast must be positioned on the front stage");
+
 assert.ok(music.includes("afterschool-sunbeam-loop.ogg"), "The real licensed OGG must be used");
 assert.ok(music.includes("audio.loop = true"), "The OGG track must loop seamlessly");
 assert.doesNotMatch(music, /AudioContext|createOscillator/, "The old synthesized placeholder music must be removed");
