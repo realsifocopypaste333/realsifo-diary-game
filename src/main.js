@@ -169,7 +169,7 @@ function attachModel(item, rootNode, meshes) {
   const ring = BABYLON.MeshBuilder.CreateTorus("character-selection-ring-" + item.id, {
     diameter: 1.72, thickness: 0.042, tessellation: 96
   }, scene);
-  ring.position.set(FEATURED_STAGE_X, 0.09, item.z);
+  ring.position.set(item.x, 0.09, item.z);
   ring.setEnabled(false);
   const ringMaterial = new BABYLON.StandardMaterial("character-ring-material-" + item.id, scene);
   ringMaterial.diffuseColor = BABYLON.Color3.FromHexString(item.id === "idol_penguin" ? "#ffe18b" : "#71dcff");
