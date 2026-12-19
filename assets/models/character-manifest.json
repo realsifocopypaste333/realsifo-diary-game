@@ -5,18 +5,12 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "Only the card-selected avatar is imported into the live Babylon.js scene. Changing cards disposes the previous VRM and its GPU/simulation resources. Runtime playback now uses only the relaxed Quaternius Idle_Loop VRMA animation; dance, cast and jump source clips remain archived but are intentionally not auto-played because their high-arm poses do not suit the half-body VTuber layout. Procedural motion uses low-amplitude breathing, weight shifts, occasional low chest-level hand gestures, small listening/talking nods, gaze and blinks. Final arm damping returns shoulders, elbows and hands toward each model's lowered rest pose.",
+  "notice": "Only the card-selected avatar is imported into the live Babylon.js scene. Changing cards disposes the previous VRM and its GPU/simulation resources. All imported motion clips and motion libraries have been removed. The selected avatar uses an original procedural idle controller generated from its own VRM rest pose: slow breathing, tiny counterbalanced body sway, subtle head settling, occasional gaze shifts and irregular blinks. Upper arms, lower arms and hands are never modified by the controller.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
     "authored Blink facial blendshape",
-    "Quaternius CC0 Idle_Loop authored humanoid animation",
     "per-avatar quaternion retargeting from source rig rest pose to VRM rest pose",
-    "0.68-second spherical interpolation between authored motion clips",
-    "original inner-facing greeting wave with eased lift, wrist beats and settle",
-    "dedicated listening lean with two acknowledgement nods",
-    "irregular talking nods and compact chest-level conversational hand beats",
-    "delight reaction kept close to the chest to protect neighbouring silhouettes",
     "inhale/hold breathing contour, asymmetric weight shifts and post-gesture settling",
     "smoothed pointer-follow gaze plus irregular glances away and return",
     "VRM LookLeft/LookRight/LookUp/LookDown gaze expressions",
@@ -38,15 +32,17 @@
     "only the card-selected VRM avatar is imported and resident in the live scene",
     "the previous avatar and its GPU meshes, skeleton, materials, textures, spring solver and motion driver are disposed on card change",
     "five independent selectable roster cards with matching local model portraits",
-    "VRMA 1.0 reader for standard VRM humanoid animation channels",
-    "0.68-second spherical crossfades between performance clips",
-    "custom VTuber greetings, listening lean, talking nods, chest-level hand cues, inhale/hold breathing, gaze shifts and irregular blinks",
     "one active VRM spring-bone update per rendered frame",
     "adaptive GPU render scaling and reduced ambient particle count",
-    "only the relaxed Idle_Loop VRMA clip is loaded by the runtime",
     "archive-only CC0 dance/cast/jump clips are not auto-played",
-    "final arm damping keeps shoulders, elbows and hands close to each avatar's lowered rest pose",
-    "brief low chest-level hand gestures, subtle breathing, small weight shifts, short listening/talking nods, natural gaze and irregular blinks"
+    "brief low chest-level hand gestures, subtle breathing, small weight shifts, short listening/talking nods, natural gaze and irregular blinks",
+    "original procedural idle motion generated directly from each selected VRM's captured rest pose",
+    "slow inhale/exhale rib-cage breathing with independent spine and chest counter-rotation",
+    "very low-amplitude balance sway and posture settling",
+    "occasional smoothed eye/head glances with brief natural holds",
+    "irregular natural blink cadence using the VRM's authored facial blendshape",
+    "upper-arm, lower-arm and hand bones are never modified by the motion controller",
+    "one selected VRM motion update per rendered frame followed by spring-bone simulation"
   ],
   "vtuber_runtime_not_included": [
     "webcam face tracking",
@@ -113,42 +109,24 @@
     "format": "VRM 0.x humanoid skeleton; original Darkness anime-girl design with small monochrome penguin-idol jewelry accents",
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
-  "motion_library": {
-    "name": "Quaternius Universal Animation Library — VRMA performance pack",
-    "creator": "Quaternius",
-    "source": "https://quaternius.com/packs/universalanimationlibrary.html",
-    "derived_from": "https://github.com/ekza-space/ekza-studio/tree/main/apps/web/public/library/animations",
-    "upstream_commit": "b7e3e92f25d2656caace50c0869aeef0d562dbf3",
-    "format": "VRMA 1.0 / VRMC_vrm_animation",
-    "files": [
-      {
-        "file": "public/motions/vrma/idle.vrma.b64",
-        "animation": "Idle_Loop"
-      },
-      {
-        "file": "public/motions/vrma/dance.vrma.b64",
-        "animation": "Dance_Loop"
-      },
-      {
-        "file": "public/motions/vrma/cast.vrma.b64",
-        "animation": "Spell_Simple_Shoot"
-      },
-      {
-        "file": "public/motions/vrma/jump-loop.vrma.b64",
-        "animation": "Jump_Loop"
-      }
+  "runtime_display": "The selected front-facing waist-up VRM VTuber uses original procedural natural-idle motion: quiet breathing, tiny balance shifts, occasional soft glances and irregular blinks. Arms and hands stay in the avatar's authored rest pose.",
+  "animation_system": {
+    "name": "Original procedural natural-idle controller",
+    "source": "src/vrm-motion.js",
+    "method": "Babylon.js quaternion offsets calculated locally from the selected VRM's captured rest pose",
+    "imported_animation_assets": [],
+    "runtime_behaviour": [
+      "slow rib-cage breathing",
+      "tiny counterbalanced weight sway",
+      "subtle neck and head settling",
+      "occasional smoothed gaze shifts",
+      "irregular blinks"
     ],
-    "license": "CC0 1.0",
-    "runtime": "Base64 text is decoded to GLB bytes in the browser, parsed by src/vrma.js, then retargeted to the selected VRM 0.x humanoid skeleton.",
-    "runtime_active_clips": [
-      "Idle_Loop"
-    ],
-    "runtime_archive_only_clips": [
-      "Dance_Loop",
-      "Spell_Simple_Shoot",
-      "Jump_Loop"
-    ],
-    "runtime_note": "Only idle.vrma.b64 is fetched at runtime. Other CC0 clips remain in the repository as optional assets but are not auto-played."
-  },
-  "runtime_display": "The selected front-facing waist-up VRM VTuber uses a relaxed idle loop and low-amplitude natural gestures. Arms are blended back toward the avatar's lowered rest pose; the dance, cast and jump clips are not played automatically."
+    "arm_policy": "Upper arms, lower arms and hands are never written by the controller; each avatar keeps its own authored relaxed arm pose.",
+    "removed_motion_systems": [
+      "external motion clips",
+      "source-rig retargeting",
+      "preauthored performance gestures"
+    ]
+  }
 }

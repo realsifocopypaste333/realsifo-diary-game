@@ -5,7 +5,6 @@ import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
 import { createVrmMotionDriver } from "./vrm-motion.js";
-import { parseVrmaAnimation } from "./vrma.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -96,7 +95,6 @@ let selectedMenuIndex = 0;
 let toastTimer = null;
 let frameTime = 0;
 let campusState = null;
-let motionLibrary = null;
 let manifestItems = new Map();
 let currentAvatar = null;
 let selectionGeneration = 0;
@@ -597,26 +595,6 @@ function setCardPortrait(item) {
   }, { once: true });
 }
 
-async function loadMotionLibrary() {
-  renderStatus.textContent = "LOADING CC0 VRMA MOTION PACK";
-  const files = ["idle.vrma"];
-  const parsed = await Promise.all(files.map(async file => {
-    const response = await fetch("./motions/vrma/" + file + ".b64", { cache: "force-cache" });
-    if (!response.ok) throw new Error("Missing VRMA animation asset: " + file);
-    const encoded = (await response.text()).trim();
-    const binary = atob(encoded);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return parseVrmaAnimation(bytes, file);
-  }));
-  const library = new Map(parsed.map(clip => [clip.name, clip]));
-  const required = ["Idle_Loop"];
-  const missing = required.filter(name => !library.has(name));
-  if (missing.length) throw new Error("VRMA motion pack is incomplete: " + missing.join(", "));
-  console.info("Loaded CC0 VRMA 1.0 clips:", [...library.keys()].join(", "));
-  return library;
-}
-
 async function loadCharacter(item) {
   const card = document.querySelector('[data-character="' + item.id + '"]');
   const status = card?.querySelector(".portrait-status");
@@ -636,7 +614,7 @@ async function loadCharacter(item) {
     }
     slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
     if (item.mascot) buildPenguinIdolOutfit(manager);
-    motion = createVrmMotionDriver(item, manager, motionLibrary);
+    motion = createVrmMotionDriver(item, manager);
     avatarMotions.set(item.id, motion);
     avatarManagers.set(item.id, manager);
     if (status && !status.hidden) status.textContent = "3D VTUBER READY";
@@ -648,8 +626,7 @@ async function loadCharacter(item) {
 }
 
 async function loadCharacters() {
-  renderStatus.textContent = "LOADING ONE-AT-A-TIME VRM VTUBER ROSTER";
-  motionLibrary = await loadMotionLibrary();
+  renderStatus.textContent = "LOADING VRM VTUBERS · BUILDING NATURAL MOTION";
   const response = await fetch("./models/manifest.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Run npm start once to provision the rigged VRM character models.");
   const manifest = await response.json();

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import * as BABYLON from "@babylonjs/core";
-import { buildMotionLibrary, createVrmMotionDriver } from "../src/vrm-motion.js";
-import { parseVrmaAnimation } from "../src/vrma.js";
+import { createVrmMotionDriver } from "../src/vrm-motion.js";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
@@ -10,8 +9,6 @@ const environmentSource = await readFile(new URL("../src/environment.js", import
 const provisioner = await readFile(new URL("../tools/provision-assets.mjs", import.meta.url), "utf8");
 const music = await readFile(new URL("../src/music.js", import.meta.url), "utf8");
 const motionRuntime = await readFile(new URL("../src/vrm-motion.js", import.meta.url), "utf8");
-const motionBytes = await readFile(new URL("../public/motions/universal-animation-library.glb", import.meta.url));
-const motionLicense = await readFile(new URL("../public/motions/LICENSE-ANIMATIONS.txt", import.meta.url), "utf8");
 const buildSource = await readFile(new URL("../tools/build.mjs", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/models/character-manifest.json", import.meta.url), "utf8"));
 const campusManifest = JSON.parse(await readFile(new URL("../assets/environment/campus-assets.json", import.meta.url), "utf8"));
@@ -118,105 +115,57 @@ function inspectSkinTextureDimensions(bytes, label) {
   return { face, body };
 }
 
-function buildSyntheticMotionGroup(name, angle) {
-  const sourceBones = [
-    ["pelvis", "hips"], ["spine_01", "spine"], ["spine_02", "chest"],
-    ["spine_03", "upperChest"], ["neck_01", "neck"], ["Head", "head"],
-    ["clavicle_l", "leftShoulder"], ["upperarm_l", "leftUpperArm"],
-    ["lowerarm_l", "leftLowerArm"], ["hand_l", "leftHand"],
-    ["clavicle_r", "rightShoulder"], ["upperarm_r", "rightUpperArm"],
-    ["lowerarm_r", "rightLowerArm"], ["hand_r", "rightHand"],
-    ["thigh_l", "leftUpperLeg"], ["thigh_r", "rightUpperLeg"]
-  ];
-  return {
-    name,
-    from: 0,
-    to: 30,
-    targetedAnimations: sourceBones.map(([sourceName]) => ({
-      target: { name: sourceName, rotationQuaternion: BABYLON.Quaternion.Identity() },
-      animation: {
-        targetProperty: "rotationQuaternion",
-        framePerSecond: 30,
-        getKeys: () => [
-          { frame: 0, value: BABYLON.Quaternion.Identity() },
-          { frame: 30, value: BABYLON.Quaternion.FromEulerAngles(angle, angle * 0.15, 0) }
-        ]
-      }
-    }))
-  };
-}
-
-const syntheticGroups = [
-  buildSyntheticMotionGroup("Idle_Loop", 0.12),
-  buildSyntheticMotionGroup("Idle_Talking_Loop", 0.24),
-  buildSyntheticMotionGroup("Interact", 0.32)
-];
-const syntheticLibrary = buildMotionLibrary(syntheticGroups);
-assert.deepEqual([...syntheticLibrary.keys()].sort(), ["Idle_Loop", "Idle_Talking_Loop"].sort(), "Motion extraction must retain the authored idle and conversational clips without relying on generic interaction animation");
 const targetNames = [
   "hips", "spine", "chest", "upperChest", "neck", "head",
-  "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
-  "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
-  "leftUpperLeg", "rightUpperLeg"
+  "leftUpperArm", "leftLowerArm", "leftHand",
+  "rightUpperArm", "rightLowerArm", "rightHand"
 ];
 const humanoidBone = Object.fromEntries(targetNames.map(name => [
-  name,
-  { rotationQuaternion: BABYLON.Quaternion.Identity() }
+  name, { rotationQuaternion: BABYLON.Quaternion.Identity() }
 ]));
+// Non-identity arm rests prove that every avatar keeps its own authored pose.
+humanoidBone.leftUpperArm.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(0.18, 0.02, 0.31);
+humanoidBone.leftLowerArm.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(-0.12, 0.01, 0.08);
+humanoidBone.rightUpperArm.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(0.16, -0.02, -0.29);
+humanoidBone.rightLowerArm.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(-0.10, -0.01, -0.07);
+const armBones = ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"];
+const authoredArmRest = new Map(armBones.map(name => [name, humanoidBone[name].rotationQuaternion.clone()]));
 const presetCalls = [];
-const morphCalls = [];
 const syntheticManager = {
   humanoidBone,
-  ext: {
-    blendShapeMaster: {
-      blendShapeGroups: ["blink", "lookleft", "lookright", "lookup", "lookdown", "joy", "a"]
-        .map(presetName => ({ presetName }))
-    }
-  },
+  ext: { blendShapeMaster: { blendShapeGroups: ["blink", "lookleft", "lookright", "lookup", "lookdown"].map(presetName => ({ presetName })) } },
   getMorphingList: () => ["Blink"],
   morphingPreset: (name, value) => presetCalls.push([name, value]),
-  morphing: (name, value) => morphCalls.push([name, value])
+  morphing: () => {}
 };
-const syntheticDriver = createVrmMotionDriver(
-  { id: "motion-test", name: "Motion Test", phase: 0 },
-  syntheticManager,
-  syntheticLibrary
-);
+const syntheticDriver = createVrmMotionDriver({ id: "motion-test", name: "Motion Test", phase: 0 }, syntheticManager);
+const angularDistance = (a, b) => {
+  const dot = Math.min(1, Math.abs(BABYLON.Quaternion.Dot(a, b)));
+  return 2 * Math.acos(dot);
+};
 const idleState = syntheticDriver.update(0.5);
-assert.equal(idleState.activeClip, "Idle_Loop");
-assert.ok(Math.abs(humanoidBone.hips.rotationQuaternion.x) > 0.015, "Retargeted idle must change the VRM hips quaternion");
-assert.equal(syntheticDriver.update(10.0).transitioning, true, "The conversational motion must ease in from the authored idle");
-const talkState = syntheticDriver.update(10.7, 0.7, 0.1, true);
-assert.equal(talkState.activeClip, "Idle_Talking_Loop", "The authored talking loop must become active after crossfade");
-assert.equal(talkState.talking, true, "The motion director must report the talking state");
-assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "Pointer gaze must drive the VRM right-look expression");
-assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talking motion must add a restrained A mouth shape");
-const listeningState = syntheticDriver.update(18.2);
-assert.equal(listeningState.listening, true, "The cast must enter a distinct attentive listening pose");
-const greetingState = syntheticDriver.update(22.6);
-assert.equal(greetingState.greeting, true, "The cast must enter a brief, low-amplitude greeting gesture");
-assert.equal(greetingState.activeClip, "Idle_Loop", "The relaxed idle stays active during greetings");
-assert.ok(presetCalls.some(([name]) => name === "joy"), "A natural greeting must drive the authored friendly expression");
-const armAngle = name => {
-  const q = humanoidBone[name].rotationQuaternion;
-  return 2 * Math.acos(Math.min(1, Math.abs(q.w)));
-};
-for (const name of ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"]) {
-  assert.ok(armAngle(name) < 0.12, name + " must stay close to its lowered rest pose during greetings");
-}
-for (const time of [27.0, 36.1, 38.3]) {
-  const state = syntheticDriver.update(time);
-  assert.equal(state.activeClip, "Idle_Loop", "Former dance/cast/jump windows must not trigger arm-raised clips");
-  for (const name of ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"]) {
-    assert.ok(armAngle(name) < 0.12, name + " must remain relaxed after each former performance window");
+assert.equal(idleState.mode, "natural-idle");
+assert.equal(idleState.activeClip, "procedural-natural-idle");
+assert.equal(idleState.talking, false, "Procedural idle must not invent a talking/lip-sync state");
+syntheticDriver.update(2.1);
+const breathingAngle = angularDistance(humanoidBone.chest.rotationQuaternion, BABYLON.Quaternion.Identity());
+assert.ok(breathingAngle > 0.002 && breathingAngle < 0.04, "Breathing must create visible but very small chest movement");
+const pointerState = syntheticDriver.update(2.7, 1, 0.3, true);
+assert.ok(pointerState.gazeX > 0, "Pointer gaze must be followed gently");
+assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "VRM look expressions must follow gaze");
+for (let time = 2.8; time < 24; time += 0.12) syntheticDriver.update(time);
+assert.ok(presetCalls.some(([name, value]) => name === "blink" && value > 0), "The controller must trigger irregular facial blinks");
+for (const time of [0.5, 1.7, 2.7, 8.0, 14.5, 22.6, 39.0]) {
+  syntheticDriver.update(time);
+  for (const name of armBones) {
+    assert.ok(angularDistance(humanoidBone[name].rotationQuaternion, authoredArmRest.get(name)) < 1e-7,
+      name + " must remain exactly at the selected VRM's authored rest pose");
   }
 }
 assert.ok([...Object.values(humanoidBone)].every(node =>
-  Number.isFinite(node.rotationQuaternion.x) &&
-  Number.isFinite(node.rotationQuaternion.y) &&
-  Number.isFinite(node.rotationQuaternion.z) &&
-  Number.isFinite(node.rotationQuaternion.w)
-), "Retargeted bone rotations must remain finite");
+  Number.isFinite(node.rotationQuaternion.x) && Number.isFinite(node.rotationQuaternion.y) &&
+  Number.isFinite(node.rotationQuaternion.z) && Number.isFinite(node.rotationQuaternion.w)
+), "Procedural pose rotations must remain finite");
 
 assert.ok(html.includes('id="world"'), "The real 3D canvas must be present");
 assert.ok(!html.includes('id="main-cast"') && !html.includes("main-cast-image"), "The former enlarged-thumbnail overlay must be removed");
@@ -259,33 +208,15 @@ assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity
 assert.ok(main.includes("setCardPortrait(combined);"), "Every roster card keeps its matching local portrait without importing its 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
-assert.ok(main.includes("createVrmMotionDriver"), "The live character uses the retargeted VRM motion driver");
-assert.ok(main.includes('const required = ["Idle_Loop"]') && main.includes('const files = ["idle.vrma"]'), "The runtime loads only the relaxed idle clip to avoid overhead dance/cast/jump poses");
-assert.ok(motionRuntime.includes('const gestureSide = item.id === "silvia" || item.id === "idol_penguin" ? "left" : "right"') && motionRuntime.includes("const greetingBeat = Math.sin((cycle - 22.0) * 2.8) * greeting"), "Greetings use a restrained low chest-level hand gesture, not an overhead wave");
-assert.ok(motionRuntime.includes("const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85)") && motionRuntime.includes("addMotion(\"spine\", -0.020 * listening"), "Listening must have a dedicated attentive lean and acknowledgement nods");
-assert.ok(motionRuntime.includes("const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1]") && motionRuntime.includes("talkGestureBeat"), "Talking must use irregular nods and compact conversational hand beats");
-assert.ok(motionRuntime.includes("const inhale = Math.sin(breathPhase - 0.65)") && motionRuntime.includes("heldBreath"), "Idle breathing must have an inhale/hold contour and layered weight shifts");
-assert.ok(motionRuntime.includes("state.greeting ? \"greeting\"") && motionRuntime.includes("state.listening ? \"listening\""), "The motion director must expose semantic VTuber states");
-assert.ok(main.includes('fetch("./motions/vrma/" + file + ".b64"') && main.includes("parseVrmaAnimation") && main.includes("library.has(name)"), "The runtime reads and parses the four committed VRMA assets");
-assert.ok(main.includes("motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter)"), "Only the selected VRM gets motion, gaze and spring updates each frame");
-assert.ok(main.includes("engine.setHardwareScalingLevel(constrainedDevice ? 1.55 : 1.15)") && main.includes("antialias: false"), "GPU scaling adapts to constrained hardware");
-assert.ok(main.includes("motion?.update(frameTime") && main.includes("manager.update(springDeltaMs)"), "Humanoid pose and gaze must be applied before spring-bone simulation");
-assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Talking_Loop") && !motionRuntime.includes('clips.has("Interact")'), "The runtime must use authored idle/talk clips plus custom gesture choreography, not a generic interaction animation");
-assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motionRuntime.includes("rest.multiply(key.delta)"), "Animation clips must be retargeted relative to each source and destination rest pose");
-assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
-assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
-assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 42) + 42) % 42"), "The selected character uses one motion and gaze clock");
-assert.ok(motionRuntime.includes('return "Idle_Loop"') && !/clips\.has\("(?:Dance_Loop|Spell_Simple_Shoot|Jump_Loop)"\)/.test(motionRuntime), "Dance, cast and jump source clips are not automatically played on the VTuber stage");
-assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0") && motionRuntime.includes("const smoothing = 1 - Math.exp(-delta * 5.5)"), "Natural gaze must glance away, pause, return, and ease into pointer motion");
-assert.ok(motionRuntime.includes("const gestureSide = item.id === \"silvia\" || item.id === \"idol_penguin\" ? \"left\" : \"right\"") && motionRuntime.includes("const greetingBeat = Math.sin((cycle - 22.0) * 2.8) * greeting"), "The greeting gesture stays low and subtle without raising an arm overhead");
-assert.ok(motionRuntime.includes("RELAXED_ARM_BONE_INFLUENCE") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, current, influence)"), "Arm rotations are damped toward each model's lowered rest pose after gestures");
-assert.ok(motionRuntime.includes("const breathPeriod = 3.35 + 0.18") && motionRuntime.includes("const weightShift = (weightA - weightB * 0.76)") && motionRuntime.includes("addMotion(\"chest\", breathing"), "Natural breathing and irregular weight shifts must be layered over the authored motion");
-assert.ok(motionRuntime.includes("cycle > 9.0 && cycle < 15.6") && motionRuntime.includes("eventPulse(cycle, 22.0, 0.70, 0.65, 0.90)"), "Conversation and greeting gestures stay brief with long relaxed pauses");
-assert.ok(motionRuntime.includes("greeting > 0.05 || delighted > 0.05") && motionRuntime.includes("listening > 0.05 ? 0.075"), "Facial expressions follow low-amplitude gestures and listening");
-assert.ok(!motionRuntime.includes("waveWrist") && !motionRuntime.includes("waveSign * 0.66"), "The old large overhead wave is fully removed");
-assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
-assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
-assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "The former canned gesture controller must be removed");
+assert.ok(main.includes("createVrmMotionDriver(item, manager)"), "The selected VRM must use the new rest-pose procedural controller");
+assert.ok(!main.includes("parseVrmaAnimation") && !main.includes("loadMotionLibrary") && !main.includes("VRMA"), "The browser runtime must not load a legacy animation pack");
+assert.ok(motionRuntime.includes("procedural-natural-idle") && motionRuntime.includes("const breathWave =") && motionRuntime.includes("const slowSway ="), "The new controller must generate breathing and balance motion from scratch");
+assert.ok(motionRuntime.includes("writeBone(\"chest\"") && motionRuntime.includes("writeBone(\"head\""), "The controller must use separate torso and head motion layers");
+assert.ok(motionRuntime.includes("nextGazeAt") && motionRuntime.includes("gazeEndsAt") && motionRuntime.includes("nextBlinkAt"), "Gaze and blinks must be occasional, eased events");
+assert.ok(!/leftUpperArm|rightUpperArm|leftLowerArm|rightLowerArm|leftHand|rightHand/.test(motionRuntime), "The new motion source must never write arm or hand bones");
+assert.doesNotMatch(motionRuntime, /Quaternius|Dance_Loop|Spell_Simple_Shoot|Jump_Loop|wave|greeting|talkGesture/i, "The new controller must contain no legacy animation or gesture routines");
+assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "Former canned gesture controllers must remain removed");
+
 
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
 
@@ -296,44 +227,13 @@ assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-id
 assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
 assert.doesNotMatch(main, /slot\.position\.(?:x|y)\s*=\s*slot\.metadata\.base(?:X|Y)\s*\+/, "Stage anchors must remain fixed; authored bone animation and spring bones drive the character motion");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
-assert.ok(buildSource.includes("publicMotions") && buildSource.includes("dist/motions"), "The authored humanoid motion library must be copied into the browser build");
+assert.ok(!buildSource.includes("publicMotions") && !buildSource.includes("dist/motions"), "The browser build must not bundle legacy motion libraries");
 assert.ok(provisioner.includes("humanBones"), "Asset provisioning must reject avatars without a humanoid mapping");
 assert.ok(provisioner.includes("JOINTS_0"), "Asset provisioning must reject non-skinned mesh geometry");
 assert.ok(provisioner.includes("blendShapeGroups"), "Asset provisioning must require genuine VRM facial expressions");
 
-const vrmaFiles = [["idle.vrma","Idle_Loop"],["dance.vrma","Dance_Loop"],["cast.vrma","Spell_Simple_Shoot"],["jump-loop.vrma","Jump_Loop"]];
-const parsedVrma = new Map();
-for (const [file, expectedName] of vrmaFiles) {
-  const encoded = await readFile(new URL("../public/motions/vrma/" + file + ".b64", import.meta.url), "utf8");
-  const bytes = Buffer.from(encoded.trim(), "base64");
-  const clip = parseVrmaAnimation(bytes, file);
-  assert.equal(clip.name, expectedName, file + " must contain the expected Quaternius animation");
-  assert.ok(clip.tracks.size >= 12 && clip.duration >= 0.2, file + " must contain full humanoid keyframes");
-  parsedVrma.set(clip.name, clip);
-  await stat(new URL("../dist/motions/vrma/" + file + ".b64", import.meta.url));
-}
-assert.equal(parsedVrma.size, 4, "All four CC0 VRMA clips must be present in the build");
 assert.ok(main.includes("await selectCharacter(selectedCharacter)") && main.includes("for (const item of [...manifest.humanoids, manifest.mascot])"), "All five card portraits remain selectable while only one 3D model is loaded");
 assert.ok(main.includes("for (const { mesh, phase, speed } of petals)"), "The render loop avoids allocating a particle array per frame");
-
-const motionDocumentLength = motionBytes.readUInt32LE(12);
-assert.equal(motionBytes.toString("ascii", 0, 4), "glTF", "The bundled Quaternius animation library must be a real GLB");
-assert.equal(motionBytes.readUInt32LE(4), 2, "The bundled Quaternius animation library must use glTF 2.0");
-assert.equal(motionBytes.readUInt32LE(8), motionBytes.length, "The bundled Quaternius GLB length must be intact");
-const motionDocument = JSON.parse(motionBytes.toString("utf8", 20, 20 + motionDocumentLength).replaceAll("\\0", "").trim());
-const motionNames = new Set((motionDocument.animations || []).map(animation => animation.name));
-for (const clip of ["Idle_Loop", "Idle_Talking_Loop", "Interact"]) {
-  assert.ok(motionNames.has(clip), "The Quaternius library must contain the authored " + clip + " animation");
-  const animation = motionDocument.animations.find(entry => entry.name === clip);
-  const animatedRotations = new Set(animation.channels
-    .filter(channel => channel.target?.path === "rotation")
-    .map(channel => motionDocument.nodes[channel.target.node]?.name));
-  for (const bone of ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"]) {
-    assert.ok(animatedRotations.has(bone), clip + " must animate mapped humanoid bone " + bone);
-  }
-}
-assert.ok(motionLicense.includes("CC0 1.0 Universal") && motionLicense.includes("creativecommons.org/publicdomain/zero/1.0/"), "Quaternius animation files must include their CC0 license");
-assert.ok(motionBytes.length > 1_000_000, "The bundled motion data must contain real multi-clip keyframes, not an empty placeholder");
 
 assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
 assert.equal(manifest.mascot.id, "idol_penguin");
@@ -393,8 +293,6 @@ const credits = await readFile(new URL("../public/audio/MUSIC-CREDITS.txt", impo
 assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded");
 
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
-await stat(new URL("../dist/motions/universal-animation-library.glb", import.meta.url));
-await stat(new URL("../dist/motions/LICENSE-ANIMATIONS.txt", import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five collision-spaced same-baseline waist-up VRM avatars with per-model waist clipping, measured head/hair spacing, explicit _SKIN material correction and natural staggered VRM gestures.");
+console.log("Demo checks passed: five waist-up VRM avatars, measured spacing, audited skin materials and the new rest-pose procedural natural-idle controller.");

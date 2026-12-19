@@ -6,7 +6,7 @@ An original 3D title-screen demo based on the supplied IDOL PINGUIN reference. T
 
 ## Run locally
 
-Requirements: Node.js 22+ and npm. First start needs internet to provision the five CC0 rigged VRM avatars, detailed campus architecture/trees and soundtrack. Four CC0 VRMA 1.0 performance clips are stored in the repository under `public/motions/vrma/`. Provisioned model and environment assets are cached under `public/` for later offline starts.
+Requirements: Node.js 22+ and npm. First start needs internet to provision the five CC0 rigged VRM avatars, detailed campus architecture/trees and soundtrack. VTuber motion is generated locally by the project's own procedural controller; no external animation packs or motion downloads are used. Provisioned model and environment assets are cached under `public/` for later offline starts.
 
 ```bash
 git clone -b demo-sifo-diary-game https://github.com/realsifocopypaste333/realsifo-diary-game.git
@@ -37,8 +37,8 @@ All five new campus/environment sources are CC0 1.0. Their exact URLs, source pa
 - Selecting another card releases the previous avatar's meshes, skeleton, materials, textures, spring-bone manager and motion driver before the new model is loaded. Rapid card clicks are serialized so an obsolete load cannot leave a second avatar resident in the scene.
 - The selected model is centered in a large front-facing waist-up frame. The actual rigged 3D model is shown, not a portrait or sprite. The camera stays fixed; the avatar does not spin around.
 - The existing model and material art direction is retained. Only verified skin slots receive the beige-peach colour correction; eyes, lashes, hair and clothing are excluded.
-- The stage plays the relaxed Quaternius **VRMA 1.0 `Idle_Loop`** clip. Dance, cast and jump files remain archived in the repository but are not auto-played because their broad arm poses do not suit a natural half-body VTuber. The Babylon-native reader in `src/vrma.js` retargets the idle clip onto the selected VRM. A final arm-rest blend keeps elbows close to the sides while subtle breathing, weight shifts, brief low hand gestures, listening lean, talking nods, eye gaze and blinks provide motion.
-- The VRMA clip files are stored under `public/motions/vrma/` as base64 text assets so they remain portable through the repository's GitHub content workflow. The browser decodes them locally before parsing; no animation service or Three.js code is required. Their source revision and CC0 terms are recorded in `public/motions/LICENSE-ANIMATIONS.txt`.
+- All previous imported motion clips, parsers and bundled animation libraries have been removed from this branch. The selected VRM now uses a new controller written from scratch in `src/vrm-motion.js`; it calculates each pose from that avatar's own captured rest pose instead of retargeting an unrelated animation rig.
+- The new motion is intentionally understated: slow inhale/exhale in the rib cage, tiny counterbalanced body sway, subtle neck/head settling, occasional glances with short holds, and irregular natural blinks. The controller never writes to upper-arm, lower-arm or hand bones, so arms and hands remain exactly in the model's authored rest pose. There are no automatic greetings, hand waves, talking gestures, dances, jumps, casts or looping performance clips. No motion assets need to be downloaded.
 
 ## Background music — upbeat real audio file
 
