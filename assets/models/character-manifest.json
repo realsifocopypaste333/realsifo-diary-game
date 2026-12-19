@@ -5,16 +5,14 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "All five live VRM avatars share one front-facing horizontal lineup at the same baseline, each clipped precisely at its own waist. Horizontal gaps are calculated from actual shoulder and head/hair silhouettes rather than bind-pose T-pose armspan; the camera fits the common waist-to-head frame so all five busts remain large without covering one another. A raw audit of the five source VRMs confirmed their true skin slots are Face_00_SKIN and Body_00_SKIN; only those slots receive warm beige-peach correction, while brows, lashes, eyes, hair and clothing are excluded. Original colour maps remain sRGB, normal maps remain linear, and white bloom is disabled. Animation uses two Quaternius CC0 base clips retargeted to each VRM plus original event-driven VTuber choreography: staggered talking, attentive listening lean, inner-facing compact greetings, chest-level delight, inhale/hold breathing, asymmetric weight shifts, smoothed gaze, irregular blinks and spring-bone physics.",
+  "notice": "Only the avatar selected by the user is imported into the live Babylon.js scene. All five roster cards retain their matching portraits. Selecting another card disposes the previous VRM meshes, skeleton, materials, textures, spring-bone manager and motion driver before loading the next model. The selected character is framed as a large, front-facing waist-up VTuber. Existing skin correction remains restricted to the verified Face_00_SKIN and Body_00_SKIN material slots. Four local Quaternius-derived CC0 VRMA 1.0 clips provide idle, dance, cast and jump performance states.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
     "authored Blink facial blendshape",
     "Quaternius CC0 Idle_Loop authored humanoid animation",
-    "Quaternius CC0 Idle_Talking_Loop authored conversational animation",
     "per-avatar quaternion retargeting from source rig rest pose to VRM rest pose",
     "0.68-second spherical interpolation between authored motion clips",
-    "per-avatar staggered 42-second idle/talking/listening/greeting/delighted choreography",
     "original inner-facing greeting wave with eased lift, wrist beats and settle",
     "dedicated listening lean with two acknowledgement nods",
     "irregular talking nods and compact chest-level conversational hand beats",
@@ -24,8 +22,6 @@
     "VRM LookLeft/LookRight/LookUp/LookDown gaze expressions",
     "irregular natural blink cadence and expressive talking mouth",
     "VRM spring-bone simulation applied after pose, gaze and expression updates",
-    "single horizontal lineup with all five characters on one shared baseline",
-    "each character clipped precisely at the waist using Babylon per-mesh world clip planes",
     "measured shoulder and head/hair bounds with independent silhouette gaps",
     "independent horizontal/vertical camera fit for a common waist-to-head composition",
     "screen-space MToon ink outlines and richer cel-shaded material response",
@@ -35,11 +31,19 @@
     "anisotropic filtering for original VRM texture maps",
     "reduced white ambient, emissive and bloom contribution",
     "front-facing fixed camera with no automatic yaw",
-    "all five characters visible together in a half-body main-stage lineup",
     "Realsifo explicitly placed as the second character in the live cast",
     "five selectable roster cards with matching model portraits",
     "original textures preserved with anisotropic filtering, calibrated exposure and balanced lighting",
-    "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories"
+    "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories",
+    "only the card-selected VRM avatar is imported and resident in the live scene",
+    "the previous avatar and its GPU meshes, skeleton, materials, textures, spring solver and motion driver are disposed on card change",
+    "five independent selectable roster cards with matching local model portraits",
+    "VRMA 1.0 reader for standard VRM humanoid animation channels",
+    "Quaternius CC0 Idle_Loop, Dance_Loop, Spell_Simple_Shoot and Jump_Loop clips",
+    "0.68-second spherical crossfades between performance clips",
+    "custom VTuber greetings, listening lean, talking nods, chest-level hand cues, inhale/hold breathing, gaze shifts and irregular blinks",
+    "one active VRM spring-bone update per rendered frame",
+    "adaptive GPU render scaling and reduced ambient particle count"
   ],
   "vtuber_runtime_not_included": [
     "webcam face tracking",
@@ -107,13 +111,32 @@
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
   "motion_library": {
-    "name": "Universal Animation Library — Standard, no-root-motion edition",
+    "name": "Quaternius Universal Animation Library — VRMA performance pack",
     "creator": "Quaternius",
-    "file": "public/motions/universal-animation-library.glb",
+    "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+    "derived_from": "https://github.com/ekza-space/ekza-studio/tree/main/apps/web/public/library/animations",
+    "upstream_commit": "b7e3e92f25d2656caace50c0869aeef0d562dbf3",
+    "format": "VRMA 1.0 / VRMC_vrm_animation",
+    "files": [
+      {
+        "file": "public/motions/vrma/idle.vrma.b64",
+        "animation": "Idle_Loop"
+      },
+      {
+        "file": "public/motions/vrma/dance.vrma.b64",
+        "animation": "Dance_Loop"
+      },
+      {
+        "file": "public/motions/vrma/cast.vrma.b64",
+        "animation": "Spell_Simple_Shoot"
+      },
+      {
+        "file": "public/motions/vrma/jump-loop.vrma.b64",
+        "animation": "Jump_Loop"
+      }
+    ],
     "license": "CC0 1.0",
-    "clips_used": ["Idle_Loop", "Idle_Talking_Loop"],
-    "custom_gestures": ["inner-facing-wave", "listening-lean", "conversation-beats", "delighted-chest-pose"],
-    "retargeting": "Source-rest-relative quaternion tracks retargeted per VRM humanoid skeleton; root translation omitted."
+    "runtime": "Base64 text is decoded to GLB bytes in the browser, parsed by src/vrma.js, then retargeted to the selected VRM 0.x humanoid skeleton."
   },
-  "runtime_display": "All five VRM characters visible together in a non-overlapping same-baseline front-facing waist-up row with verified warm skin tones, balanced MToon shading, retargeted idle/talking base animation, original staggered listening/greeting/conversation gestures, additive breathing, natural smoothed gaze and irregular blinks; five matching portrait cards remain selectable."
+  "runtime_display": "The stage contains one full-size, front-facing waist-up VRM VTuber at a time. Clicking a character card disposes the previous model and loads the new selection. The selected avatar runs CC0 VRMA idle, dance, cast and jump performances blended with custom VTuber gestures, gaze, breathing and blinks."
 }

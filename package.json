@@ -1,8 +1,8 @@
 {
   "name": "idol-pinguin-menu-demo",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Babylon.js full-screen anime campus menu with five rigged 3D characters, penguin-girl costume and detailed multi-building campus.",
+  "description": "Babylon.js anime campus title menu with one selected live VRM VTuber and CC0 VRMA performance animations.",
   "engines": {
     "node": ">=22"
   },

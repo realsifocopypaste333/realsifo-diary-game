@@ -10,3 +10,27 @@ Consider supporting me on Patreon!
 
 https://www.patreon.com/quaternius
 
+
+
+------------------------------------------------------
+Additional motion pack — VRMA 1.0
+------------------------------------------------------
+
+The clips under public/motions/vrma/ are derived from the Universal Animation Library by Quaternius,
+released under CC0 1.0 Universal (public-domain dedication):
+https://quaternius.com/packs/universalanimationlibrary.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+VRMA 1.0 retargeted starter-pack source:
+https://github.com/ekza-space/ekza-studio/tree/main/apps/web/public/library/animations
+Pinned upstream revision: b7e3e92f25d2656caace50c0869aeef0d562dbf3
+
+Files bundled:
+- idle.vrma.b64 — Idle_Loop
+- dance.vrma.b64 — Dance_Loop
+- cast.vrma.b64 — Spell_Simple_Shoot
+- jump-loop.vrma.b64 — Jump_Loop
+
+The four VRMA animation files and retargeted starter-pack are dedicated under CC0 1.0. No attribution is
+required; Quaternius is credited as a courtesy. This project uses only these animation assets, not the
+upstream project's Three.js runtime or application code.
