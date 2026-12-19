@@ -78,7 +78,7 @@ for (const portrait of ["shila-portrait.webp", "realsifo-portrait.webp", "silvia
 assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./models/'), "Roster portraits must have visible local model-image sources");
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
-assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 6.25, -2.0))"), "The title camera must be close and on the -Z front side of VRM 0.x avatars");
+assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(0, 6.85, -0.5))"), "The title camera must be close and on the -Z front side of VRM 0.x avatars");
 assert.ok(main.includes("height: 8.2"), "The five main-stage characters must be large enough for waist-up title framing");
 assert.ok(main.includes("camera.fov = 0.54"), "The main title camera must crop the cast to a large waist-up composition");
 assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have its portrait restored before loading its live 3D avatar");
