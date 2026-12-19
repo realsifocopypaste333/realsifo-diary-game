@@ -281,11 +281,11 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   const transitionDuration = 0.68;
 
   const chooseClip = localTime => {
-    const cycle = ((localTime % 24) + 24) % 24;
-    // Every cast member follows the same authored motion vocabulary, but the
-    // per-avatar phase means they speak and greet at different moments.
-    if (clips.has("Idle_Talking_Loop") && cycle > 5.4 && cycle < 11.6) return "Idle_Talking_Loop";
-    if (clips.has("Interact") && cycle > 17.2 && cycle < 20.2) return "Interact";
+    const cycle = ((localTime % 30) + 30) % 30;
+    // The cast spends most of its time in a quiet authored idle. Conversational
+    // and greeting clips are shorter and staggered by each character phase.
+    if (clips.has("Idle_Talking_Loop") && cycle > 6.2 && cycle < 11.4) return "Idle_Talking_Loop";
+    if (clips.has("Interact") && cycle > 21.0 && cycle < 23.5) return "Interact";
     return "Idle_Loop";
   };
 
@@ -308,7 +308,7 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
         // The source interaction clip is a broad one-arm gesture. Keep it
         // compact enough for the five-person portrait without changing its
         // timing or making a neighbouring character look pushed aside.
-        const gestureWeight = item.id === "idol_penguin" ? 0.64 : 0.70;
+        const gestureWeight = item.id === "idol_penguin" ? 0.52 : 0.58;
         for (const bone of ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]) {
           const rest = targetRest.get(bone);
           const animated = pose.get(bone);
@@ -370,6 +370,26 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     const gazeX = Math.max(-0.30, Math.min(0.30, naturalGazeX + pointerX * pointerGain));
     const gazeY = Math.max(-0.18, Math.min(0.18, naturalGazeY + pointerY * pointerGain * 0.58));
 
+    // Layer sub-degree breathing and posture micro-motion over authored clips.
+    // This avoids a frozen mannequin idle without replacing the real mocap pose.
+    const idleWeight = interacting ? 0.18 : (talking ? 0.52 : 1.0);
+    const breathing = Math.sin(localTime * 1.28 + item.phase * 0.17) * 0.0065 * idleWeight;
+    const secondaryBreath = Math.sin(localTime * 2.56 + item.phase * 0.31) * 0.0022 * idleWeight;
+    const weightShift = Math.sin(localTime * 0.43 + item.phase * 0.71) * 0.0045 * idleWeight;
+    const addMotion = (boneName, x, y, z) => {
+      const current = pose.get(boneName);
+      if (!current) return;
+      pose.set(
+        boneName,
+        current.multiply(BABYLON.Quaternion.FromEulerAngles(x, y, z)).normalize()
+      );
+    };
+    addMotion("chest", breathing + secondaryBreath, 0, weightShift * 0.35);
+    addMotion("upperChest", breathing * 0.42, 0, weightShift * 0.20);
+    addMotion("hips", 0, 0, weightShift);
+    addMotion("leftHand", 0, 0, Math.sin(localTime * 0.82 + item.phase) * 0.009 * idleWeight);
+    addMotion("rightHand", 0, 0, -Math.sin(localTime * 0.82 + item.phase) * 0.009 * idleWeight);
+
     if (pose.has("head")) {
       const head = pose.get("head");
       const conversationalNod = talking ? Math.sin(localTime * 2.5) * 0.012 : 0;
@@ -423,6 +443,10 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     };
   };
 
+  let lastUpdateTime = null;
+  let smoothedPointerX = 0;
+  let smoothedPointerY = 0;
+
   return {
     item,
     manager,
@@ -431,8 +455,13 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     phase: item.phase,
     mode: "idle",
     update(time, pointerX = 0, pointerY = 0, focus = false) {
-      const state = applyClipPose(time, pointerX, pointerY, focus);
-      this.mode = state.talking ? "talking" : state.activeClip;
+      const delta = lastUpdateTime === null ? 0 : Math.max(0, Math.min(0.1, time - lastUpdateTime));
+      lastUpdateTime = time;
+      const smoothing = 1 - Math.exp(-delta * 5.5);
+      smoothedPointerX += (pointerX - smoothedPointerX) * smoothing;
+      smoothedPointerY += (pointerY - smoothedPointerY) * smoothing;
+      const state = applyClipPose(time, smoothedPointerX, smoothedPointerY, focus);
+      this.mode = state.talking ? "talking" : (state.interacting ? "interacting" : state.activeClip);
       return state;
     }
   };
