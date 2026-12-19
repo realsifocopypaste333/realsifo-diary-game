@@ -373,85 +373,66 @@ function setUpperBodyClip(slot, enabled, waistY) {
 }
 
 function arrangeCast() {
-  const slots = new Map(roster.map(item => [item.id, {
-    item,
-    slot: avatarSlots.get(item.id),
-    ring: avatarStageRings.get(item.id)
-  }]).filter(([, entry]) => entry.slot));
+  const entries = roster
+    .map(item => ({
+      item,
+      slot: avatarSlots.get(item.id),
+      ring: avatarStageRings.get(item.id)
+    }))
+    .filter(entry => entry.slot);
 
-  if (!slots.size) return;
+  if (!entries.length) return;
 
-  // Five natural-proportion characters cannot all occupy one horizontal row
-  // and remain large waist-up on a 16:9 screen. Use a clear 3+2 group portrait.
-  // The rear row is cropped at the waist with a per-mesh Babylon clip plane;
-  // the front row is naturally cropped by the lower edge of the camera frame.
-  const widest = Math.max(...[...slots.values()].map(entry => entry.slot.metadata.worldWidth));
-  const gap = Math.max(1.05, widest * 0.42);
-  const bustHeight = Math.max(...[...slots.values()].map(entry => entry.slot.metadata.worldHeight * 0.50));
-  const rowGap = Math.max(0.55, bustHeight * 0.10);
-  const upperRowLift = bustHeight + rowGap;
-  const rows = [
-    { ids: ["shila", "realsifo", "silvia"], lift: upperRowLift, z: STAGE_Z + 0.24, clip: true },
-    { ids: ["handoko", "idol_penguin"], lift: 0, z: STAGE_Z - 0.12, clip: false }
-  ];
-
-  let widestRow = 0;
+  // All five avatars share one front-facing row. Each model is clipped at its
+  // own waist, so no hidden legs or bind-pose T-pose arms inflate the camera fit.
+  // Head/hair and shoulder bounds provide a conservative gap between silhouettes.
+  const widths = entries.map(entry => entry.slot.metadata.worldWidth);
+  const widest = Math.max(...widths);
+  const gap = Math.max(0.62, widest * 0.22);
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0)
+    + gap * (entries.length - 1);
+  let cursor = -totalWidth / 2;
   let lowerWaistY = Infinity;
   let upperHeadY = -Infinity;
 
-  for (const row of rows) {
-    const entries = row.ids.map(id => slots.get(id)).filter(Boolean);
-    if (!entries.length) continue;
-    const totalWidth = entries.reduce((sum, entry) => sum + entry.slot.metadata.worldWidth, 0)
-      + gap * (entries.length - 1);
-    widestRow = Math.max(widestRow, totalWidth);
-    let cursor = -totalWidth / 2;
+  for (let index = 0; index < entries.length; index += 1) {
+    const { slot, ring } = entries[index];
+    const width = widths[index];
+    const centerX = cursor + width / 2;
+    slot.position.set(centerX, slot.metadata.baseY, STAGE_Z);
+    slot.metadata.baseX = centerX;
+    slot.metadata.layoutRow = "single-waist-up";
+    slot.metadata.waistY = slot.position.y + slot.metadata.worldHeight * 0.50;
+    setUpperBodyClip(slot, true, slot.metadata.waistY);
 
-    for (const { slot, ring } of entries) {
-      const width = slot.metadata.worldWidth;
-      const centerX = cursor + width / 2;
-      slot.position.set(centerX, slot.metadata.baseY + row.lift, row.z);
-      slot.metadata.baseX = centerX;
-      slot.metadata.layoutRow = row.clip ? "upper" : "lower";
-      slot.metadata.waistY = slot.position.y + slot.metadata.worldHeight * 0.50;
-      setUpperBodyClip(slot, row.clip, slot.metadata.waistY);
-
-      for (const mesh of slot.metadata.stageMeshes || []) {
-        mesh.metadata = mesh.metadata || {};
-        if (row.clip) {
-          if (mesh.metadata.idolPenguinShadowCaster) {
-            shadowGenerator.removeShadowCaster(mesh);
-            mesh.metadata.idolPenguinShadowCaster = false;
-          }
-        } else if (!mesh.metadata.idolPenguinShadowCaster) {
-          shadowGenerator.addShadowCaster(mesh, false);
-          mesh.metadata.idolPenguinShadowCaster = true;
-        }
+    // The upper-body lineup does not cast full-body floor shadows; this avoids
+    // ghost legs/feet appearing below the waist crop on the campus floor.
+    for (const mesh of slot.metadata.stageMeshes || []) {
+      mesh.metadata = mesh.metadata || {};
+      if (mesh.metadata.idolPenguinShadowCaster) {
+        shadowGenerator.removeShadowCaster(mesh);
+        mesh.metadata.idolPenguinShadowCaster = false;
       }
-
-      if (row.clip) {
-        upperHeadY = Math.max(upperHeadY, slot.position.y + slot.metadata.worldHeight * 0.99);
-      } else {
-        lowerWaistY = Math.min(lowerWaistY, slot.metadata.waistY);
-        upperHeadY = Math.max(upperHeadY, slot.position.y + slot.metadata.worldHeight * 0.99);
-      }
-      if (ring) {
-        ring.position.x = centerX;
-        ring.position.z = row.z;
-      }
-      cursor += width + gap;
     }
+
+    lowerWaistY = Math.min(lowerWaistY, slot.metadata.waistY);
+    upperHeadY = Math.max(upperHeadY, slot.position.y + slot.metadata.worldHeight * 0.99);
+    if (ring) {
+      ring.position.x = centerX;
+      ring.position.z = STAGE_Z;
+    }
+    cursor += width + gap;
   }
 
-  // Frame exactly from the front-row waists to the rear-row heads. This makes
-  // each visible model a true half-body portrait, rather than zooming out to fit
-  // five T-pose arm spans across one row.
-  const verticalPadding = Math.max(0.42, bustHeight * 0.08);
+  // The camera fits the true visible crop, not the full-body bounds. Horizontal
+  // spacing determines distance when five busts fill the row; vertical fit keeps
+  // every waist and head inside the viewport even on shorter screens.
+  const verticalPadding = Math.max(0.32, widest * 0.07);
   const frameHeight = Math.max(1, upperHeadY - lowerWaistY + verticalPadding);
   const targetY = (upperHeadY + lowerWaistY) / 2;
   const aspect = Math.max(0.55, engine.getAspectRatio(camera));
   const horizontalHalfFov = Math.atan(Math.tan(camera.fov / 2) * aspect);
-  const horizontalRadius = (widestRow / 2 + 0.5) / Math.tan(horizontalHalfFov);
+  const horizontalRadius = (totalWidth / 2 + 0.28) / Math.tan(horizontalHalfFov);
   const verticalRadius = (frameHeight / 2) / Math.tan(camera.fov / 2);
   const radius = Math.max(8.6, horizontalRadius, verticalRadius);
   camera.setTarget(new BABYLON.Vector3(STAGE_CENTER_X, targetY, STAGE_Z));
