@@ -62,13 +62,21 @@ function addForwardBeak(group) {
 
 export async function buildPenguinModel(targetPath) {
   const groups=MATERIALS.map(()=>makeGroup());
+  const leftFlipper=makeGroup();
+  const rightFlipper=makeGroup();
   const navy=groups[0], white=groups[1], orange=groups[2], teal=groups[3], gold=groups[4], black=groups[5];
+  const groupSpecs=[
+    ...groups.map((group,material)=>({group,material,name:MATERIALS[material].name})),
+    {group:leftFlipper,material:0,name:"Flipper Left",translation:[-.76,1.25,-.02],pivot:true},
+    {group:rightFlipper,material:0,name:"Flipper Right",translation:[.76,1.25,-.02],pivot:true}
+  ];
 
   // Original upright penguin mascot body, head, flippers, belly and face.
   addEllipsoid(navy,0,1.12,0,.82,1.12,.62,18,12);
   addEllipsoid(navy,0,2.28,0,.73,.68,.62,18,12);
-  addEllipsoid(navy,-.76,1.25,-.02,.23,.63,.28,12,8);
-  addEllipsoid(navy,.76,1.25,-.02,.23,.63,.28,12,8);
+  // Independent flipper meshes pivot at the shoulder so the mascot can flap.
+  addEllipsoid(leftFlipper,0,0,0,.23,.63,.28,12,8);
+  addEllipsoid(rightFlipper,0,0,0,.23,.63,.28,12,8);
   addEllipsoid(white,0,1.10,.48,.60,.86,.18,18,12);
   addEllipsoid(white,0,2.25,.48,.52,.40,.16,18,10);
   addEllipsoid(white,-.22,2.42,.62,.14,.17,.06,10,7);
@@ -96,8 +104,8 @@ export async function buildPenguinModel(targetPath) {
     const padding=(4-(offset%4))%4;
     if(padding){chunks.push(Buffer.alloc(padding));offset+=padding;}
   }
-  for(let materialIndex=0;materialIndex<groups.length;materialIndex++) {
-    const group=groups[materialIndex];
+  for(const spec of groupSpecs) {
+    const group=spec.group;
     if(!group.indices.length) continue;
     const positions=Float32Array.from(group.positions);
     const normals=Float32Array.from(group.normals);
@@ -123,10 +131,10 @@ export async function buildPenguinModel(targetPath) {
     const indexAccessor=accessors.push({bufferView:indexView,componentType:5123,count:indices.length,type:"SCALAR"})-1;
 
     const meshIndex=meshes.push({
-      name:"Idol Penguin — "+MATERIALS[materialIndex].name,
-      primitives:[{attributes:{POSITION:posAccessor,NORMAL:normAccessor},indices:indexAccessor,material:materialIndex,mode:4}]
+      name:"Idol Penguin — "+spec.name,
+      primitives:[{attributes:{POSITION:posAccessor,NORMAL:normAccessor},indices:indexAccessor,material:spec.material,mode:4}]
     })-1;
-    nodes.push({name:"Idol Penguin — "+MATERIALS[materialIndex].name,mesh:meshIndex});
+    nodes.push({name:"Idol Penguin — "+spec.name,mesh:meshIndex,...(spec.translation?{translation:spec.translation}:{})});
   }
   align4();
   const binary=Buffer.concat(chunks);
@@ -143,5 +151,5 @@ export async function buildPenguinModel(targetPath) {
   };
   await mkdir(dirname(targetPath),{recursive:true});
   await writeFile(targetPath,JSON.stringify(gltf));
-  console.log("Generated custom Idol Penguin glTF:",targetPath,"bytes:",binary.length);
+  console.log("Generated custom Idol Penguin glTF with articulated flippers:",targetPath,"bytes:",binary.length);
 }
