@@ -54,11 +54,9 @@ const SOURCE_TO_VRM_BONE = {
 };
 
 const CORE_BONES = [
-  "hips", "spine", "chest", "upperChest", "neck", "head",
-  "leftShoulder", "rightShoulder",
+  "hips", "spine", "head",
   "leftUpperArm", "rightUpperArm",
-  "leftLowerArm", "rightLowerArm",
-  "leftHand", "rightHand"
+  "leftLowerArm", "rightLowerArm"
 ];
 
 export const REQUIRED_MOTION_CLIPS = [
@@ -368,7 +366,7 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     // A tiny A vowel gives the talking loop a living mouth without pretending
     // to be microphone-driven lip-sync.
     setPreset("a", talking ? 0.045 + 0.025 * Math.sin(time * 4.2 + item.phase) : 0.0);
-    this.mode = talking ? "talking" : active.name;
+    return { talking, activeClip: active.name, transitioning: Boolean(transition) };
   };
 
   return {
