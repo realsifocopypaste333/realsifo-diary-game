@@ -1,39 +1,42 @@
-# Full 3D environment, character and soundtrack assets
+# Detailed 3D assets — VRM cast, campus and soundtrack
 
-All assets are provisioned by `npm start` into ignored `public/` directories, checked for their real file signatures, then copied into `dist/`.
+Large binary assets are provisioned by npm run assets into ignored public/ directories, validated, then copied into dist/. Their exact sources and licenses are recorded in the manifests.
 
-## 3D campus
+## Real 3D VTuber avatars
 
-1. **Japanese School and City Street — 3DAssets.dev**
-   - Source: https://3dassets.dev/packs/japanese-school-and-city-street
-   - Starter GLB: https://cdn.3dassets.dev/assets/30098/v1/model.glb
-   - Licence: CC0 1.0 Universal.
-   - Published scene: 165 meshes, 56,088 triangles, 12 materials, three textures.
-   - AI-assisted geometry is disclosed by the publisher.
-2. **Anime School Classroom — Mint**
-   - Source: https://mint.gg/free-3d-models/anime-school-classroom
-   - GLB: https://cdn.mint.gg/owned-artifacts/50d73ac3d53def35588dfccb78251099e5034cd4bd5f8917cea062d9a79fe0f8
-   - Licence: CC0 1.0 Universal.
-   - Stylized cutaway classroom diorama with desks, blackboard, teacher desk and windows.
+Five main-stage characters load as VRM 0.x humanoid avatars:
+- Shila — VRoid Project female sample.
+- Realsifo — VRoid Project Sakurada Fumiriya sample.
+- Silvia — VRoid Project Sendagaya Shino sample.
+- Handoko — VRoid Project male sample.
+- Idol Penguin — VRoid Project female base with a smooth custom 3D penguin outfit attached to the avatar's humanoid bones.
 
-The entire imported environment is drawn by Babylon.js as GLB meshes. It is not a set of procedural cuboids. The runtime converts the non-transparent imported materials to Babylon.js CellMaterial with up to five lighting bands, preserving base-color textures, and adds dark ink outlines, soft fog, glow, a neon character dais and sakura particles.
+These are actual skinned 3D meshes. The provisioner and CI verify VRM metadata, mapped humanoid bones, full-body skin joints, vertex weights and an authored Blink facial blendshape. The Babylon runtime updates the VRM manager and animates real bones; blinks and optional smiles use the model's facial blendshapes. The front-facing title camera does not orbit or turn the cast.
 
-## VRM cast
+The VRoid sources are CC0 1.0 sample/preview avatars, not bespoke final character likenesses. The penguin girl is a humanoid anime avatar wearing an authored 3D penguin costume, rather than a standalone penguin creature. The original portrait artwork remains on the bottom cards, separate from the 3D stage models.
 
-Four CC0 VRoid Project (pixiv Inc.) VRM 0.x preview characters are listed in `character-manifest.json`. They load into the full-size 3D stage and receive direct humanoid-bone animations. The preview models are not the final character likenesses.
+This demo has bone-driven idle, wave and cheer motion. It does not yet implement webcam face capture, microphone lip-sync, VMC/OSC tracking input or a desktop VTuber tracking app.
 
-## Idol Penguin
+## Grand campus
 
-`tools/build-penguin.mjs` creates the original GLB 2.0 penguin mascot. Its left and right flippers are separate glTF nodes so the runtime can animate the flapping motion.
+The campus is assembled from separate detailed textured CC0 1.0 building and landscape GLB assets listed in assets/environment/campus-assets.json:
+- Japanese school building.
+- Modern university building.
+- College building.
+- Red brick schoolhouse.
+- Japanese maple tree.
+
+The Babylon scene places these authored GLB assets across a broad 180 m × 150 m campus with roads, entrance plaza, pedestrian spine, courtyards, crosswalks, planted borders and shadows. Source PBR materials and embedded textures are retained. The former small campus diorama and classroom fallback are not used.
 
 ## Music
 
-- Track: **Afterschool Sunbeam (PM-19)**, Purple Maple (AI王紫楓).
+- Track: **Berry Soda Loading (PM-50)**, Purple Maple.
 - Source: https://bgm.ai-purplemaple.com/
 - Dataset: https://huggingface.co/datasets/AI-Purple-maple/purplemaple-anime-game-bgm
-- Local file: `public/audio/afterschool-sunbeam-loop.ogg`.
-- Track-level licence: CC0 1.0 Universal (as declared in the dataset metadata for PM-19).
-- Loop body: OGG, looped in the browser from a local copy; mastered around -16 LUFS.
-- Provenance: generated with ACE-Step 1.5, curated, loop-engineered and mastered by Purple Maple. Full source/licensing notes are saved in `public/audio/MUSIC-CREDITS.txt`.
+- Local file: public/audio/berry-soda-loading-loop.ogg.
+- Track-level license: CC0 1.0 Universal (per track metadata).
+- Credits and provenance: public/audio/MUSIC-CREDITS.txt.
 
-Downloaded GLB, VRM and OGG assets are cached locally and are not committed as large binary files to this branch.
+## Local setup
+
+Run npm install, then npm start. The asset provisioner downloads and verifies the CC0 runtime assets before the Babylon.js bundle and local server start. No paid asset-generation account or external generation-service connection is used.
