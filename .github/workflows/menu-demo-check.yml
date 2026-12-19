@@ -17,9 +17,9 @@ jobs:
           node-version: 22
       - name: Install local dependencies
         run: npm install
-      - name: Download detailed CC0 environment, shared character portraits and title music
+      - name: Download rigged VRM character cast, detailed CC0 campus and title music
         run: npm run assets
-      - name: Bundle full Babylon.js anime campus
+      - name: Bundle full Babylon.js grand-campus anime title menu
         run: npm run build
       - name: Check source syntax
         run: |
