@@ -270,9 +270,9 @@ async function loadPenguin(mascot) {
   const status = document.querySelector('[data-character="idol_penguin"] .portrait-status');
   status.textContent = "LOADING PENGUIN…";
   const imported = await BABYLON.SceneLoader.ImportMeshAsync("", "./models/", mascot.file, scene);
-  const root = imported.transformNodes?.find(node=>node.name==="world")
-    || imported.meshes.find(mesh=>!mesh.parent)
-    || imported.transformNodes?.[0];
+  const root = imported.transformNodes?.find(node=>node.name==="Idol Penguin Root")
+    || imported.transformNodes?.[0]
+    || imported.meshes.find(mesh=>!mesh.parent);
   if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
   attachModelToStage("idol_penguin",root,imported.meshes,3.8,8.2,-2.2,Math.PI);
   status.textContent = "3D AUTO LOADED";
