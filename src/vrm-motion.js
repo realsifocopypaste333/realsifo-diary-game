@@ -280,20 +280,40 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
   let transition = null;
   const transitionDuration = 0.68;
 
+  const waveSideByCharacter = {
+    shila: "right",
+    realsifo: "right",
+    silvia: "left",
+    handoko: "right",
+    idol_penguin: "left"
+  };
+  // Inner-facing hand gestures preserve the gap between neighbouring avatars.
+  const waveSide = waveSideByCharacter[item.id] || "right";
+  const talkSide = waveSide === "right" ? "left" : "right";
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const eventPulse = (time, start, rise, hold, fall) =>
+    clamp(smoothstep((time - start) / rise) *
+      (1 - smoothstep((time - start - rise - hold) / fall)));
+  const eventSeries = (time, events, rise, hold, fall) =>
+    Math.max(0, ...events.map(start => eventPulse(time, start, rise, hold, fall)));
+
   const chooseClip = localTime => {
-    const cycle = ((localTime % 30) + 30) % 30;
-    // The cast spends most of its time in a quiet authored idle. Conversational
-    // and greeting clips are shorter and staggered by each character phase.
-    if (clips.has("Idle_Talking_Loop") && cycle > 6.2 && cycle < 11.4) return "Idle_Talking_Loop";
-    if (clips.has("Interact") && cycle > 21.0 && cycle < 23.5) return "Interact";
+    const cycle = ((localTime % 42) + 42) % 42;
+    // Idle is deliberately the dominant state. The authored talking loop
+    // appears briefly; greetings and listening are separately authored below,
+    // rather than reusing a broad generic "Interact" action for every avatar.
+    if (clips.has("Idle_Talking_Loop") && cycle > 9.0 && cycle < 15.6) return "Idle_Talking_Loop";
     return "Idle_Loop";
   };
 
   const applyClipPose = (time, pointerX, pointerY, focus) => {
-    // A phase-shifted local clock prevents all five avatars from blinking,
-    // talking, and greeting on the same frames.
     const localTime = time + item.phase;
+    const cycle = ((localTime % 42) + 42) % 42;
+    const greeting = eventPulse(cycle, 22.0, 0.85, 2.1, 0.95);
+    const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85);
+    const delighted = eventPulse(cycle, 32.0, 0.55, 0.8, 0.8);
     const desired = chooseClip(localTime);
+
     if (!transition && desired !== active.name) {
       transition = {
         from: active,
@@ -303,36 +323,29 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     }
 
     const sampleFor = (clipRef, elapsed) => {
-      const pose = sampleClip(clipRef.clip, elapsed);
-      if (clipRef.name === "Interact") {
-        // The source interaction clip is a broad one-arm gesture. Keep it
-        // compact enough for the five-person portrait without changing its
-        // timing or making a neighbouring character look pushed aside.
-        const gestureWeight = item.id === "idol_penguin" ? 0.52 : 0.58;
-        for (const bone of ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]) {
-          const rest = targetRest.get(bone);
-          const animated = pose.get(bone);
-          if (rest && animated) {
-            pose.set(bone, BABYLON.Quaternion.Slerp(rest, animated, gestureWeight).normalize());
-          }
-        }
+      const sampled = sampleClip(clipRef.clip, elapsed);
+      if (clipRef.name !== "Idle_Talking_Loop") return sampled;
+
+      // Talking animation is intentionally restrained for a bust-up visual novel:
+      // keep torso/head articulation, reduce arm swing to short conversational cues.
+      const weight = item.id === "idol_penguin" ? 0.56 : 0.62;
+      for (const [boneName, animated] of sampled) {
+        const rest = targetRest.get(boneName);
+        if (!rest) continue;
+        const amount = ["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"].includes(boneName)
+          ? weight * 0.56
+          : weight;
+        sampled.set(boneName, BABYLON.Quaternion.Slerp(rest, animated, amount).normalize());
       }
-      return pose;
+      return sampled;
     };
 
     let pose;
     let talking = false;
-    let interacting = false;
     if (transition) {
       const blend = smoothstep((localTime - transition.startedAt) / transitionDuration);
-      const fromPose = sampleFor(
-        transition.from,
-        localTime - transition.from.startTime
-      );
-      const toPose = sampleFor(
-        transition.to,
-        localTime - transition.to.startTime
-      );
+      const fromPose = sampleFor(transition.from, localTime - transition.from.startTime);
+      const toPose = sampleFor(transition.to, localTime - transition.to.startTime);
       pose = new Map();
       for (const name of targetBones.keys()) {
         const from = fromPose.get(name) || targetRest.get(name);
@@ -340,7 +353,6 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
         pose.set(name, BABYLON.Quaternion.Slerp(from, to, blend).normalize());
       }
       talking = transition.to.name === "Idle_Talking_Loop" || transition.from.name === "Idle_Talking_Loop";
-      interacting = transition.to.name === "Interact" || transition.from.name === "Interact";
       if (blend >= 1) {
         active = transition.to;
         transition = null;
@@ -348,56 +360,95 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     } else {
       pose = sampleFor(active, localTime - active.startTime);
       talking = active.name === "Idle_Talking_Loop";
-      interacting = active.name === "Interact";
     }
 
-    // Natural eye behaviour is layered over the authored body animation:
-    // brief glances away, returns to camera, and a gentle pointer-follow bias.
+    // Random-looking but deterministic event schedules create natural pauses:
+    // tiny changes happen, settle, and happen again rather than oscillating every frame.
+    const idleWeight = talking ? 0.40 : 1 - listening * 0.10;
+    const breathPeriod = 3.35 + 0.18 * Math.sin(item.phase * 0.37);
+    const breathPhase = (localTime / breathPeriod) * Math.PI * 2;
+    const inhale = Math.sin(breathPhase - 0.65);
+    const heldBreath = Math.pow(Math.max(0, Math.sin(breathPhase + 0.12)), 3);
+    const breathing = (0.006 + 0.006 * inhale + 0.003 * heldBreath) * idleWeight;
+
+    const weightA = eventSeries(cycle, [1.6 + item.phase * 0.09, 7.8 + item.phase * 0.06, 27.0], 0.8, 1.2, 1.1);
+    const weightB = eventSeries(cycle, [4.6 + item.phase * 0.04, 29.0], 0.9, 1.0, 1.2);
+    const weightShift = (weightA - weightB * 0.76) * 0.012 * idleWeight;
+
+    const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1], 0.10, 0.04, 0.30);
+    const listeningNod = eventSeries(cycle, [17.5, 19.0], 0.13, 0.06, 0.34);
+    const headSettle = eventSeries(cycle, [3.0 + item.phase * 0.06, 25.8, 35.5], 0.14, 0.10, 0.36);
+    const addMotion = (boneName, x, y, z) => {
+      const current = pose.get(boneName) || targetRest.get(boneName);
+      if (!current) return;
+      const delta = BABYLON.Quaternion.FromEulerAngles(x, y, z);
+      pose.set(boneName, current.multiply(delta).normalize());
+    };
+
+    // Breathing comes from the chest/ribcage; a small counter-motion in the
+    // upper chest and hips makes the torso feel weighted rather than bobbing.
+    addMotion("spine", breathing * 0.38, 0, -weightShift * 0.22);
+    addMotion("chest", breathing, 0, weightShift * 0.36);
+    addMotion("upperChest", breathing * 0.46, 0, weightShift * 0.18);
+    addMotion("hips", 0, 0, weightShift);
+    addMotion("leftShoulder", 0, 0, Math.sin(breathPhase + 0.3) * 0.006 * idleWeight);
+    addMotion("rightShoulder", 0, 0, -Math.sin(breathPhase + 0.3) * 0.006 * idleWeight);
+
+    // Listen: lean in a little, then give two small acknowledgement nods.
+    addMotion("spine", -0.020 * listening, 0, 0);
+    addMotion("chest", -0.014 * listening, 0, 0);
+    addMotion("neck", 0.018 * listening + 0.055 * listeningNod, 0, 0);
+    addMotion("head", 0.022 * listening + 0.075 * listeningNod, 0, 0.025 * listening);
+
+    // Conversation uses irregular micro-nods and compact hand beats. Arms stay
+    // close to the torso so the adjacent cast members retain separate silhouettes.
+    addMotion("neck", 0.034 * talkingNod, 0, 0);
+    addMotion("head", 0.078 * talkingNod, 0.012 * Math.sin(cycle * 1.2) * Number(talking), 0.018 * talking);
+    const talkGestureBeat = eventSeries(cycle, [10.4, 12.1, 14.0], 0.16, 0.10, 0.32) * Number(talking);
+    addMotion(talkSide + "UpperArm", -0.035 * talkGestureBeat, 0, (talkSide === "right" ? -0.20 : 0.20) * talkGestureBeat);
+    addMotion(talkSide + "LowerArm", -0.22 * talkGestureBeat, 0, (talkSide === "right" ? 0.035 : -0.035) * talkGestureBeat);
+    addMotion(talkSide + "Hand", 0, 0, 0.035 * Math.sin(localTime * 3.2) * talkGestureBeat);
+
+    // A five-second, one-hand greeting: lift, three gentle wrist beats, settle.
+    // Each avatar waves with the hand facing the centre of the 3+2 composition.
+    const waveSign = waveSide === "right" ? -1 : 1;
+    const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting;
+    addMotion(waveSide + "Shoulder", -0.055 * greeting, 0, waveSign * 0.10 * greeting);
+    addMotion(waveSide + "UpperArm", -0.16 * greeting, 0, waveSign * 0.66 * greeting);
+    addMotion(waveSide + "LowerArm", -0.62 * greeting, 0, waveSign * 0.12 * greeting);
+    addMotion(waveSide + "Hand", 0, 0, waveWrist * 0.19);
+
+    // Delight is a chest-level reaction rather than a wide overhead cheer.
+    addMotion("leftUpperArm", -0.05 * delighted, 0, 0.28 * delighted);
+    addMotion("rightUpperArm", -0.05 * delighted, 0, -0.28 * delighted);
+    addMotion("leftLowerArm", -0.20 * delighted, 0, -0.08 * delighted);
+    addMotion("rightLowerArm", -0.20 * delighted, 0, 0.08 * delighted);
+
+    // Slight head settling after every gesture; no full yaw/spin.
+    addMotion("head", 0.018 * headSettle, 0, 0.016 * headSettle);
+
+    // Gaze has its own relaxed schedule: glance, hold briefly, then return.
     if (localTime >= nextGazeAt) {
       gazeFromX = gazeToX;
       gazeFromY = gazeToY;
       const glance = random();
-      gazeToX = glance < 0.34 ? 0 : (random() - 0.5) * 0.34;
-      gazeToY = glance > 0.82 ? -0.15 : (random() - 0.5) * 0.12;
+      gazeToX = glance < 0.34 ? 0 : (random() - 0.5) * 0.30;
+      gazeToY = glance > 0.82 ? -0.12 : (random() - 0.5) * 0.10;
       gazeStart = localTime;
-      gazeEnd = localTime + 0.30 + random() * 0.36;
-      nextGazeAt = gazeEnd + 1.35 + random() * 2.45;
+      gazeEnd = localTime + 0.34 + random() * 0.42;
+      nextGazeAt = gazeEnd + 1.7 + random() * 2.8;
     }
     const gazeBlend = smoothstep((localTime - gazeStart) / Math.max(0.001, gazeEnd - gazeStart));
     const naturalGazeX = gazeFromX + (gazeToX - gazeFromX) * gazeBlend;
     const naturalGazeY = gazeFromY + (gazeToY - gazeFromY) * gazeBlend;
-    const pointerGain = focus ? 0.22 : 0.11;
-    const gazeX = Math.max(-0.30, Math.min(0.30, naturalGazeX + pointerX * pointerGain));
-    const gazeY = Math.max(-0.18, Math.min(0.18, naturalGazeY + pointerY * pointerGain * 0.58));
-
-    // Layer sub-degree breathing and posture micro-motion over authored clips.
-    // This avoids a frozen mannequin idle without replacing the real mocap pose.
-    const idleWeight = interacting ? 0.18 : (talking ? 0.52 : 1.0);
-    const breathing = Math.sin(localTime * 1.28 + item.phase * 0.17) * 0.0065 * idleWeight;
-    const secondaryBreath = Math.sin(localTime * 2.56 + item.phase * 0.31) * 0.0022 * idleWeight;
-    const weightShift = Math.sin(localTime * 0.43 + item.phase * 0.71) * 0.0045 * idleWeight;
-    const addMotion = (boneName, x, y, z) => {
-      const current = pose.get(boneName);
-      if (!current) return;
-      pose.set(
-        boneName,
-        current.multiply(BABYLON.Quaternion.FromEulerAngles(x, y, z)).normalize()
-      );
-    };
-    addMotion("chest", breathing + secondaryBreath, 0, weightShift * 0.35);
-    addMotion("upperChest", breathing * 0.42, 0, weightShift * 0.20);
-    addMotion("hips", 0, 0, weightShift);
-    addMotion("leftHand", 0, 0, Math.sin(localTime * 0.82 + item.phase) * 0.009 * idleWeight);
-    addMotion("rightHand", 0, 0, -Math.sin(localTime * 0.82 + item.phase) * 0.009 * idleWeight);
-
+    const pointerGain = focus ? 0.22 : 0.10;
+    const gazeX = Math.max(-0.28, Math.min(0.28, naturalGazeX + pointerX * pointerGain));
+    const gazeY = Math.max(-0.16, Math.min(0.16, naturalGazeY + pointerY * pointerGain * 0.58));
     if (pose.has("head")) {
       const head = pose.get("head");
-      const conversationalNod = talking ? Math.sin(localTime * 2.5) * 0.012 : 0;
-      const softTilt = Math.sin(localTime * 0.54) * 0.007;
-      const yaw = gazeX * (focus ? 0.16 : 0.10);
-      const pitch = -gazeY * 0.10 + conversationalNod;
-      const gaze = BABYLON.Quaternion.FromEulerAngles(pitch, yaw, softTilt);
-      pose.set("head", head.multiply(gaze).normalize());
+      const yaw = gazeX * (focus ? 0.14 : 0.09);
+      const pitch = -gazeY * 0.085;
+      pose.set("head", head.multiply(BABYLON.Quaternion.FromEulerAngles(pitch, yaw, 0)).normalize());
     }
 
     for (const [name, node] of targetBones) {
@@ -406,10 +457,10 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
       else node.rotationQuaternion.copyFrom(target);
     }
 
-    setPreset("lookleft", Math.max(0, -gazeX * 0.38));
-    setPreset("lookright", Math.max(0, gazeX * 0.38));
-    setPreset("lookup", Math.max(0, gazeY * 0.28));
-    setPreset("lookdown", Math.max(0, -gazeY * 0.28));
+    setPreset("lookleft", Math.max(0, -gazeX * 0.40));
+    setPreset("lookright", Math.max(0, gazeX * 0.40));
+    setPreset("lookup", Math.max(0, gazeY * 0.30));
+    setPreset("lookdown", Math.max(0, -gazeY * 0.30));
 
     const blinkEnvelope = startTime => {
       const elapsed = localTime - startTime;
@@ -425,17 +476,17 @@ export function createVrmMotionDriver(item, manager, library, selectedCharacter)
     setBlink(Math.max(blinkEnvelope(lastBlinkAt), blinkEnvelope(doubleBlinkAt)));
 
     const smile = talking
-      ? 0.12 + 0.045 * Math.sin(localTime * 1.8)
-      : (interacting ? 0.18 : 0.045);
+      ? 0.085 + 0.035 * Math.sin(localTime * 1.3)
+      : (greeting > 0.05 || delighted > 0.05 ? 0.16 : (listening > 0.05 ? 0.075 : 0.035));
     if (presetName("joy")) setPreset("joy", smile);
     else if (smileName) manager.morphing(smileName, smile);
+    setPreset("a", talking ? 0.025 + 0.018 * Math.sin(localTime * 3.7) : 0.0);
 
-    // A small vowel keeps the authored talking idle visibly conversational;
-    // microphone-driven lip-sync is intentionally not simulated here.
-    setPreset("a", talking ? 0.04 + 0.025 * Math.sin(localTime * 4.2) : 0.0);
     return {
       talking,
-      interacting,
+      greeting: greeting > 0.05,
+      listening: listening > 0.05,
+      delighted: delighted > 0.05,
       activeClip: active.name,
       transitioning: Boolean(transition),
       gazeX,
