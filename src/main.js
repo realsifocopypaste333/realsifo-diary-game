@@ -174,6 +174,8 @@ const roster = [
   {id:"idol_penguin",name:"Idol Penguin",x:8.2,targetHeight:3.8,role:"OFFICIAL MASCOT"}
 ];
 const avatarSlots = new Map();
+const motionControllers = new Map();
+let penguinMotion = null;
 const menuButtons = [...document.querySelectorAll(".menu-button")];
 const characterCards = [...document.querySelectorAll(".roster-card")];
 const musicButton = document.querySelector("#music-toggle");
@@ -246,6 +248,140 @@ function attachModelToStage(id, rootNode, meshes, targetHeight, x, z, rotation=0
   return slot;
 }
 
+function createHumanoidMotionController(id, manager) {
+  const humanoid = manager.humanoidBone;
+  const names = [
+    "hips","spine","chest","upperChest","neck","head",
+    "leftShoulder","rightShoulder","leftUpperArm","rightUpperArm",
+    "leftLowerArm","rightLowerArm","leftHand","rightHand",
+    "leftUpperLeg","rightUpperLeg","leftLowerLeg","rightLowerLeg",
+    "leftFoot","rightFoot",
+    "leftThumbProximal","leftIndexProximal","leftMiddleProximal","leftRingProximal","leftLittleProximal",
+    "rightThumbProximal","rightIndexProximal","rightMiddleProximal","rightRingProximal","rightLittleProximal"
+  ];
+  const nodes = {};
+  const baseRotations = {};
+  for (const name of names) {
+    try {
+      const node = humanoid[name];
+      if (!node) continue;
+      if (!node.rotationQuaternion) {
+        node.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(node.rotation.x,node.rotation.y,node.rotation.z);
+      }
+      nodes[name] = node;
+      baseRotations[name] = node.rotationQuaternion.clone();
+    } catch {
+      // Some VRM avatars omit optional bones. Missing bones are skipped safely.
+    }
+  }
+  if (!nodes.head || !nodes.hips || (!nodes.leftUpperArm && !nodes.rightUpperArm)) {
+    throw new Error("VRM humanoid rig is missing required head, hip or arm bones.");
+  }
+  const blinkNames = (typeof manager.getMorphingList === "function" ? manager.getMorphingList() : [])
+    .filter(name => /blink/i.test(name));
+
+  const waveSide = id === "silvia" || id === "handoko" ? "left" : "right";
+  return {
+    id,
+    manager,
+    nodes,
+    baseRotations,
+    blinkNames,
+    waveSide,
+    phase: ({shila:0,realsifo:4.4,silvia:8.8,handoko:13.2}[id] || 0),
+    mode: "idle",
+    update(time) {
+      const cycle = 22;
+      const t = (time + this.phase) % cycle;
+      const section = Math.floor(t / 4);
+      const local = t - section * 4;
+      const mode = ["idle","wave","peace","cheer","dance"][section] || "idle";
+      this.mode = mode;
+      const edge = Math.min(1,local/0.42,(4-local)/0.42);
+      const action = Math.max(0,edge);
+      const beat = time * (mode === "dance" ? 8.2 : 3.0) + this.phase;
+      const breathe = Math.sin(time * 2.05 + this.phase) * 0.025;
+      const sway = Math.sin(time * 0.92 + this.phase) * 0.055;
+      const pose = {};
+      const put = (bone,x=0,y=0,z=0) => { pose[bone] = [x,y,z]; };
+      put("hips",0,Math.sin(time*0.68+this.phase)*0.055,sway*.55);
+      put("spine",breathe*.35,0,sway*.7);
+      put("chest",breathe,0,Math.sin(time*1.15+this.phase)*0.025);
+      put("upperChest",breathe*.6,0,0);
+      put("neck",Math.sin(time*1.1+this.phase)*0.025,Math.sin(time*.73+this.phase)*.07,0);
+      put("head",Math.sin(time*1.7+this.phase)*.035,Math.sin(time*.6+this.phase)*.12,Math.sin(time*.85+this.phase)*.045);
+      put("leftShoulder",0,0,.025);
+      put("rightShoulder",0,0,-.025);
+      put("leftUpperArm",0,0,.04 + Math.sin(time*1.35+this.phase)*.025);
+      put("rightUpperArm",0,0,-.04 - Math.sin(time*1.35+this.phase)*.025);
+      put("leftLowerArm",0,0,.05);
+      put("rightLowerArm",0,0,-.05);
+      put("leftHand",0,0,0);
+      put("rightHand",0,0,0);
+      put("leftUpperLeg",Math.sin(time*.85+this.phase)*.018,0,0);
+      put("rightUpperLeg",-Math.sin(time*.85+this.phase)*.018,0,0);
+      put("leftLowerLeg",0,0,0);
+      put("rightLowerLeg",0,0,0);
+
+      const lift = this.waveSide === "right" ? "right" : "left";
+      const other = lift === "right" ? "left" : "right";
+      const liftSign = lift === "right" ? -1 : 1;
+      if (mode === "wave") {
+        put(lift+"Shoulder",0,0,liftSign*.20*action);
+        put(lift+"UpperArm",-.18*action,.02*action,liftSign*1.28*action);
+        put(lift+"LowerArm",-.62*action,0,liftSign*.12*action);
+        put(lift+"Hand",0,0,Math.sin(beat*2.6)*.42*action);
+        put(other+"UpperArm",0,0,(other==="right"?-.09:.09)*action);
+      } else if (mode === "peace") {
+        put(lift+"UpperArm",-.12*action,.02*action,liftSign*1.02*action);
+        put(lift+"LowerArm",-.92*action,0,liftSign*.16*action);
+        put(lift+"Hand",0,0,liftSign*.18*action);
+        put(lift+"IndexProximal",0,0,-.04*action);
+        put(lift+"MiddleProximal",0,0,-.04*action);
+        put(lift+"RingProximal",0,0,.68*action);
+        put(lift+"LittleProximal",0,0,.72*action);
+        put(lift+"ThumbProximal",0,0,.24*action);
+      } else if (mode === "cheer") {
+        put("leftUpperArm",-.1*action,0,1.38*action);
+        put("rightUpperArm",-.1*action,0,-1.38*action);
+        put("leftLowerArm",-.35*action,0,.08*action);
+        put("rightLowerArm",-.35*action,0,-.08*action);
+        put("leftHand",0,0,.18*action);
+        put("rightHand",0,0,-.18*action);
+        put("hips",0,0,Math.sin(beat)*.055*action);
+      } else if (mode === "dance") {
+        const groove = Math.sin(beat);
+        const counter = Math.sin(beat + Math.PI);
+        put("hips",0,groove*.18*action,sway + groove*.075*action);
+        put("spine",breathe*.35,0,counter*.095*action);
+        put("chest",breathe,0,groove*.06*action);
+        put("leftUpperArm",-.15*action,0,.58*action + groove*.52*action);
+        put("rightUpperArm",-.15*action,0,-.58*action - counter*.52*action);
+        put("leftLowerArm",-.32*action,0,.20*action);
+        put("rightLowerArm",-.32*action,0,-.20*action);
+        put("leftUpperLeg",counter*.20*action,0,.035*action);
+        put("rightUpperLeg",groove*.20*action,0,-.035*action);
+        put("leftLowerLeg",Math.max(0,groove)*.28*action,0,0);
+        put("rightLowerLeg",Math.max(0,counter)*.28*action,0,0);
+        put("head",Math.sin(time*1.7+this.phase)*.035,Math.sin(beat*.5)*.1,groove*.07*action);
+      }
+
+      for (const [name,node] of Object.entries(nodes)) {
+        const [x,y,z] = pose[name] || [0,0,0];
+        const base = baseRotations[name];
+        const offset = BABYLON.Quaternion.FromEulerAngles(x,y,z);
+        node.rotationQuaternion = base.multiply(offset);
+      }
+
+      if (blinkNames.length && time - Math.floor(time/3.7)*3.7 > 3.48) {
+        for (const name of blinkNames) manager.morphing(name,Math.max(0,Math.sin((time%3.7-3.48)/.22*Math.PI)));
+      } else if (blinkNames.length) {
+        for (const name of blinkNames) manager.morphing(name,0);
+      }
+    }
+  };
+}
+
 async function loadHumanoid(item) {
   const status = document.querySelector('[data-character="'+item.id+'"] .portrait-status');
   const portrait = document.querySelector('[data-character="'+item.id+'"] .portrait-image');
@@ -262,7 +398,9 @@ async function loadHumanoid(item) {
   attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,-3.2,Math.PI);
   if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
   manager.update(engine.getDeltaTime());
-  status.textContent = "3D AUTO LOADED";
+  const motion = createHumanoidMotionController(item.id,manager);
+  motionControllers.set(item.id,motion);
+  status.textContent = "3D ANIMATED · IDLE";
   return manager;
 }
 
@@ -274,8 +412,14 @@ async function loadPenguin(mascot) {
     || imported.transformNodes?.[0]
     || imported.meshes.find(mesh=>!mesh.parent);
   if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
-  attachModelToStage("idol_penguin",root,imported.meshes,3.8,8.2,-2.2,Math.PI);
-  status.textContent = "3D AUTO LOADED";
+  const slot = attachModelToStage("idol_penguin",root,imported.meshes,3.8,8.2,-2.2,Math.PI);
+  penguinMotion = {
+    slot,
+    left: imported.transformNodes?.find(node=>/Flipper Left/i.test(node.name)),
+    right: imported.transformNodes?.find(node=>/Flipper Right/i.test(node.name)),
+    phase: 0.7
+  };
+  status.textContent = "3D ANIMATED · FLAP";
 }
 
 async function autoLoadCharacters() {
@@ -348,11 +492,24 @@ engine.runRenderLoop(()=>{
   managers.forEach(manager=>{if(manager&&typeof manager.update==="function")manager.update(engine.getDeltaTime());});
   frameTime += dt;
   avatarSlots.forEach((slot,id)=>{
-    const base = id==="idol_penguin" ? 0.075 : 0.035;
     const phase = roster.find(item=>item.id===id)?.x || 0;
-    slot.position.y += Math.sin(frameTime*1.55 + phase)*dt*base;
-    slot.rotation.y += Math.sin(frameTime*0.55 + phase)*dt*0.018;
+    const amplitude = id==="idol_penguin" ? 0.10 : 0.035;
+    slot.position.y = Math.sin(frameTime*1.55 + phase)*amplitude;
+    slot.rotation.y = Math.PI + Math.sin(frameTime*0.35 + phase)*0.035;
   });
+  for (const [id,controller] of motionControllers) {
+    controller.update(frameTime);
+    const status = document.querySelector('[data-character="'+id+'"] .portrait-status');
+    if (status) status.textContent = "3D · " + controller.mode.toUpperCase();
+  }
+  if (penguinMotion) {
+    const flap = Math.sin(frameTime*5.7 + penguinMotion.phase);
+    if (penguinMotion.left) penguinMotion.left.rotation.z = flap*.52;
+    if (penguinMotion.right) penguinMotion.right.rotation.z = -flap*.52;
+    penguinMotion.slot.rotation.y = Math.PI + Math.sin(frameTime*.7)*.08;
+    const status = document.querySelector('[data-character="idol_penguin"] .portrait-status');
+    if (status) status.textContent = "3D · FLAP / IDLE";
+  }
   scene.render();
 });
 window.addEventListener("resize",()=>engine.resize());
