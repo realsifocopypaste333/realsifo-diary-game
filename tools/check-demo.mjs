@@ -80,6 +80,8 @@ assert.ok(!html.includes('portrait-image" alt="') || html.includes('src="./model
 assert.ok(main.includes("babylon-vrm-loader"), "The Babylon VRM loader must be active");
 assert.ok(main.includes("SceneLoader.ImportMeshAsync"), "Actual VRM character models must be loaded as scene geometry");
 assert.ok(main.includes("slot.setEnabled(true)") && main.includes("slot.position.set(item.x, baseY, item.z)"), "All five live VRM characters must remain enabled at their own stage positions");
+assert.doesNotMatch(main, /FEATURED_STAGE_X/, "No stale single-hero coordinate may break avatar loading");
+assert.ok(main.includes("ring.position.set(item.x, 0.09, item.z)"), "Each character attachment must use its own valid stage coordinate");
 assert.ok(main.includes('let selectedCharacter = "idol_penguin"'), "The penguin-idol mascot must be the default hero");
 assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 8.2, -6))"), "The title camera must frame all five characters from the VRM 0.x front side");
 assert.ok(main.includes("height: 10.8"), "The featured model must be enlarged for a dominant waist-up title composition");
