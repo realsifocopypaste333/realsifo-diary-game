@@ -153,14 +153,14 @@ for (const item of manifest.humanoids) {
 // The mascot is a different, fully authored feminine anime VRM character
 // (Victoria Rubin). Keep the exact matching official model preview for its card.
 await download(manifest.mascot.model_url, join(publicDir, manifest.mascot.file), isValidVrm);
-const mascotPortrait = manifest.mascot.id + "-portrait.webp";
+const mascotPortrait = manifest.mascot.thumbnail_file || (manifest.mascot.id + "-portrait.webp");
 await download(manifest.mascot.thumbnail_url, join(publicDir, mascotPortrait), isValidImage);
 manifest.mascot.thumbnail_file = mascotPortrait;
 
 // Remove every superseded mascot model so an old cached avatar cannot return.
 
 // Remove the old generated penguin animal mesh and stale image-only main-cast fallbacks.
-for (const obsolete of ["idol-penguin.gltf", "idol-penguin.bin", "penguin-girl-base.vrm", "penguin-vita.vrm"]) {
+for (const obsolete of ["idol-penguin.gltf", "idol-penguin.bin", "penguin-girl-base.vrm", "penguin-vita.vrm", "idol_penguin-portrait.webp"]) {
   await unlink(join(publicDir, obsolete)).catch(() => {});
 }
 
