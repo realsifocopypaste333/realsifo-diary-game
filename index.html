@@ -10,19 +10,22 @@
 </head>
 <body>
   <main id="app" aria-label="IDOL PINGUIN title menu">
-    <canvas id="world" aria-label="Interactive Babylon.js 3D Komputek School campus"></canvas>
+    <canvas id="world" aria-label="Interactive Babylon.js 3D Komputek School campus and auto-loaded VTuber avatars"></canvas>
     <div class="world-vignette" aria-hidden="true"></div>
     <div class="bloom" aria-hidden="true"></div>
+
     <header class="brand" aria-label="IDOL PINGUIN">
       <div class="brand-kicker"><span class="brand-star">✦</span> IDOL <span class="brand-crown">♛</span></div>
       <div class="brand-title">PINGUIN</div>
       <div class="brand-subtitle">3D Anime Visual Novel</div>
     </header>
+
     <section class="chapter-card glass" aria-label="Featured chapter">
       <div class="chapter-thumb" aria-hidden="true"><span>01</span><i></i></div>
       <div class="chapter-copy"><small>CHAPTER 01</small><strong>The Signal</strong></div>
       <span class="corner-glow" aria-hidden="true"></span>
     </section>
+
     <nav class="menu-stack" aria-label="Main menu">
       <button class="menu-button active" data-menu="new-game"><span class="menu-icon">▶</span><span>NEW GAME</span></button>
       <button class="menu-button" data-menu="continue"><span class="menu-icon">▤</span><span>CONTINUE</span></button>
@@ -32,26 +35,47 @@
       <button class="menu-button" data-menu="credits"><span class="menu-icon">♟</span><span>CREDITS</span></button>
       <button class="menu-button" data-menu="exit"><span class="menu-icon">⏻</span><span>EXIT</span></button>
     </nav>
-    <section class="roster" aria-label="3D character roster">
-      <div class="roster-heading"><span>THE KOMPUTEK FIVE</span><small>SELECT A CHARACTER · LOAD A REAL VRM</small></div>
+
+    <section class="roster" aria-label="Auto-loaded 3D character roster">
+      <div class="roster-heading"><span>THE KOMPUTEK FIVE</span><small>5 LIVE 3D MODELS · AUTO LOADED</small></div>
       <div class="roster-cards">
-        <article class="roster-card blue selected" data-character="shila"><div class="portrait-window"><span class="portrait-status">VRM NOT LOADED</span><button class="load-vrm" type="button">＋ LOAD VRM</button></div><strong>Shila</strong><small>LEAD VOCAL</small></article>
-        <article class="roster-card teal" data-character="realsifo"><div class="portrait-window"><span class="portrait-status">VRM NOT LOADED</span><button class="load-vrm" type="button">＋ LOAD VRM</button></div><strong>Realsifo</strong><small>TECH SUPPORT</small></article>
-        <article class="roster-card pink" data-character="silvia"><div class="portrait-window"><span class="portrait-status">VRM NOT LOADED</span><button class="load-vrm" type="button">＋ LOAD VRM</button></div><strong>Silvia</strong><small>SECURITY CLUB</small></article>
-        <article class="roster-card gold" data-character="handoko"><div class="portrait-window"><span class="portrait-status">VRM NOT LOADED</span><button class="load-vrm" type="button">＋ LOAD VRM</button></div><strong>Handoko</strong><small>CREATIVE LAB</small></article>
-        <article class="roster-card violet" data-character="idol_penguin"><div class="portrait-window"><span class="portrait-status">VRM NOT LOADED</span><button class="load-vrm" type="button">＋ LOAD MODEL</button></div><strong>Idol Penguin</strong><small>OFFICIAL MASCOT</small></article>
+        <article class="roster-card blue selected" data-character="shila">
+          <div class="portrait-window"><img class="portrait-image" alt="CC0 preview avatar for Shila" hidden><span class="portrait-status">3D LOADING…</span></div>
+          <strong>Shila</strong><small>LEAD VOCAL</small>
+        </article>
+        <article class="roster-card teal" data-character="realsifo">
+          <div class="portrait-window"><img class="portrait-image" alt="CC0 preview avatar for Realsifo" hidden><span class="portrait-status">3D LOADING…</span></div>
+          <strong>Realsifo</strong><small>TECH SUPPORT</small>
+        </article>
+        <article class="roster-card pink" data-character="silvia">
+          <div class="portrait-window"><img class="portrait-image" alt="CC0 preview avatar for Silvia" hidden><span class="portrait-status">3D LOADING…</span></div>
+          <strong>Silvia</strong><small>SECURITY CLUB</small>
+        </article>
+        <article class="roster-card gold" data-character="handoko">
+          <div class="portrait-window"><img class="portrait-image" alt="CC0 preview avatar for Handoko" hidden><span class="portrait-status">3D LOADING…</span></div>
+          <strong>Handoko</strong><small>CREATIVE LAB</small>
+        </article>
+        <article class="roster-card violet" data-character="idol_penguin">
+          <div class="portrait-window"><span class="penguin-portrait" aria-hidden="true">🐧</span><span class="portrait-status">3D LOADING…</span></div>
+          <strong>Idol Penguin</strong><small>OFFICIAL MASCOT</small>
+        </article>
       </div>
     </section>
+
     <aside class="story-card glass" aria-label="Story summary">
       <h2><span class="book-icon">▤</span> Story</h2>
       <p>Sebuah pesan misterius datang ke Komputek School. Lima sahabat menemukan rahasia yang dapat mengubah persahabatan mereka selamanya...</p>
       <div class="story-rule"></div>
       <small>FRIENDSHIP · PRIVACY · DIGITAL FREEDOM</small>
     </aside>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div class="keyboard-help"><kbd>←</kbd><kbd>→</kbd><span>PILIH MENU</span><kbd>ENTER</kbd><span>KONFIRMASI</span><kbd>ESC</kbd><span>KEMBALI</span></div>
-    <footer class="status-bar"><span class="status-dot"></span><strong>v0.1.0-demo</strong><i></i><span>Babylon.js</span><i></i><span>VRM / VTuber</span><i></i><span>Komputek School · 3D Stage</span><span class="status-right" id="render-status">3D SCENE STARTING</span></footer>
-    <input id="vrm-file" type="file" accept=".vrm,model/gltf-binary,application/octet-stream" hidden>
+    <footer class="status-bar">
+      <span class="status-dot"></span><strong>v0.2.0-demo</strong><i></i><span>Babylon.js</span><i></i><span>VRM / VTuber</span><i></i><span>Komputek School · 3D Stage</span>
+      <span class="status-right" id="render-status">3D MODELS LOADING</span>
+      <button id="music-toggle" class="music-toggle" type="button" aria-pressed="true">♫ BGM STARTING</button>
+    </footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>
