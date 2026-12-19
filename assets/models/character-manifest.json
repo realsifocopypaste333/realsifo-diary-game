@@ -5,7 +5,7 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0) with humanoid skeleton",
-  "notice": "These are CC0 anime-style VRoid preview models for the live demo, not the final custom likenesses of Shila, Realsifo, Silvia or Handoko. Their source licence allows modification and redistribution.",
+  "notice": "The official portrait images are the canonical runtime appearance for both the character cards and main-screen cast. The VRM sample metadata is retained only as source provenance; the low-detail VRM meshes are not downloaded or rendered in the demo.",
   "humanoids": [
     {
       "id": "shila",
@@ -58,6 +58,8 @@
     "file": "idol-penguin.gltf",
     "license": "Original model for this demo; project-code license applies.",
     "source": "tools/build-penguin.mjs",
-    "format": "Original glTF 2.0 mascot with separately rigged flippers"
-  }
+    "format": "Original glTF 2.0 mascot with separately rigged flippers",
+    "notice": "The penguin symbol on the roster card is repeated exactly in the main cast display. The generated low-detail mascot mesh is not used."
+  },
+  "runtime_display": "Shared card portrait image"
 }
