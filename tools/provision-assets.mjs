@@ -30,18 +30,36 @@ async function isValidVrm(path) {
   }
 }
 
-async function download(url, destination, validate) {
+async function download(url, destination, validate, attempts = 5) {
   if (validate && await validate(destination)) {
     console.log("Already provisioned:", destination.split("/").pop());
     return;
   }
   const temp = destination + ".part";
-  const response = await fetch(url, { headers: { "User-Agent": userAgent }, signal: AbortSignal.timeout(180000) });
-  if (!response.ok || !response.body) throw new Error("Asset download failed (" + response.status + "): " + url);
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(temp));
-  if (validate && !(await validate(temp))) {
-    throw new Error("Downloaded asset failed its format check: " + url);
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(url, {
+        headers: { "User-Agent": userAgent },
+        signal: AbortSignal.timeout(180000)
+      });
+      if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(temp));
+      if (validate && !(await validate(temp))) throw new Error("Downloaded asset failed its format check.");
+      await rename(temp, destination);
+      console.log("Downloaded:", destination.split("/").pop());
+      return;
+    } catch (error) {
+      lastError = error;
+      try { await import("node:fs/promises").then(fs => fs.unlink(temp)); } catch {}
+      if (attempt < attempts) {
+        const delay = Math.min(1500 * attempt, 6000);
+        console.warn("Retry " + attempt + "/" + attempts + " for " + destination.split("/").pop() + ": " + error.message);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
   }
+  throw new Error("Asset download failed after " + attempts + " attempts: " + url + " — " + lastError?.message);
   await rename(temp, destination);
   console.log("Downloaded:", destination.split("/").pop());
 }
