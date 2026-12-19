@@ -1,8 +1,8 @@
 const BUILDINGS = [
   { file: "japanese-school-building.glb", name: "Komputek Main School", x: 0, z: -35, height: 16, yaw: 0 },
-  { file: "modern-university-building.glb", name: "University Science Wing", x: -40, z: -36, height: 16, yaw: -0.18 },
-  { file: "college-building.glb", name: "Komputek Grand Hall", x: 39, z: -37, height: 18, yaw: 0.18 },
-  { file: "red-brick-schoolhouse.glb", name: "Arts and Language Faculty", x: -37, z: -72, height: 16, yaw: 0.08 }
+  { file: "modern-university-building.glb", name: "University Science Wing", x: -31, z: -36, height: 16, yaw: -0.18 },
+  { file: "college-building.glb", name: "Komputek Grand Hall", x: 31, z: -37, height: 18, yaw: 0.18 },
+  { file: "red-brick-schoolhouse.glb", name: "Arts and Language Faculty", x: -31, z: -72, height: 16, yaw: 0.08 }
 ];
 
 function renderBounds(BABYLON, meshes) {
@@ -121,6 +121,7 @@ async function addBuilding(BABYLON, scene, campusRoot, spec) {
       mesh.material.backFaceCulling = false;
       if ("roughness" in mesh.material) mesh.material.roughness = Math.max(0.56, mesh.material.roughness || 0.7);
     }
+    scene.metadata?.shadowGenerator?.addShadowCaster(mesh, false);
   }
   console.info("Campus building loaded:", spec.name, "height:", spec.height, "m", "triangles:", imported.meshes.reduce((n, m) => n + (m.getTotalIndices?.() || 0) / 3, 0));
   return { root, slot, imported, spec };
@@ -150,10 +151,14 @@ async function addMapleTrees(BABYLON, scene, campusRoot, positions) {
     slot.rotation.y = positions[i][2] || 0;
     slots.push(slot);
   }
-  for (const mesh of imported.meshes || []) {
-    if (mesh?.getTotalVertices?.() > 0) {
-      mesh.receiveShadows = true;
-      mesh.isPickable = false;
+  for (const slot of slots) {
+    const descendants = [slot, ...slot.getChildMeshes(false)];
+    for (const node of descendants) {
+      if (node?.getTotalVertices?.() > 0) {
+        node.receiveShadows = true;
+        node.isPickable = false;
+        scene.metadata?.shadowGenerator?.addShadowCaster(node, false);
+      }
     }
   }
   return { imported, slots };
