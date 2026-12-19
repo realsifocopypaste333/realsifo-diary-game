@@ -92,7 +92,7 @@ assert.ok(main.includes("camera.setPosition(new BABYLON.Vector3(STAGE_CENTER_X, 
 assert.ok(main.includes("height: 10.8"), "The featured model must be enlarged for a dominant waist-up title composition");
 assert.ok(main.includes("camera.fov = 0.58") && main.includes("const radius = Math.max(9.2") && main.includes("widths[index] * 1.08"), "The responsive camera must zoom to a five-character waist-up lineup with padded bounds");
 assert.ok(main.includes('{ id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -3'), "Realsifo must have a visible main-stage position and be separated from Shila");
-assert.ok(main.includes("material.outlineWidthMode = 2") && main.includes("material.outlineColorMode = 0") && main.includes('FromHexString("#26263f")'), "Imported VRM MToon materials must use a restrained anime ink outline");
+assert.ok(main.includes("material.outlineWidthMode = 2") && main.includes("material.outlineColorMode = 0") && main.includes('FromHexString("#292431")'), "Imported VRM MToon materials must use a restrained anime ink outline");
 assert.ok(main.includes("material.shadeToony = isSkin ? 0.82") && main.includes("material.outlineWidth = 0.18"), "Imported VRM MToon materials must have controlled cel shadows and fine anime ink outlines");
 assert.ok(main.includes("const skinTint = new BABYLON.Color3(0.91, 0.79, 0.75)") && main.includes("const isSkin = /skin|face|eyelid|cheek"), "Face and skin materials must receive a warm non-white colour correction");
 assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.24 : 0.82") && main.includes("material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.10)"), "Skin shading must be separated from indirect ambient light");
