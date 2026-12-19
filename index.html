@@ -10,9 +10,33 @@
 </head>
 <body>
   <main id="app" aria-label="IDOL PINGUIN title menu">
-    <canvas id="world" aria-label="Full-screen Babylon.js anime campus with five animated 3D characters"></canvas>
+    <canvas id="world" aria-label="Full-screen detailed Babylon.js anime campus with the same character portraits as the cards"></canvas>
     <div class="world-vignette" aria-hidden="true"></div>
     <div class="bloom" aria-hidden="true"></div>
+
+    <section class="main-cast" id="main-cast" aria-label="Main cast using the exact same portraits as the character cards">
+      <figure class="main-cast-member selected" data-stage-character="shila">
+        <img class="main-cast-image" alt="Shila — same portrait as the Shila card" hidden>
+        <figcaption>SHILA</figcaption>
+      </figure>
+      <figure class="main-cast-member" data-stage-character="realsifo">
+        <img class="main-cast-image" alt="Realsifo — same portrait as the Realsifo card" hidden>
+        <figcaption>REALSIFO</figcaption>
+      </figure>
+      <figure class="main-cast-member" data-stage-character="silvia">
+        <img class="main-cast-image" alt="Silvia — same portrait as the Silvia card" hidden>
+        <figcaption>SILVIA</figcaption>
+      </figure>
+      <figure class="main-cast-member" data-stage-character="handoko">
+        <img class="main-cast-image" alt="Handoko — same portrait as the Handoko card" hidden>
+        <figcaption>HANDOKO</figcaption>
+      </figure>
+      <figure class="main-cast-member mascot" data-stage-character="idol_penguin">
+        <span class="main-cast-penguin" aria-hidden="true">🐧</span>
+        <figcaption>IDOL PENGUIN</figcaption>
+      </figure>
+    </section>
+
 
     <header class="brand" aria-label="IDOL PINGUIN">
       <div class="brand-kicker"><span class="brand-star">✦</span> IDOL <span class="brand-crown">♛</span></div>
@@ -36,7 +60,7 @@
       <button class="menu-button" data-menu="exit"><span class="menu-icon">⏻</span><span>EXIT</span></button>
     </nav>
 
-    <section class="roster" aria-label="Auto-loaded 3D character roster">
+    <section class="roster" aria-label="Character roster — cards match the main cast portraits">
       <div class="roster-heading"><span>THE KOMPUTEK FIVE</span><small>LIVE 3D CAST · SELECT CHARACTER</small></div>
       <div class="roster-cards">
         <article class="roster-card blue selected" data-character="shila">
@@ -74,7 +98,7 @@
     <footer class="status-bar">
       <span class="status-dot"></span><strong>v0.2.0-demo</strong><i></i><span>Babylon.js</span><i></i><span>VRM / VTuber</span><i></i><span>Full 3D Anime Campus · Live Cast</span>
       <span class="status-right" id="render-status">ANIME CAMPUS LOADING</span>
-      <button id="music-toggle" class="music-toggle" type="button" aria-pressed="true">♫ AFTERSCHOOL BGM</button>
+      <button id="music-toggle" class="music-toggle" type="button" aria-pressed="true">♫ KOMPUTEK THEME</button>
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
