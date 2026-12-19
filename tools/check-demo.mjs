@@ -84,7 +84,8 @@ assert.ok(main.includes("createHumanoidMotionController"), "The live cast must u
 assert.ok(main.includes("manager.getMorphingList"), "The runtime must inspect real VRM facial expressions");
 assert.ok(main.includes("manager.morphing(smileName, smile)"), "The runtime must animate authored VRM smile blendshapes");
 assert.ok(main.includes("manager.morphing(name, Math.max(0, blink))"), "The runtime must animate authored VRM blink blendshapes");
-assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the rebuilt anime-girl idol outfit");\nassert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-girl-hood-left-eye-patch"), "The old animal-like penguin face costume must be fully removed");
+assert.ok(main.includes("buildPenguinIdolOutfit"), "The new penguin mascot must use the rebuilt anime-girl idol outfit");
+assert.ok(!main.includes("penguin-girl-hood-beak") && !main.includes("penguin-girl-hood-left-eye-patch"), "The old animal-like penguin face costume must be fully removed");
 assert.ok(!main.includes("camera.alpha =") && !main.includes("slot.rotation.y ="), "Camera and full characters must not yaw/spin around");
 assert.ok(pkg.dependencies["babylon-vrm-loader"], "The real VRM runtime dependency must be installed");
 assert.ok(provisioner.includes("humanBones"), "Asset provisioning must reject avatars without a humanoid mapping");
@@ -95,8 +96,12 @@ assert.equal(manifest.humanoids.length, 4, "Four established story characters mu
 assert.equal(manifest.mascot.id, "idol_penguin");
 assert.equal(manifest.mascot.license, "CC0 1.0");
 assert.ok(manifest.humanoids.every(item => item.license === "CC0 1.0" && item.model_url.startsWith("https://handy.moe/3d/files/")), "Lead avatars must use their original licensed VRM sources");
-assert.equal(manifest.mascot.file, "penguin-vita.vrm", "The old penguin base avatar must be completely replaced");\nassert.ok(manifest.mascot.model_url.endsWith("/vita.vrm"), "Penguin girl must use the new complete Vita anime-girl VRM");\nassert.ok(manifest.mascot.thumbnail_url.endsWith("/vita.webp"), "The penguin VTuber card must use its matching real anime preview");
-assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");\nassert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.id + \"-portrait.webp\""), "The provisioner must download the penguin girl portrait for the fifth card");\nassert.ok(provisioner.includes("\"penguin-girl-base.vrm\""), "The superseded generic mascot avatar must be removed from local assets");
+assert.equal(manifest.mascot.file, "penguin-vita.vrm", "The old penguin base avatar must be completely replaced");
+assert.ok(manifest.mascot.model_url.endsWith("/vita.vrm"), "Penguin girl must use the new complete Vita anime-girl VRM");
+assert.ok(manifest.mascot.thumbnail_url.endsWith("/vita.webp"), "The penguin VTuber card must use its matching real anime preview");
+assert.ok(provisioner.includes("await download(item.model_url"), "The provisioner must download the actual character meshes");
+assert.ok(provisioner.includes("const mascotPortrait = manifest.mascot.id + \"-portrait.webp\""), "The provisioner must download the penguin girl portrait for the fifth card");
+assert.ok(provisioner.includes("\"penguin-girl-base.vrm\""), "The superseded generic mascot avatar must be removed from local assets");
 assert.doesNotMatch(provisioner, /await unlink\\(join\\(publicDir, item\\.file\\)\\)/, "The provisioner must not delete the VRM models after download");
 assert.doesNotMatch(provisioner, /buildPenguinModel/, "The obsolete generated mascot must stay removed");
 assert.doesNotMatch(main, /idol-penguin\\.gltf/, "The old generated penguin animal mesh must not be loaded");
