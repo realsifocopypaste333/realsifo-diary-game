@@ -5,7 +5,7 @@
   "project_license": "CC0 1.0",
   "project_public": true,
   "format": "VRM 0.x (glTF 2.0), humanoid skin, weighted meshes and facial blendshapes",
-  "notice": "The five live VRM avatars are arranged as a 3+2 group portrait: the rear three are clipped at the waist using a Babylon world clip plane, while the front two are framed waist-up by the camera. Each row uses measured shoulder and head/hair silhouette width rather than T-pose armspan. A raw audit of the five source VRMs confirmed their true skin slots are explicitly named Face_00_SKIN and Body_00_SKIN; only those slots receive warm beige-peach correction, while brows, lashes, eyes, hair and clothing are excluded. Original colour maps remain sRGB, normal maps remain linear, and white bloom is disabled. Animation uses two Quaternius CC0 base clips retargeted to each VRM plus original event-driven VTuber choreography: staggered talking, attentive listening lean, inner-facing compact greetings, chest-level delight, inhale/hold breathing, asymmetric weight shifts, smoothed gaze, irregular blinks and spring-bone physics.",
+  "notice": "All five live VRM avatars share one front-facing horizontal lineup at the same baseline, each clipped precisely at its own waist. Horizontal gaps are calculated from actual shoulder and head/hair silhouettes rather than bind-pose T-pose armspan; the camera fits the common waist-to-head frame so all five busts remain large without covering one another. A raw audit of the five source VRMs confirmed their true skin slots are Face_00_SKIN and Body_00_SKIN; only those slots receive warm beige-peach correction, while brows, lashes, eyes, hair and clothing are excluded. Original colour maps remain sRGB, normal maps remain linear, and white bloom is disabled. Animation uses two Quaternius CC0 base clips retargeted to each VRM plus original event-driven VTuber choreography: staggered talking, attentive listening lean, inner-facing compact greetings, chest-level delight, inhale/hold breathing, asymmetric weight shifts, smoothed gaze, irregular blinks and spring-bone physics.",
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
@@ -24,9 +24,10 @@
     "VRM LookLeft/LookRight/LookUp/LookDown gaze expressions",
     "irregular natural blink cadence and expressive talking mouth",
     "VRM spring-bone simulation applied after pose, gaze and expression updates",
-    "3+2 group portrait layout with shoulder-span-based horizontal spacing",
-    "rear-row waist crop using Babylon per-mesh world clip planes",
-    "independent horizontal/vertical camera fit for a waist-to-head composition",
+    "single horizontal lineup with all five characters on one shared baseline",
+    "each character clipped precisely at the waist using Babylon per-mesh world clip planes",
+    "measured shoulder and head/hair bounds with independent silhouette gaps",
+    "independent horizontal/vertical camera fit for a common waist-to-head composition",
     "screen-space MToon ink outlines and richer cel-shaded material response",
     "verified Face_00_SKIN and Body_00_SKIN material slots receive warm beige-peach colour correction",
     "brows, lashes, eyes, hair and clothing are explicitly excluded from skin recolouring",
@@ -114,5 +115,5 @@
     "custom_gestures": ["inner-facing-wave", "listening-lean", "conversation-beats", "delighted-chest-pose"],
     "retargeting": "Source-rest-relative quaternion tracks retargeted per VRM humanoid skeleton; root translation omitted."
   },
-  "runtime_display": "All five VRM characters visible together in a non-overlapping front-facing 3+2 waist-up group portrait with verified warm skin tones, balanced MToon shading, retargeted idle/talking base animation, original staggered listening/greeting/conversation gestures, additive breathing, natural smoothed gaze and irregular blinks; five matching portrait cards remain selectable."
+  "runtime_display": "All five VRM characters visible together in a non-overlapping same-baseline front-facing waist-up row with verified warm skin tones, balanced MToon shading, retargeted idle/talking base animation, original staggered listening/greeting/conversation gestures, additive breathing, natural smoothed gaze and irregular blinks; five matching portrait cards remain selectable."
 }
