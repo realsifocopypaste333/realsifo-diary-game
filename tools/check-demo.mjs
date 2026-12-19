@@ -19,6 +19,18 @@ assert.match(music, /startScheduler/, "Music sequencer must have a scheduler");
 assert.match(music, /kick\(/, "Music must contain a kick drum part");
 assert.match(music, /snare\(/, "Music must contain a snare part");
 assert.equal(manifest.humanoids.length, 4, "Four CC0 VRM preview sources must be defined");
+for (const item of manifest.humanoids) {
+  const modelPath = new URL("../public/models/" + item.file, import.meta.url);
+  const bytes = await readFile(modelPath);
+  assert.ok(bytes.length > 512, item.file + " must be a real non-empty VRM file");
+  assert.equal(bytes.toString("ascii", 0, 4), "glTF", item.file + " must have a GLB container signature");
+  assert.equal(bytes.readUInt32LE(4), 2, item.file + " must use GLB 2.0");
+  assert.equal(bytes.readUInt32LE(8), bytes.length, item.file + " declared file length must match");
+  const jsonLength = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, ""));
+  assert.ok(gltf.asset?.version, item.file + " must contain a glTF asset version");
+  assert.ok(gltf.extensions?.VRM || gltf.extensionsUsed?.includes("VRM"), item.file + " must contain VRM 0.x metadata");
+}
 assert.equal(manifest.mascot.file, "idol-penguin.gltf");
 assert.equal(penguin.asset?.version, "2.0");
 assert.ok(penguin.nodes?.[0]?.children?.length >= 5, "Penguin parts must share one root node");
