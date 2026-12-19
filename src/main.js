@@ -15,7 +15,7 @@ scene.ambientColor = new BABYLON.Color3(0.46, 0.5, 0.62);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
 
-const camera = new BABYLON.ArcRotateCamera("campus-camera", -Math.PI / 2, 1.34, 22.2, new BABYLON.Vector3(0, 4.3, 0.4), scene);
+const camera = new BABYLON.ArcRotateCamera("campus-camera", Math.PI / 2, 1.34, 22.2, new BABYLON.Vector3(0, 4.3, 0.4), scene);
 camera.fov = 0.88;
 camera.lowerRadiusLimit = 18.5;
 camera.upperRadiusLimit = 25.5;
@@ -348,7 +348,7 @@ async function loadHumanoid(item) {
   const manager = managers[managers.length-1];
   if(!manager || !manager.rootMesh) throw new Error("VRM loader did not create a VRM manager for "+item.file);
   const slotInfo = roster.find(row=>row.id===item.id);
-  attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,slotInfo.z,Math.PI);
+  attachModelToStage(item.id,manager.rootMesh,imported.meshes,slotInfo.targetHeight,slotInfo.x,slotInfo.z,0);
   if(Array.isArray(imported.animationGroups)) imported.animationGroups.forEach(group=>group.start(true));
   manager.update(engine.getDeltaTime());
   const motion = createHumanoidMotionController(item.id,manager);
@@ -365,7 +365,7 @@ async function loadPenguin(mascot) {
     || imported.transformNodes?.[0]
     || imported.meshes.find(mesh=>!mesh.parent);
   if(!root) throw new Error("The custom Idol Penguin glTF has no root node.");
-  const slot = attachModelToStage("idol_penguin",root,imported.meshes,4.35,5.8,6.7,Math.PI);
+  const slot = attachModelToStage("idol_penguin",root,imported.meshes,4.35,5.8,6.7,0);
   penguinMotion = {
     slot,
     left: imported.transformNodes?.find(node=>/Flipper Left/i.test(node.name)),
@@ -444,7 +444,7 @@ engine.runRenderLoop(()=>{
   const managers=scene.metadata&&scene.metadata.vrmManagers?scene.metadata.vrmManagers:[];
   managers.forEach(manager=>{if(manager&&typeof manager.update==="function")manager.update(engine.getDeltaTime());});
   frameTime += dt;
-  camera.alpha = -Math.PI / 2 + Math.sin(frameTime * 0.12) * 0.026;
+  camera.alpha = Math.PI / 2 + Math.sin(frameTime * 0.12) * 0.026;
   if (campusState?.swayTargets) {
     for (const target of campusState.swayTargets) {
       target.mesh.rotation.z = target.base + Math.sin(frameTime * 0.72 + target.phase) * 0.012;
