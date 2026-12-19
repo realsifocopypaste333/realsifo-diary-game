@@ -151,7 +151,7 @@ const syntheticGroups = [
   buildSyntheticMotionGroup("Interact", 0.32)
 ];
 const syntheticLibrary = buildMotionLibrary(syntheticGroups);
-assert.deepEqual([...syntheticLibrary.keys()].sort(), ["Idle_Loop", "Idle_Talking_Loop", "Interact"].sort(), "Motion extraction must retain all required humanoid clips");
+assert.deepEqual([...syntheticLibrary.keys()].sort(), ["Idle_Loop", "Idle_Talking_Loop"].sort(), "Motion extraction must retain the authored idle and conversational clips without relying on generic interaction animation");
 const targetNames = [
   "hips", "spine", "chest", "upperChest", "neck", "head",
   "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
@@ -184,16 +184,18 @@ const syntheticDriver = createVrmMotionDriver(
 const idleState = syntheticDriver.update(0.5);
 assert.equal(idleState.activeClip, "Idle_Loop");
 assert.ok(Math.abs(humanoidBone.hips.rotationQuaternion.x) > 0.015, "Retargeted idle must change the VRM hips quaternion");
-assert.equal(syntheticDriver.update(7.0).transitioning, true, "Clip changes must start a crossfade");
-const talkState = syntheticDriver.update(7.7, 0.7, 0.1, true);
+assert.equal(syntheticDriver.update(10.0).transitioning, true, "The conversational motion must ease in from the authored idle");
+const talkState = syntheticDriver.update(10.7, 0.7, 0.1, true);
 assert.equal(talkState.activeClip, "Idle_Talking_Loop", "The authored talking loop must become active after crossfade");
+assert.equal(talkState.talking, true, "The motion director must report the talking state");
 assert.ok(presetCalls.some(([name, value]) => name === "lookright" && value > 0), "Pointer gaze must drive the VRM right-look expression");
 assert.ok(presetCalls.some(([name, value]) => name === "a" && value > 0), "Talking motion must add a restrained A mouth shape");
-assert.equal(syntheticDriver.update(21.1).transitioning, true, "The authored interaction clip must crossfade in on its staggered cycle");
-const interactionState = syntheticDriver.update(21.8);
-assert.equal(interactionState.activeClip, "Interact", "The authored interaction clip must finish its crossfade");
-assert.equal(interactionState.interacting, true, "The interaction gesture must report its active state");
-assert.ok(presetCalls.some(([name]) => name === "joy"), "A natural interaction gesture must drive the authored friendly expression");
+const listeningState = syntheticDriver.update(18.2);
+assert.equal(listeningState.listening, true, "The cast must enter a distinct attentive listening pose");
+const greetingState = syntheticDriver.update(22.6);
+assert.equal(greetingState.greeting, true, "The cast must enter its custom, compact greeting gesture");
+assert.equal(greetingState.activeClip, "Idle_Loop", "Greetings must not switch to the generic broad Interact animation");
+assert.ok(presetCalls.some(([name]) => name === "joy"), "A natural greeting must drive the authored friendly expression");
 assert.ok([...Object.values(humanoidBone)].every(node =>
   Number.isFinite(node.rotationQuaternion.x) &&
   Number.isFinite(node.rotationQuaternion.y) &&
@@ -242,19 +244,26 @@ assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have 
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("buildMotionLibrary") && main.includes("createVrmMotionDriver"), "The live cast must use retargeted animation clips rather than canned sinusoidal poses");
+assert.ok(!main.includes('"Interact"') || main.includes("Interact") === false, "The title scene must not require the generic broad Interact clip as its greeting");
+assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveWrist = Math.sin((cycle - 22.0) * 8.2) * greeting"), "Greetings must use a character-specific inner hand with small wrist beats");
+assert.ok(motionRuntime.includes("const listening = eventPulse(cycle, 16.8, 0.75, 1.5, 0.85)") && motionRuntime.includes("addMotion(\"spine\", -0.020 * listening"), "Listening must have a dedicated attentive lean and acknowledgement nods");
+assert.ok(motionRuntime.includes("const talkingNod = eventSeries(cycle, [9.85, 11.05, 12.9, 14.1]") && motionRuntime.includes("talkGestureBeat"), "Talking must use irregular nods and compact conversational hand beats");
+assert.ok(motionRuntime.includes("const inhale = Math.sin(breathPhase - 0.65)") && motionRuntime.includes("heldBreath"), "Idle breathing must have an inhale/hold contour and layered weight shifts");
+assert.ok(motionRuntime.includes("state.greeting ? \"greeting\"") && motionRuntime.includes("state.listening ? \"listening\""), "The motion director must expose semantic VTuber states");
 assert.ok(main.includes('"./motions/", "universal-animation-library.glb"') && main.includes("library.has(name)"), "The bundled humanoid library must load and validate the real animation clips");
 assert.ok(main.includes("motion?.update(frameTime, pointerGazeX, pointerGazeY, id === selectedCharacter)"), "Every VRM must apply its own phase-offset motion and gaze state each frame");
 assert.ok(main.includes("motion?.update(frameTime") && main.includes("manager.update(springDeltaMs)"), "Humanoid pose and gaze must be applied before spring-bone simulation");
-assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Talking_Loop") && motionRuntime.includes("Interact"), "The runtime must include authored idle, talking-idle and interaction animations");
+assert.ok(motionRuntime.includes("Idle_Loop") && motionRuntime.includes("Idle_Talking_Loop") && !motionRuntime.includes('clips.has("Interact")'), "The runtime must use authored idle/talk clips plus custom gesture choreography, not a generic interaction animation");
 assert.ok(motionRuntime.includes("sourceInverse.multiply(sourceValue)") && motionRuntime.includes("rest.multiply(key.delta)"), "Animation clips must be retargeted relative to each source and destination rest pose");
 assert.ok(motionRuntime.includes("Quaternion.Slerp") && motionRuntime.includes("transitionDuration = 0.68"), "Transitions between authored motions must crossfade instead of snapping");
 assert.ok(motionRuntime.includes("const blinkEnvelope = startTime =>") && motionRuntime.includes("random() < 0.15"), "Facial blinks must remain irregular and independent of the body motion");
-assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 30) + 30) % 30"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
+assert.ok(motionRuntime.includes("const localTime = time + item.phase") && motionRuntime.includes("const cycle = ((localTime % 42) + 42) % 42"), "All retargeted motion, gaze and expressions must use a per-avatar staggered clock");
 assert.ok(motionRuntime.includes("const gazeBlend = smoothstep") && motionRuntime.includes("gazeToX = glance < 0.34 ? 0") && motionRuntime.includes("const smoothing = 1 - Math.exp(-delta * 5.5)"), "Natural gaze must glance away, pause, return, and ease into pointer motion");
-assert.ok(motionRuntime.includes("const gestureWeight = item.id === \"idol_penguin\" ? 0.52 : 0.58") && motionRuntime.includes("BABYLON.Quaternion.Slerp(rest, animated, gestureWeight)"), "Large authored interaction gestures must be softened so neighbouring characters retain separate silhouettes");
+assert.ok(motionRuntime.includes("const waveSideByCharacter = {") && motionRuntime.includes("const waveSide = waveSideByCharacter[item.id] || \"right\""), "Each avatar must greet with its inner-facing hand to avoid overlapping neighbouring silhouettes");
+assert.ok(motionRuntime.includes("waveSign * 0.66 * greeting") && motionRuntime.includes("waveWrist * 0.19"), "The custom greeting must keep hand lift and wrist sweep within a compact upper-body envelope");
 assert.ok(motionRuntime.includes("const breathing = Math.sin(localTime * 1.28") && motionRuntime.includes("addMotion(\"chest\"") && motionRuntime.includes("addMotion(\"leftHand\""), "Natural breathing and tiny hand/posture shifts must be layered over the authored motion");
-assert.ok(motionRuntime.includes("cycle > 6.2 && cycle < 11.4") && motionRuntime.includes("cycle > 21.0 && cycle < 23.5"), "Conversational and greeting motions must be short moments separated by longer idle periods");
-assert.ok(motionRuntime.includes("interacting ? 0.18 : 0.045"), "An interaction gesture must layer a friendly facial expression");
+assert.ok(motionRuntime.includes("cycle > 9.0 && cycle < 15.6") && motionRuntime.includes("eventPulse(cycle, 22.0, 0.85, 2.1, 0.95)"), "Conversational and greeting motions must be staggered and separated by long relaxed idle periods");
+assert.ok(motionRuntime.includes("greeting > 0.05 || delighted > 0.05") && motionRuntime.includes("listening > 0.05 ? 0.075"), "Greeting/listening expressions must match the character's body state");
 assert.ok(motionRuntime.includes('setPreset("lookleft"') && motionRuntime.includes('setPreset("lookright"'), "Eye gaze must use the VRM's authored look expressions");
 assert.ok(motionRuntime.includes('setPreset("a"'), "The talking loop must use a restrained mouth expression, not pretend to be microphone lip-sync");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "The former canned gesture controller must be removed");
