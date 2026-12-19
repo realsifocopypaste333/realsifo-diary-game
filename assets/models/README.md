@@ -16,7 +16,7 @@ All assets are provisioned by `npm start` into ignored `public/` directories, ch
    - Licence: CC0 1.0 Universal.
    - Stylized cutaway classroom diorama with desks, blackboard, teacher desk and windows.
 
-The entire imported environment is drawn by Babylon.js as GLB meshes. It is not a set of procedural cuboids. The runtime adds dark ink outlines, soft fog, glow, a neon character dais and sakura particles to create the visual style.
+The entire imported environment is drawn by Babylon.js as GLB meshes. It is not a set of procedural cuboids. The runtime converts the non-transparent imported materials to Babylon.js CellMaterial with up to five lighting bands, preserving base-color textures, and adds dark ink outlines, soft fog, glow, a neon character dais and sakura particles.
 
 ## VRM cast
 
