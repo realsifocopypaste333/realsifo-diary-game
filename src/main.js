@@ -413,14 +413,14 @@ async function autoLoadCharacters() {
 const music = new MenuMusic((state)=>{
   if(!musicButton) return;
   const isMuted = state.includes("MUTED");
-  const isPlaying = state.includes("ON");
-  musicButton.textContent = isMuted ? "♫ MUSIC OFF" : (isPlaying ? "♫ MUSIC ON" : "♫ TAP FOR MUSIC");
+  const isPlaying = state.includes("ON") || state.includes("AFTERSCHOOL SUNBEAM");
+  musicButton.textContent = isMuted ? "♫ MUSIC OFF" : (isPlaying ? "♫ AFTERSCHOOL BGM" : "♫ TAP TO START");
   musicButton.setAttribute("aria-pressed",String(!isMuted));
   musicButton.title = state;
 });
 musicButton?.addEventListener("click",async()=>{
   const on = await music.toggle();
-  musicButton.textContent = on ? "♫ MUSIC ON" : "♫ MUSIC OFF";
+  musicButton.textContent = on ? "♫ AFTERSCHOOL BGM" : "♫ MUSIC OFF";
   musicButton.setAttribute("aria-pressed",String(on));
 });
 void music.init();
