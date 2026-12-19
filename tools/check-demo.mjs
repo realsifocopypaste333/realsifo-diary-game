@@ -103,7 +103,7 @@ assert.ok(main.includes("const skinTint = new BABYLON.Color3(0.82, 0.68, 0.64)")
 assert.ok(main.includes("const materialPropertyByName = new Map(vrmMaterialProperties.map") && main.includes("const nonSkinPattern = /hair|brow|lash"), "Skin selection must use VRM material-property names while excluding hair, eyes and clothing");
 assert.ok(main.includes("material.receiveShadowRate = isSkin ? 0.30 : 0.86") && main.includes("material.indirectLightIntensity = Math.min(material.indirectLightIntensity, 0.075)"), "Skin shading must be separated from indirect ambient light");
 assert.ok(main.includes("texture.gammaSpace = true") && main.includes("texture.gammaSpace = false"), "Colour textures must use sRGB while normal maps remain linear");
-assert.ok(main.includes("console.info(\"VRM texture audit:\""), "The runtime must report the number of materials correctly classified as skin");
+assert.ok(main.includes("VRM texture audit:") && main.includes("skinMaterials"), "The runtime must report the number of materials correctly classified as skin");
 assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity = 0.58") && main.includes("imageProcessing.exposure = 0.72") && main.includes("animePipeline.bloomEnabled = false"), "The scene lighting must prevent washed-out character textures and white bloom");
 assert.ok(main.includes("setCardPortrait(item);"), "Every roster card must have its portrait restored before loading its live 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
