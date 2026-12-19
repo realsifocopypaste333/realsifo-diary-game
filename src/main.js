@@ -25,14 +25,14 @@ const camera = new BABYLON.ArcRotateCamera(
   Math.PI / 2,
   1.34,
   20.5,
-  new BABYLON.Vector3(0, 3.7, -1.5),
+  new BABYLON.Vector3(0, 3.3, 8.5),
   scene
 );
-camera.fov = 0.72;
-// Place the camera explicitly on +Z: glTF/VRM characters face +Z by convention.
-// This guarantees the title screen shows their faces, not side profiles.
-camera.setTarget(new BABYLON.Vector3(0, 3.7, -1.5));
-camera.setPosition(new BABYLON.Vector3(0, 8.0, 24.0));
+camera.fov = 0.68;
+// VRM 0.x models face -Z. Keep the title camera on that front side so the
+// lineup shows faces, not the backs of heads. The camera is fixed and zoomed in.
+camera.setTarget(new BABYLON.Vector3(0, 3.3, 8.5));
+camera.setPosition(new BABYLON.Vector3(0, 7.4, -5.5));
 camera.lowerRadiusLimit = camera.radius;
 camera.upperRadiusLimit = camera.radius;
 camera.lowerBetaLimit = camera.beta;
@@ -70,11 +70,11 @@ animePipeline.imageProcessing.contrast = 1.12;
 animePipeline.imageProcessing.exposure = 1.06;
 
 const roster = [
-  { id: "shila", name: "Shila", file: "shila.vrm", x: -5.0, z: 8.5, height: 5.0, role: "LEAD VOCAL", phase: 0.0 },
-  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.5, z: 8.5, height: 5.0, role: "TECH SUPPORT", phase: 2.4 },
-  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 5.0, role: "SECURITY CLUB", phase: 4.8 },
-  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.5, z: 8.5, height: 5.0, role: "CREATIVE LAB", phase: 7.2 },
-  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-girl-base.vrm", x: 5.0, z: 8.5, height: 5.0, role: "PENGUIN IDOL", phase: 9.6, mascot: true }
+  { id: "shila", name: "Shila", file: "shila.vrm", x: -5.6, z: 8.5, height: 6.4, role: "LEAD VOCAL", phase: 0.0 },
+  { id: "realsifo", name: "Realsifo", file: "realsifo.vrm", x: -2.8, z: 8.5, height: 6.4, role: "TECH SUPPORT", phase: 2.4 },
+  { id: "silvia", name: "Silvia", file: "silvia.vrm", x: 0, z: 8.5, height: 6.4, role: "SECURITY CLUB", phase: 4.8 },
+  { id: "handoko", name: "Handoko", file: "handoko.vrm", x: 2.8, z: 8.5, height: 6.4, role: "CREATIVE LAB", phase: 7.2 },
+  { id: "idol_penguin", name: "Idol Penguin Girl", file: "penguin-vita.vrm", x: 5.6, z: 8.5, height: 6.4, role: "PENGUIN IDOL VTUBER", phase: 9.6, mascot: true }
 ];
 
 const menuButtons = [...document.querySelectorAll(".menu-button")];
@@ -195,24 +195,21 @@ function makeMaterial(name, hex, roughness = 0.72, metallic = 0) {
   return material;
 }
 
-function addPenguinGirlCostume(manager) {
+function buildPenguinIdolOutfit(manager) {
   const bones = manager.humanoidBone;
   const head = bones.head;
   const chest = bones.chest || bones.spine;
   const hips = bones.hips;
-  if (!head || !chest || !hips) throw new Error("Penguin-girl base VRM is missing head/chest/hip bones.");
+  if (!head || !chest || !hips) throw new Error("The penguin idol VRM is missing core humanoid bones.");
 
-  const navy = makeMaterial("penguin-hood-midnight", "#101b3c", 0.42, 0.08);
-  const snow = makeMaterial("penguin-coat-snow", "#f3f7ff", 0.6, 0);
-  const ice = makeMaterial("penguin-scarf-ice", "#63d8f4", 0.38, 0.04);
-  const gold = makeMaterial("penguin-beak-gold", "#ffbd42", 0.34, 0.12);
-  const orange = makeMaterial("penguin-boot-orange", "#f28b31", 0.48, 0.03);
-  const blush = makeMaterial("penguin-hood-pink", "#f4a8ca", 0.56, 0);
+  const navy = makeMaterial("penguin-idol-midnight-velvet", "#111d43", 0.44, 0.05);
+  const snow = makeMaterial("penguin-idol-snow-white", "#f5f8ff", 0.58, 0);
+  const ice = makeMaterial("penguin-idol-glacier-blue", "#6ddaf2", 0.36, 0.04);
+  const rose = makeMaterial("penguin-idol-rose-ribbon", "#f4a6cb", 0.42, 0.02);
+  const gold = makeMaterial("penguin-idol-star-gold", "#ffd47b", 0.3, 0.2);
 
-  function sphere(name, parent, material, position, scaling, segments = 64) {
-    const mesh = BABYLON.MeshBuilder.CreateSphere(name, {
-      diameter: 1, segments, updatable: false
-    }, scene);
+  function sphere(name, parent, material, position, scaling, segments = 72) {
+    const mesh = BABYLON.MeshBuilder.CreateSphere(name, { diameter: 1, segments }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(BABYLON.Vector3.FromArray(position));
     mesh.scaling.copyFrom(BABYLON.Vector3.FromArray(scaling));
@@ -221,89 +218,89 @@ function addPenguinGirlCostume(manager) {
     return mesh;
   }
 
-  // Hood sits just behind the face so the original anime eyes, hair and expression remain visible.
-  sphere("penguin-girl-hood-dome", head, navy, [0, 0.16, -0.16], [0.68, 0.66, 0.58], 72);
-  sphere("penguin-girl-hood-inner-rim", head, ice, [0, -0.03, -0.035], [0.59, 0.16, 0.54], 64);
-  sphere("penguin-girl-hood-beak", head, gold, [0, 0.36, 0.245], [0.22, 0.13, 0.16], 48);
-  sphere("penguin-girl-hood-left-eye-patch", head, snow, [-0.235, 0.33, 0.12], [0.105, 0.13, 0.055], 48);
-  sphere("penguin-girl-hood-right-eye-patch", head, snow, [0.235, 0.33, 0.12], [0.105, 0.13, 0.055], 48);
-  sphere("penguin-girl-hood-left-eye", head, navy, [-0.235, 0.33, 0.176], [0.036, 0.045, 0.025], 40);
-  sphere("penguin-girl-hood-right-eye", head, navy, [0.235, 0.33, 0.176], [0.036, 0.045, 0.025], 40);
+  // A soft penguin hood frames the back of the head; the full anime face,
+  // eyes, fringe and expression remain completely uncovered toward -Z.
+  sphere("penguin-idol-soft-hood-back", head, navy, [0, 0.08, 0.19], [0.66, 0.72, 0.46]);
+  sphere("penguin-idol-snow-hood-crown", head, snow, [0, 0.47, 0.07], [0.55, 0.17, 0.32]);
+  sphere("penguin-idol-left-wing-hood-charm", head, navy, [-0.47, 0.22, 0.18], [0.17, 0.24, 0.19]);
+  sphere("penguin-idol-right-wing-hood-charm", head, navy, [0.47, 0.22, 0.18], [0.17, 0.24, 0.19]);
+  sphere("penguin-idol-left-hood-inner", head, snow, [-0.46, 0.2, -0.005], [0.075, 0.13, 0.045], 56);
+  sphere("penguin-idol-right-hood-inner", head, snow, [0.46, 0.2, -0.005], [0.075, 0.13, 0.045], 56);
+  sphere("penguin-idol-crown-star", head, gold, [0, 0.56, -0.12], [0.095, 0.095, 0.055], 48);
 
-  // Smooth coat, bright belly panel and scarf are parented to chest/hip bones.
-  const coat = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-hoodie-coat", {
-    radius: 0.34, height: 0.96, subdivisions: 12, tessellation: 64
+  // A tailored navy idol coat and snow-white front panel create a clear
+  // human-girl silhouette rather than an animal head or mascot suit.
+  const coat = BABYLON.MeshBuilder.CreateCapsule("penguin-idol-tailored-coat", {
+    radius: 0.35, height: 1.12, subdivisions: 14, tessellation: 72
   }, scene);
   coat.parent = chest;
-  coat.position.set(0, -0.18, -0.015);
-  coat.scaling.set(1.15, 1.0, 0.92);
+  coat.position.set(0, -0.16, 0.015);
+  coat.scaling.set(1.1, 1.0, 0.91);
   coat.material = navy;
   coat.isPickable = false;
-  sphere("penguin-girl-belly-panel", chest, snow, [0, -0.19, 0.29], [0.53, 0.64, 0.19], 72);
 
-  const collar = BABYLON.MeshBuilder.CreateTorus("penguin-girl-scarf-collar", {
-    diameter: 0.58, thickness: 0.09, tessellation: 96
+  sphere("penguin-idol-white-front-bib", chest, snow, [0, -0.17, -0.315], [0.36, 0.56, 0.085]);
+  sphere("penguin-idol-bow-left-loop", chest, rose, [-0.14, 0.25, -0.32], [0.17, 0.11, 0.07], 56);
+  sphere("penguin-idol-bow-right-loop", chest, rose, [0.14, 0.25, -0.32], [0.17, 0.11, 0.07], 56);
+  sphere("penguin-idol-bow-center", chest, gold, [0, 0.25, -0.37], [0.075, 0.085, 0.055], 48);
+
+  const collar = BABYLON.MeshBuilder.CreateTorus("penguin-idol-ice-collar", {
+    diameter: 0.61, thickness: 0.075, tessellation: 96
   }, scene);
   collar.parent = chest;
-  collar.position.set(0, 0.18, 0.05);
+  collar.position.set(0, 0.22, -0.015);
+  collar.rotation.x = Math.PI / 2;
   collar.material = ice;
   collar.isPickable = false;
 
-  const scarfTail = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-scarf-tail", {
-    radius: 0.085, height: 0.48, subdivisions: 8, tessellation: 48
-  }, scene);
-  scarfTail.parent = chest;
-  scarfTail.position.set(0.23, -0.08, 0.22);
-  scarfTail.rotation.z = -0.28;
-  scarfTail.material = blush;
-  scarfTail.isPickable = false;
-
-  const skirt = BABYLON.MeshBuilder.CreateCylinder("penguin-girl-snow-skirt", {
-    height: 0.42, diameterTop: 0.56, diameterBottom: 0.94, tessellation: 72
+  const skirt = BABYLON.MeshBuilder.CreateCylinder("penguin-idol-pleated-skirt", {
+    height: 0.46, diameterTop: 0.55, diameterBottom: 1.02, tessellation: 96
   }, scene);
   skirt.parent = hips;
-  skirt.position.set(0, -0.29, 0);
-  skirt.material = snow;
+  skirt.position.set(0, -0.31, 0);
+  skirt.material = navy;
   skirt.isPickable = false;
+  sphere("penguin-idol-skirt-front-panel", hips, snow, [0, -0.31, -0.39], [0.34, 0.22, 0.07], 64);
+  sphere("penguin-idol-back-tail", hips, snow, [0, -0.12, 0.43], [0.22, 0.2, 0.22], 56);
 
   for (const side of ["left", "right"]) {
     const upperArm = bones[side + "UpperArm"];
     const lowerArm = bones[side + "LowerArm"];
     const foot = bones[side + "Foot"];
     if (upperArm) {
-      const sleeve = BABYLON.MeshBuilder.CreateCapsule("penguin-girl-" + side + "-flipper-sleeve", {
-        radius: 0.16, height: 0.72, subdivisions: 10, tessellation: 64
+      const sleeve = BABYLON.MeshBuilder.CreateCapsule("penguin-idol-" + side + "-wing-sleeve", {
+        radius: 0.17, height: 0.78, subdivisions: 12, tessellation: 72
       }, scene);
       sleeve.parent = upperArm;
-      sleeve.position.set(0, -0.23, 0);
+      sleeve.position.set(0, -0.22, 0.025);
+      sleeve.rotation.z = side === "left" ? -0.12 : 0.12;
       sleeve.material = navy;
       sleeve.isPickable = false;
-      const cuff = BABYLON.MeshBuilder.CreateTorus("penguin-girl-" + side + "-cuff", {
-        diameter: 0.28, thickness: 0.055, tessellation: 64
+
+      const cuff = BABYLON.MeshBuilder.CreateTorus("penguin-idol-" + side + "-ice-cuff", {
+        diameter: 0.29, thickness: 0.06, tessellation: 72
       }, scene);
       cuff.parent = lowerArm || upperArm;
-      cuff.position.set(0, -0.25, 0);
+      cuff.position.set(0, -0.24, -0.015);
       cuff.material = ice;
       cuff.isPickable = false;
+      sphere("penguin-idol-" + side + "-cuff-star", lowerArm || upperArm, gold, [0, -0.24, -0.15], [0.07, 0.07, 0.045], 40);
     }
     if (foot) {
-      const boot = BABYLON.MeshBuilder.CreateSphere("penguin-girl-" + side + "-boot", {
-        diameter: 1, segments: 48
+      const boot = BABYLON.MeshBuilder.CreateSphere("penguin-idol-" + side + "-winter-boot", {
+        diameter: 1, segments: 56
       }, scene);
       boot.parent = foot;
-      boot.position.set(0, -0.04, 0.08);
-      boot.scaling.set(0.17, 0.11, 0.25);
-      boot.material = orange;
+      boot.position.set(0, -0.05, -0.025);
+      boot.scaling.set(0.19, 0.13, 0.27);
+      boot.material = navy;
       boot.isPickable = false;
+      sphere("penguin-idol-" + side + "-boot-sole", foot, ice, [0, -0.13, -0.025], [0.2, 0.045, 0.28], 48);
     }
   }
 
-  // Small gold clasp and snowflake-like shoulder details make the outfit feel authored.
-  sphere("penguin-girl-scarf-clasp", chest, gold, [0, 0.07, 0.34], [0.11, 0.11, 0.055], 48);
-  sphere("penguin-girl-hood-left-blush", head, blush, [-0.29, 0.04, 0.26], [0.06, 0.035, 0.02], 40);
-  sphere("penguin-girl-hood-right-blush", head, blush, [0.29, 0.04, 0.26], [0.06, 0.035, 0.02], 40);
+  sphere("penguin-idol-hip-brooch", chest, gold, [0, -0.47, -0.36], [0.085, 0.085, 0.05], 48);
 }
-
 function createHumanoidMotionController(item, manager) {
   const humanoid = manager.humanoidBone;
   const names = [
@@ -443,12 +440,12 @@ async function loadCharacter(item) {
     throw new Error(item.file + " is not VTuber-ready: a working VRM blink blendshape is required.");
   }
   const slot = attachModel(item, manager.rootMesh, imported.meshes);
-  if (item.mascot) addPenguinGirlCostume(manager);
+  if (item.mascot) buildPenguinIdolOutfit(manager);
   manager.update(engine.getDeltaTime());
   const motion = createHumanoidMotionController(item, manager);
   avatarMotions.set(item.id, motion);
   avatarManagers.set(item.id, manager);
-  if (status) status.textContent = "RIGGED 3D VTUBER · IDLE";
+  if (status) status.textContent = "3D VTUBER READY";
   return { slot, manager, motion };
 }
 
@@ -459,8 +456,10 @@ async function loadCharacters() {
   const manifest = await response.json();
   let ready = 0;
   for (const item of [...manifest.humanoids, manifest.mascot]) {
+    const rosterItem = roster.find(row => row.id === item.id);
+    setCardPortrait(item);
     try {
-      const rosterItem = roster.find(row => row.id === item.id);
+      if (!rosterItem) throw new Error("Missing roster entry for " + item.id);
       await loadCharacter(rosterItem);
       ready += 1;
     } catch (error) {
