@@ -60,6 +60,8 @@ for (const item of manifest.humanoids) {
 const campusBytes = await readFile(new URL("../public/environment/komputek-campus.glb", import.meta.url));
 const campus = parseGlb(campusBytes, "Komputek full campus");
 assert.ok(campus.meshes?.length >= 100, "Full campus must contain the composed 165-mesh school/street environment");
+console.log("Campus GLB scene roots:", (campus.scenes?.[campus.scene || 0]?.nodes || []).map(index => campus.nodes?.[index]?.name || index));
+console.log("Campus named nodes:", (campus.nodes || []).filter(node => node.name).slice(0, 55).map(node => node.name).join(" | "));
 
 const classroomBytes = await readFile(new URL("../public/environment/anime-classroom.glb", import.meta.url));
 const classroom = parseGlb(classroomBytes, "Anime classroom");
