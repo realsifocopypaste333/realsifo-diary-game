@@ -80,7 +80,8 @@
     "source_page": "https://handy.moe/3d/victoria-rubin/",
     "license": "CC0 1.0",
     "source_project": "VRoid Project (pixiv Inc.)",
-    "format": "VRM 0.x humanoid skeleton; original anime-girl face, side ponytail and frilled dress preserved with small penguin-idol accessories"
+    "format": "VRM 0.x humanoid skeleton; original anime-girl face, side ponytail and frilled dress preserved with small penguin-idol accessories",
+    "thumbnail_file": "idol_penguin-victoria-portrait.webp"
   },
   "runtime_display": "Five enlarged full-size VRM avatar meshes on the main stage; five separate matching approved preview images in the bottom roster cards"
 }
