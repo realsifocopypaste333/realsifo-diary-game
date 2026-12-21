@@ -21,6 +21,56 @@ async function loadIdleManifest() {
   return idleManifestPromise;
 }
 
+let idleSourceAuditPromise = null;
+
+async function verifyIdleSourceNodeMap(manifest) {
+  if (!idleSourceAuditPromise) {
+    idleSourceAuditPromise = (async () => {
+      const response = await fetch("./animations/idle_loop.vrma", { cache: "force-cache" });
+      if (!response.ok) throw new Error("Sourced VRMA idle file is missing from the local animation assets.");
+      const bytes = await response.arrayBuffer();
+      const view = new DataView(bytes);
+      const byteView = new Uint8Array(bytes);
+
+      if (String.fromCharCode(...byteView.subarray(0, 4)) !== "glTF" ||
+          view.getUint32(4, true) !== 2 ||
+          view.getUint32(8, true) !== bytes.byteLength) {
+        throw new Error("Sourced VRMA idle has an invalid GLB 2.0 header or declared length.");
+      }
+      const jsonLength = view.getUint32(12, true);
+      if (String.fromCharCode(...byteView.subarray(16, 20)) !== "JSON" ||
+          20 + jsonLength > bytes.byteLength) {
+        throw new Error("Sourced VRMA idle has an invalid JSON chunk.");
+      }
+
+      const sourceDocument = JSON.parse(
+        new TextDecoder().decode(byteView.subarray(20, 20 + jsonLength)).trim()
+      );
+      const sourceExtension = sourceDocument.extensions?.VRMC_vrm_animation;
+      if (sourceDocument.asset?.version !== "2.0" ||
+          !sourceDocument.extensionsUsed?.includes("VRMC_vrm_animation") ||
+          sourceExtension?.specVersion !== "1.0") {
+        throw new Error("Sourced idle is not a VRMC_vrm_animation 1.0 binary.");
+      }
+
+      for (const [boneName, record] of Object.entries(manifest.source_bones)) {
+        const extensionNode = sourceExtension.humanoid?.humanBones?.[boneName]?.node;
+        const sourceNodeName = sourceDocument.nodes?.[record.node_index]?.name;
+        if (extensionNode !== record.node_index || sourceNodeName !== record.node_name) {
+          throw new Error(
+            "VRMA source node index/name mismatch for " + boneName +
+            ": expected #" + record.node_index + " " + record.node_name
+          );
+        }
+      }
+    })().catch(error => {
+      idleSourceAuditPromise = null;
+      throw error;
+    });
+  }
+  return idleSourceAuditPromise;
+}
+
 function identityQuaternion(BABYLON) {
   return new BABYLON.Quaternion(0, 0, 0, 1);
 }
@@ -71,6 +121,7 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, manager, av
 
   try {
     const manifest = await loadIdleManifest();
+    await verifyIdleSourceNodeMap(manifest);
     const sourceBoneEntries = Object.entries(manifest.source_bones);
     const sourceNodeByName = new Map();
 
@@ -94,24 +145,17 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, manager, av
     animationGroup.stop();
 
     for (const [boneName, record] of sourceBoneEntries) {
-      const expectedPointer = "/nodes/" + record.node_index;
       const matches = (container.transformNodes || []).filter(node =>
-        Array.isArray(node.metadata?.gltf?.pointers) &&
-        node.metadata.gltf.pointers.includes(expectedPointer)
+        node.name === record.node_name
       );
       if (matches.length !== 1) {
         throw new Error(
-          "VRMA source node index is ambiguous for " + boneName +
-          " (" + expectedPointer + ", " + record.node_name + "): found " + matches.length
+          "VRMA source node is ambiguous for " + boneName +
+          " (verified node #" + record.node_index + ", " + record.node_name +
+          "): found " + matches.length
         );
       }
       const sourceNode = matches[0];
-      if (sourceNode.name !== record.node_name) {
-        throw new Error(
-          "VRMA node-name mismatch at " + expectedPointer +
-          ": expected " + record.node_name + ", found " + sourceNode.name
-        );
-      }
       const hasTrack = animationGroup.targetedAnimations.some(entry => entry.target === sourceNode);
       if (!hasTrack) throw new Error("VRMA is missing its mapped animation track for " + boneName);
       sourceNodeByName.set(boneName, sourceNode);

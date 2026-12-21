@@ -162,7 +162,7 @@ assert.ok(main.includes("createVrmaIdleRetargeter") && main.includes("currentAva
 assert.ok(main.includes("onAfterAnimationsObservable.add") && main.includes("manager.update(springDeltaSeconds)"), "Spring-bone simulation must run after the retargeted humanoid pose");
 assert.ok(main.includes("animationStartMode = 0"), "Generic glTF animation auto-start must be disabled before rest-pose capture");
 assert.ok(motionSource.includes("sourceRestWorldRotation") && motionSource.includes("targetParentRestWorldRotation"), "Retargeting must normalize the source and compensate for destination rest pose");
-assert.ok(motionSource.includes("record.node_index") && motionSource.includes("metadata?.gltf?.pointers"), "Every source humanoid track must bind by its verified glTF node index, not a guessed node name");
+assert.ok(motionSource.includes("verifyIdleSourceNodeMap") && motionSource.includes("record.node_index") && motionSource.includes("sourceDocument.nodes?.[record.node_index]?.name"), "VRMA source node indices and names must be verified from the GLB itself before name-based TransformNode lookup");
 assert.ok(motionSource.includes("leftUpperArm") && motionSource.includes("rightUpperArm") && motionSource.includes("leftLowerArm") && motionSource.includes("rightLowerArm") && motionSource.includes("leftHand") && motionSource.includes("rightHand"), "Both arms, forearms and hands must be driven");
 assert.ok(motionSource.includes("animationGroup.play(true)") && motionSource.includes("hipsTranslationScale"), "The imported idle must loop and scale hips translation");
 assert.ok(motionSource.includes("nextBlinkAt") && motionSource.includes("manager.morphing(blinkGroup.name, blinkWeight)"), "Each avatar must blink through its own authored VRM blendshape");
