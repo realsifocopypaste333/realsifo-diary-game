@@ -77,7 +77,10 @@ function parseVrm(bytes, label) {
     Array.isArray(group.binds) && group.binds.length > 0
   );
   assert.ok(hasBlink, label + " must provide a real facial blink blendshape for VTuber expressions");
-  return { document, triangles, mappedBoneCount: mappedBones.size, blendShapeCount: groups.length };
+  const facePresets = groups
+    .filter(group => /blink|lookleft|lookright|lookup|lookdown/i.test(String(group.presetName || "") + " " + String(group.name || "")))
+    .map(group => ({ name: group.name, preset: group.presetName }));
+  return { document, triangles, mappedBoneCount: mappedBones.size, blendShapeCount: groups.length, facePresets };
 }
 
 
