@@ -47,7 +47,7 @@ function parseVrm(bytes, label) {
   const humanBones = vrm.humanoid?.humanBones;
   assert.ok(Array.isArray(humanBones), label + " must contain the VRM humanoid bone map");
   const mappedBones = new Set(humanBones.map(entry => entry?.bone).filter(Boolean));
-  for (const bone of ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"]) {
+  for (const bone of ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftHand", "rightHand", "leftUpperLeg", "rightUpperLeg"]) {
     assert.ok(mappedBones.has(bone), label + " must map the " + bone + " humanoid bone");
   }
   assert.ok(document.skins.some(skin => (skin.joints || []).length >= 15), label + " must have a full-body humanoid skeleton");

@@ -97,7 +97,7 @@ async function isValidVrm(path) {
     const humanBones = vrm.humanoid?.humanBones;
     if (!Array.isArray(humanBones)) return false;
     const mappedBones = new Set(humanBones.map(entry => entry?.bone).filter(Boolean));
-    const requiredBones = ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"];
+    const requiredBones = ["hips", "spine", "head", "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm", "leftHand", "rightHand", "leftUpperLeg", "rightUpperLeg"];
     if (!requiredBones.every(name => mappedBones.has(name))) return false;
 
     const hasWeightedGeometry = (document.meshes || []).some(mesh =>
