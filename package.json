@@ -8,7 +8,8 @@
   },
   "scripts": {
     "assets": "node tools/provision-assets.mjs",
-    "build": "node tools/build.mjs",
+    "check:animations": "node tools/check-animations.mjs",
+    "build": "npm run check:animations && node tools/build.mjs",
     "start": "npm run assets && npm run build && node tools/serve.mjs",
     "serve": "node tools/serve.mjs"
   },
