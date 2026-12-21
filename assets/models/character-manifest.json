@@ -9,7 +9,6 @@
   "vtuber_runtime_capabilities": [
     "VRM 0.x humanoid bone mapping",
     "vertex-weighted skinned geometry",
-    "authored Blink facial blendshape",
     "sourced 10.375-second VRMA idle loop from pixiv ChatVRM",
     "glTF-native 250-sample animation tracks, sampled by Babylon.js",
     "VRMC_vrm_animation humanoid source-rest normalization",
@@ -28,13 +27,14 @@
     "anisotropic filtering for original VRM texture maps",
     "five selectable roster cards with matching local portraits",
     "adaptive GPU render scaling and reduced ambient particle count",
-    "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories"
+    "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories",
+    "irregular automatic blinking driven by each avatar's authored Blink blendshape",
+    "subtle occasional look-direction shifts via authored VRM LookLeft/Right/Up/Down presets when available"
   ],
   "vtuber_runtime_not_included": [
-    "automatic blink scheduling (the source idle has no facial-expression track)",
-    "live gaze/eye tracking (the source idle has no look-at track)",
     "webcam face tracking",
     "microphone lip-sync",
+    "live camera-based gaze tracking",
     "VMC/OSC tracking input",
     "desktop VTuber tracking application"
   ],
@@ -97,7 +97,7 @@
     "format": "VRM 0.x humanoid skeleton; original Darkness anime-girl design with small monochrome penguin-idol jewelry accents",
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
-  "runtime_display": "The selected front-facing waist-up VRM VTuber plays a sourced 10.375-second idle loop. Its humanoid pose is normalized against the source VRMA rest rig and retargeted onto the selected VRM 0.x avatar's captured rest pose; spring-bone physics runs afterward.",
+  "runtime_display": "The selected front-facing waist-up VRM VTuber plays a sourced 10.375-second idle loop. Its humanoid pose is normalized against the source VRMA rest rig and retargeted onto the selected VRM 0.x avatar's captured rest pose; spring-bone physics runs afterward. Authored Blink expressions animate irregularly, with optional subtle eye-direction shifts where the VRM provides gaze presets.",
   "animation_system": {
     "status": "integrated-vrma-idle-loop",
     "format": "glTF 2.0 / VRMC_vrm_animation 1.0 (.vrma)",
@@ -146,7 +146,8 @@
       "Every loop quaternion/translation channel is checked for first/last sample continuity before build.",
       "Spring-bone simulation runs after retargeting and uses seconds as required by the existing loader API.",
       "The mapped humanoid head has no animation track; the source helper node named head is intentionally ignored.",
-      "This source clip has no facial-expression or look-at tracks; blink and gaze are separate features."
+      "The VRMA source has no facial-expression or look-at tracks; the runtime separately animates each avatar's authored Blink blendshape and optional authored LookLeft/Right/Up/Down expressions.",
+      "No webcam tracking, microphone lip-sync or VMC/OSC input is implemented."
     ],
     "animated_humanoid_track_count": 21,
     "unanimated_mapped_humanoid_bones": [
@@ -162,6 +163,18 @@
     ],
     "runtime": "src/vrma-idle.js",
     "method": "Babylon.js generic glTF animation group + VRMC_vrm_animation normalized humanoid retargeting + VRM 0.x coordinate conversion + destination rest-pose compensation",
-    "playback": "looped at native speed; retargeted humanoid pose is applied before spring-bone simulation"
+    "playback": "looped at native speed; retargeted humanoid pose is applied before spring-bone simulation",
+    "additional_face_behaviour": {
+      "automatic_blink": {
+        "enabled": true,
+        "source": "per-avatar VRM 0.x Blink blendshape",
+        "timing": "irregular 2.7–5.9 second intervals with a short eased close/hold/open envelope"
+      },
+      "optional_gaze": {
+        "enabled": true,
+        "source": "per-avatar VRM 0.x LookLeft, LookRight, LookUp and LookDown blendshape presets",
+        "timing": "occasional short eased glances, only when the model provides the corresponding authored preset"
+      }
+    }
   }
 }

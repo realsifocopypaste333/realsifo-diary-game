@@ -60,7 +60,7 @@ Source helper nodes are never mapped by their names. The humanoid mapping table 
 
 ## Facial features and tracking limits
 
-This idle clip has no facial-expression or look-at tracks. The models' Blink blendshapes remain loaded, but automatic blink scheduling and gaze tracking are not implemented by this clip. Webcam tracking, microphone lip-sync and VMC/OSC input are also outside this runtime.
+The idle clip itself has no facial-expression or look-at tracks. The runtime separately drives irregular blinking through each model's own authored VRM 0.x Blink blendshape. When an avatar provides VRM LookLeft, LookRight, LookUp or LookDown presets, it also performs occasional low-amplitude eye-direction glances; models without those presets keep their neutral eye direction. No guessed eye-bone rotations are used. Webcam tracking, microphone lip-sync, live camera-based gaze tracking and VMC/OSC input are outside this runtime.
 
 ## Automated checks
 

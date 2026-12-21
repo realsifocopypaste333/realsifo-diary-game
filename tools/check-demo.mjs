@@ -161,6 +161,8 @@ assert.ok(main.includes("animationStartMode = 0"), "Generic glTF animation auto-
 assert.ok(motionSource.includes("sourceRestWorldRotation") && motionSource.includes("targetParentRestWorldRotation"), "Retargeting must normalize the source and compensate for destination rest pose");
 assert.ok(motionSource.includes("leftUpperArm") && motionSource.includes("rightUpperArm") && motionSource.includes("leftLowerArm") && motionSource.includes("rightLowerArm") && motionSource.includes("leftHand") && motionSource.includes("rightHand"), "Both arms, forearms and hands must be driven");
 assert.ok(motionSource.includes("animationGroup.play(true)") && motionSource.includes("hipsTranslationScale"), "The imported idle must loop and scale hips translation");
+assert.ok(motionSource.includes("nextBlinkAt") && motionSource.includes("manager.morphing(blinkGroup.name, blinkWeight)"), "Each avatar must blink through its own authored VRM blendshape");
+assert.ok(motionSource.includes("gazeGroups") && motionSource.includes("nextGazeAt"), "Optional eye glances must use authored VRM gaze presets, never guessed eye-bone rotations");
 assert.ok(motionSource.includes("targetIsVrm0") && motionSource.includes("sourceHipsPosition.x *= -1"), "VRM 0.x coordinate compatibility must be applied");
 assert.ok(motionChecks.includes("both upper arms off T-pose") && motionChecks.includes("maxQuaternionSeamRadians"), "The VRMA validator must check arm pose and loop seams");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "Former canned gesture controllers must remain removed");
