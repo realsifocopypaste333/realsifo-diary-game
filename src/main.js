@@ -603,7 +603,7 @@ async function loadCharacter(item) {
     }
     slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
     if (item.mascot) buildPenguinIdolOutfit(manager);
-    motion = await createVrmaIdleRetargeter(BABYLON, scene, slot, manager.humanoidBone, item.name, manager.ext?.specVersion || "0.0");
+    motion = await createVrmaIdleRetargeter(BABYLON, scene, slot, manager, item.name, manager.ext?.specVersion || "0.0");
     if (status && !status.hidden) status.textContent = "3D VTUBER READY · NATURAL VRMA IDLE";
     return { item, slot, manager, imported, motion, ring: avatarStageRings.get(item.id) };
   } catch (error) {

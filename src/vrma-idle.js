@@ -62,7 +62,8 @@ function transformToSlotSpace(BABYLON, node, slotInverse) {
  * targetLocal = inverse(targetParentWorldRest) * normalized
  *               * targetParentWorldRest * targetBoneLocalRest
  */
-export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBone, avatarName, vrmSpecVersion = "0.0") {
+export async function createVrmaIdleRetargeter(BABYLON, scene, slot, manager, avatarName, vrmSpecVersion = "0.0") {
+  const humanoidBone = manager?.humanoidBone;
   const targetIsVrm0 = String(vrmSpecVersion).startsWith("0");
   let container = null;
   let normalizedRoot = null;
@@ -239,6 +240,94 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
     const hipsWorldPosition = new BABYLON.Vector3();
     const parentInverseMatrix = new BABYLON.Matrix();
 
+    const availableMorphNames = new Set(
+      typeof manager?.getMorphingList === "function" ? manager.getMorphingList() : []
+    );
+    const sourceBlendShapeGroups = manager?.ext?.blendShapeMaster?.blendShapeGroups || [];
+    const blinkGroup = sourceBlendShapeGroups.find(group =>
+      String(group.presetName || "").toLowerCase() === "blink" &&
+      availableMorphNames.has(group.name)
+    ) || sourceBlendShapeGroups.find(group =>
+      /blink/i.test(String(group.name || "")) && availableMorphNames.has(group.name)
+    );
+    if (!blinkGroup || typeof manager?.morphing !== "function") {
+      throw new Error(avatarName + " has no callable authored Blink blendshape.");
+    }
+
+    const gazePresets = ["lookleft", "lookright", "lookup", "lookdown"];
+    const gazeGroups = sourceBlendShapeGroups.filter(group =>
+      gazePresets.includes(String(group.presetName || "").toLowerCase()) &&
+      availableMorphNames.has(group.name)
+    );
+    let faceClock = 0;
+    let nextBlinkAt = 2.6 + Math.random() * 2.2;
+    let blinkStart = -1;
+    let blinkDuration = 0.14;
+    let nextGazeAt = 4.8 + Math.random() * 3.0;
+    let gazeStart = -1;
+    let activeGaze = null;
+    let gazeDuration = 1.35;
+    let gazePeak = 0.22;
+    let lastGazeIndex = -1;
+
+    const smoothStep = value => {
+      const t = Math.max(0, Math.min(1, value));
+      return t * t * (3 - 2 * t);
+    };
+
+    const updateFace = deltaSeconds => {
+      faceClock += deltaSeconds;
+      if (blinkStart < 0 && faceClock >= nextBlinkAt) {
+        blinkStart = faceClock;
+        blinkDuration = 0.12 + Math.random() * 0.045;
+        nextBlinkAt = faceClock + 2.7 + Math.random() * 3.2;
+      }
+
+      let blinkWeight = 0;
+      if (blinkStart >= 0) {
+        const progress = (faceClock - blinkStart) / blinkDuration;
+        if (progress < 0.32) blinkWeight = smoothStep(progress / 0.32);
+        else if (progress < 0.57) blinkWeight = 1;
+        else blinkWeight = 1 - smoothStep((progress - 0.57) / 0.43);
+        if (progress >= 1) {
+          blinkWeight = 0;
+          blinkStart = -1;
+        }
+      }
+      manager.morphing(blinkGroup.name, blinkWeight);
+
+      if (gazeGroups.length > 0) {
+        if (gazeStart < 0 && faceClock >= nextGazeAt) {
+          let index = Math.floor(Math.random() * gazeGroups.length);
+          if (gazeGroups.length > 1 && index === lastGazeIndex) {
+            index = (index + 1) % gazeGroups.length;
+          }
+          lastGazeIndex = index;
+          activeGaze = gazeGroups[index];
+          gazeStart = faceClock;
+          gazeDuration = 1.1 + Math.random() * 0.9;
+          gazePeak = 0.16 + Math.random() * 0.10;
+          nextGazeAt = faceClock + 5.0 + Math.random() * 4.2;
+        }
+
+        let gazeWeight = 0;
+        if (gazeStart >= 0) {
+          const elapsed = faceClock - gazeStart;
+          if (elapsed < 0.22) gazeWeight = gazePeak * smoothStep(elapsed / 0.22);
+          else if (elapsed < gazeDuration - 0.24) gazeWeight = gazePeak;
+          else gazeWeight = gazePeak * (1 - smoothStep((elapsed - (gazeDuration - 0.24)) / 0.24));
+          if (elapsed >= gazeDuration) {
+            gazeWeight = 0;
+            gazeStart = -1;
+            activeGaze = null;
+          }
+        }
+        for (const group of gazeGroups) {
+          manager.morphing(group.name, group === activeGaze ? gazeWeight : 0);
+        }
+      }
+    };
+
     const update = () => {
       // Source pose -> normalized local humanoid rotations.
       for (const boneName of commonBones) {
@@ -299,6 +388,9 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
       } else {
         rawHips.position.copyFrom(hipsWorldPosition);
       }
+
+      const faceDeltaSeconds = Math.min(Math.max(scene.getEngine().getDeltaTime() / 1000, 0), 0.05);
+      updateFace(faceDeltaSeconds);
     };
 
     animationGroup.play(true);
