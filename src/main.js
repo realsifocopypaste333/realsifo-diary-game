@@ -4,6 +4,7 @@ import "babylon-vrm-loader";
 import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
+import { createVrmaIdleRetargeter } from "./vrma-idle.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -23,6 +24,11 @@ scene.clearColor = new BABYLON.Color4(0.46, 0.68, 0.9, 1);
 scene.ambientColor = new BABYLON.Color3(0.075, 0.082, 0.115);
 scene.metadata = scene.metadata || {};
 scene.metadata.vrmManagers = scene.metadata.vrmManagers || [];
+
+// Imported glTF animations must not play before the source humanoid rest pose is captured.
+BABYLON.SceneLoader.OnPluginActivatedObservable.add(plugin => {
+  if (plugin.name === "gltf") plugin.animationStartMode = 0;
+});
 
 const STAGE_CENTER_X = 0;
 const STAGE_Z = 8.5;
@@ -129,6 +135,7 @@ menuButtons.forEach((button, index) => button.addEventListener("click", () => {
 
 function disposeAvatar(avatar) {
   if (!avatar) return;
+  avatar.motion?.dispose?.();
   const id = avatar.item?.id;
   if (id) {
     avatarSlots.delete(id);
@@ -585,6 +592,7 @@ async function loadCharacter(item) {
   const managers = scene.metadata.vrmManagers || [];
   const manager = managers[managers.length - 1];
   let slot = null;
+  let motion = null;
   try {
     if (!manager?.rootMesh || !manager.humanoidBone) {
       throw new Error("VRM loader could not create a humanoid manager for " + item.file);
@@ -595,10 +603,11 @@ async function loadCharacter(item) {
     }
     slot = attachModel(item, manager.rootMesh, imported.meshes, manager);
     if (item.mascot) buildPenguinIdolOutfit(manager);
-    if (status && !status.hidden) status.textContent = "3D VTUBER READY";
-    return { item, slot, manager, imported, ring: avatarStageRings.get(item.id) };
+    motion = await createVrmaIdleRetargeter(BABYLON, scene, slot, manager.humanoidBone, item.name);
+    if (status && !status.hidden) status.textContent = "3D VTUBER READY · NATURAL VRMA IDLE";
+    return { item, slot, manager, imported, motion, ring: avatarStageRings.get(item.id) };
   } catch (error) {
-    disposeAvatar({ item, slot, manager, imported, ring: avatarStageRings.get(item.id) });
+    disposeAvatar({ item, slot, manager, imported, motion, ring: avatarStageRings.get(item.id) });
     throw error;
   }
 }
@@ -638,6 +647,16 @@ musicButton?.addEventListener("click", async () => {
   musicButton.setAttribute("aria-pressed", String(on));
 });
 void music.init();
+
+// Retarget the sampled humanoid pose first, then advance spring-bone physics.
+scene.onAfterAnimationsObservable.add(() => {
+  if (!currentAvatar) return;
+  currentAvatar.motion?.update();
+  const springDeltaMs = Math.min(engine.getDeltaTime(), 16.666);
+  if (typeof currentAvatar.manager.update === "function") {
+    void currentAvatar.manager.update(springDeltaMs);
+  }
+});
 
 const petals = [];
 const petalMaterial = new BABYLON.StandardMaterial("falling-sakura-material", scene);
@@ -685,12 +704,6 @@ engine.runRenderLoop(() => {
     }
   }
 
-  const springDeltaMs = Math.min(dt * 1000, 16.666);
-  if (currentAvatar) {
-    const id = currentAvatar.item.id;
-    const manager = currentAvatar.manager;
-    if (typeof manager.update === "function") void manager.update(springDeltaMs);
-  }
   scene.render();
 });
 

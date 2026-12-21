@@ -25,11 +25,17 @@ await Promise.all([
 
 // This MIT-licensed VRMA file is checked into the repository with its provenance.
 // It is staged as an asset only; the current Babylon.js runtime does not play it yet.
-await copyFile(
-  join(animationSourceDir, "idle_loop.vrma"),
-  join(animationDir, "idle_loop.vrma")
-);
-console.log("Provisioned sourced VRMA idle clip (playback pending runtime migration).");
+await Promise.all([
+  copyFile(
+    join(animationSourceDir, "idle_loop.vrma"),
+    join(animationDir, "idle_loop.vrma")
+  ),
+  copyFile(
+    join(animationSourceDir, "idle_loop.manifest.json"),
+    join(animationDir, "idle_loop.manifest.json")
+  )
+]);
+console.log("Provisioned sourced VRMA idle clip and its verified humanoid map.");
 
 async function download(url, destination, validate, attempts = 5) {
   if (validate && await validate(destination)) {
@@ -335,11 +341,13 @@ const required = [
   stat(join(publicDir, manifest.mascot.file)),
   stat(join(publicDir, manifest.mascot.thumbnail_file)),
   ...campusManifest.assets.map(asset => stat(join(environmentDir, asset.file))),
-  stat(join(audioDir, "berry-soda-loading-loop.ogg"))
+  stat(join(audioDir, "berry-soda-loading-loop.ogg")),
+  stat(join(animationDir, "idle_loop.vrma")),
+  stat(join(animationDir, "idle_loop.manifest.json"))
 ];
 const readyFiles = await Promise.all(required);
 console.log(
   "Asset provisioning complete:", readyFiles.length,
   "runtime files: 5 rigged VRM characters, 5 matching roster portraits,",
-  campusManifest.assets.length, "detailed campus/environment models and title music."
+  campusManifest.assets.length, "detailed campus/environment models, VRMA idle and title music."
 );
