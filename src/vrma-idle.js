@@ -94,14 +94,24 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, manager, av
     animationGroup.stop();
 
     for (const [boneName, record] of sourceBoneEntries) {
-      const matches = (container.transformNodes || []).filter(node => node.name === record.node_name);
+      const expectedPointer = "/nodes/" + record.node_index;
+      const matches = (container.transformNodes || []).filter(node =>
+        Array.isArray(node.metadata?.gltf?.pointers) &&
+        node.metadata.gltf.pointers.includes(expectedPointer)
+      );
       if (matches.length !== 1) {
         throw new Error(
-          "VRMA source node mapping is ambiguous for " + boneName +
-          " (" + record.node_name + "): found " + matches.length
+          "VRMA source node index is ambiguous for " + boneName +
+          " (" + expectedPointer + ", " + record.node_name + "): found " + matches.length
         );
       }
       const sourceNode = matches[0];
+      if (sourceNode.name !== record.node_name) {
+        throw new Error(
+          "VRMA node-name mismatch at " + expectedPointer +
+          ": expected " + record.node_name + ", found " + sourceNode.name
+        );
+      }
       const hasTrack = animationGroup.targetedAnimations.some(entry => entry.target === sourceNode);
       if (!hasTrack) throw new Error("VRMA is missing its mapped animation track for " + boneName);
       sourceNodeByName.set(boneName, sourceNode);
