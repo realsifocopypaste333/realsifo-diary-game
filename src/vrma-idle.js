@@ -1,0 +1,332 @@
+const REQUIRED_BONES = [
+  "hips", "spine",
+  "leftUpperArm", "leftLowerArm", "leftHand",
+  "rightUpperArm", "rightLowerArm", "rightHand"
+];
+
+let idleManifestPromise = null;
+
+async function loadIdleManifest() {
+  if (!idleManifestPromise) {
+    idleManifestPromise = fetch("./animations/idle_loop.manifest.json", { cache: "force-cache" })
+      .then(async response => {
+        if (!response.ok) throw new Error("VRMA idle manifest is missing. Run npm start to provision animation assets.");
+        return response.json();
+      })
+      .catch(error => {
+        idleManifestPromise = null;
+        throw error;
+      });
+  }
+  return idleManifestPromise;
+}
+
+function identityQuaternion(BABYLON) {
+  return new BABYLON.Quaternion(0, 0, 0, 1);
+}
+
+function localQuaternion(BABYLON, node) {
+  if (node.rotationQuaternion) return node.rotationQuaternion.clone();
+  return node.rotation.toQuaternion();
+}
+
+function worldQuaternion(BABYLON, node) {
+  const scale = new BABYLON.Vector3();
+  const rotation = new BABYLON.Quaternion();
+  const position = new BABYLON.Vector3();
+  node.computeWorldMatrix(true);
+  node.getWorldMatrix().decompose(scale, rotation, position);
+  return rotation;
+}
+
+function nearestHumanoidParent(boneName, availableBones, parentMap) {
+  let parentName = parentMap[boneName] ?? null;
+  while (parentName && !availableBones.has(parentName)) {
+    parentName = parentMap[parentName] ?? null;
+  }
+  return parentName;
+}
+
+function transformToSlotSpace(BABYLON, node, slotInverse) {
+  node.computeWorldMatrix(true);
+  return BABYLON.Vector3.TransformCoordinates(node.getAbsolutePosition(), slotInverse);
+}
+
+/**
+ * Load the pixiv ChatVRM VRMA idle and retarget normalized humanoid
+ * rotations onto the currently selected VRM 0.x avatar.
+ *
+ * Retarget equations follow VRMC_vrm_animation 1.0 and the normalized-rig
+ * implementation in h-yanagawa/babylon-vrm:
+ * sourceNormalized = sourceParentWorld * sourceAnimatedLocal * inverse(sourceBoneWorldRest)
+ * targetLocal = inverse(targetParentWorldRest) * normalized
+ *               * targetParentWorldRest * targetBoneLocalRest
+ */
+export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBone, avatarName) {
+  let container = null;
+  let normalizedRoot = null;
+  let animationGroup = null;
+
+  try {
+    const manifest = await loadIdleManifest();
+    const sourceBoneEntries = Object.entries(manifest.source_bones);
+    const sourceNodeByName = new Map();
+
+    // A .vrma file is a glTF 2.0 binary. Select the generic glTF loader
+    // explicitly because Babylon 5.19 does not register ".vrma" itself.
+    container = await BABYLON.SceneLoader.LoadAssetContainerAsync(
+      "./animations/",
+      "idle_loop.vrma",
+      scene,
+      undefined,
+      ".glb"
+    );
+    container.addAllToScene();
+
+    animationGroup = (container.animationGroups || []).find(group =>
+      Array.isArray(group.targetedAnimations) && group.targetedAnimations.length > 0
+    );
+    if (!animationGroup) {
+      throw new Error("The VRMA file loaded, but Babylon did not create its animation group.");
+    }
+    animationGroup.stop();
+
+    for (const [boneName, record] of sourceBoneEntries) {
+      const matches = (container.transformNodes || []).filter(node => node.name === record.node_name);
+      if (matches.length !== 1) {
+        throw new Error(
+          "VRMA source node mapping is ambiguous for " + boneName +
+          " (" + record.node_name + "): found " + matches.length
+        );
+      }
+      const sourceNode = matches[0];
+      const hasTrack = animationGroup.targetedAnimations.some(entry => entry.target === sourceNode);
+      if (!hasTrack) throw new Error("VRMA is missing its mapped animation track for " + boneName);
+      sourceNodeByName.set(boneName, sourceNode);
+    }
+
+    const commonBones = new Set(
+      sourceBoneEntries
+        .map(([boneName]) => boneName)
+        .filter(boneName => humanoidBone?.[boneName] &&
+          typeof humanoidBone[boneName].getWorldMatrix === "function")
+    );
+    for (const boneName of REQUIRED_BONES) {
+      if (!commonBones.has(boneName)) {
+        throw new Error(avatarName + " has no mapped " + boneName + " bone required by the VRMA idle.");
+      }
+    }
+
+    const sourceRestWorldRotation = new Map();
+    for (const boneName of commonBones) {
+      const sourceNode = sourceNodeByName.get(boneName);
+      sourceNode.computeWorldMatrix(true);
+      sourceRestWorldRotation.set(boneName, worldQuaternion(BABYLON, sourceNode));
+    }
+
+    const sourceHips = sourceNodeByName.get("hips");
+    const sourceHipsRestPosition = sourceHips.getAbsolutePosition().clone();
+    if (!Number.isFinite(sourceHipsRestPosition.y) || sourceHipsRestPosition.y <= 0.001) {
+      throw new Error("The VRMA hips rest height is invalid; refusing unsafe translation retargeting.");
+    }
+    let sourceHipsParentWorld = BABYLON.Matrix.Identity();
+    if (sourceHips.parent && typeof sourceHips.parent.getWorldMatrix === "function") {
+      sourceHips.parent.computeWorldMatrix(true);
+      sourceHipsParentWorld = sourceHips.parent.getWorldMatrix().clone();
+    }
+    const sourceHipsParentRotation = sourceHips.parent &&
+      typeof sourceHips.parent.getWorldMatrix === "function"
+      ? worldQuaternion(BABYLON, sourceHips.parent)
+      : identityQuaternion(BABYLON);
+
+    const sourceParentWorldRotation = new Map();
+    for (const boneName of commonBones) {
+      const parentName = nearestHumanoidParent(boneName, commonBones, manifest.humanoid_parent_map);
+      const parentRotation = parentName
+        ? sourceRestWorldRotation.get(parentName)
+        : sourceHipsParentRotation;
+      sourceParentWorldRotation.set(boneName, parentRotation.clone());
+    }
+
+    // Capture the destination avatar's rest rig after it has been scaled
+    // and attached to its stage slot. All normalized nodes are slot-local.
+    slot.computeWorldMatrix(true);
+    const slotInverse = slot.getWorldMatrix().clone();
+    slotInverse.invert();
+
+    const targetRestPosition = new Map();
+    const targetRestLocalRotation = new Map();
+    const targetParentRestWorldRotation = new Map();
+    const targetNodes = new Map();
+
+    for (const boneName of commonBones) {
+      const targetNode = humanoidBone[boneName];
+      targetNodes.set(boneName, targetNode);
+      targetRestPosition.set(boneName, transformToSlotSpace(BABYLON, targetNode, slotInverse));
+      targetRestLocalRotation.set(boneName, localQuaternion(BABYLON, targetNode));
+
+      const rawParent = targetNode.parent;
+      const parentRestRotation = rawParent && typeof rawParent.getWorldMatrix === "function"
+        ? worldQuaternion(BABYLON, rawParent)
+        : identityQuaternion(BABYLON);
+      targetParentRestWorldRotation.set(boneName, parentRestRotation);
+    }
+
+    normalizedRoot = new BABYLON.TransformNode(
+      "VRMA-Normalized-Rig-" + avatarName.replace(/[^a-z0-9_-]/gi, "-"),
+      scene
+    );
+    normalizedRoot.parent = slot;
+    normalizedRoot.position.set(0, 0, 0);
+    normalizedRoot.rotationQuaternion = identityQuaternion(BABYLON);
+    normalizedRoot.scaling.set(1, 1, 1);
+
+    const normalizedNodes = new Map();
+    const creating = new Set();
+
+    const createNormalizedBone = boneName => {
+      if (normalizedNodes.has(boneName)) return normalizedNodes.get(boneName);
+      if (creating.has(boneName)) throw new Error("Cycle in humanoid parent map at " + boneName);
+      creating.add(boneName);
+
+      const parentName = nearestHumanoidParent(boneName, commonBones, manifest.humanoid_parent_map);
+      const parentNode = parentName ? createNormalizedBone(parentName) : normalizedRoot;
+      const node = new BABYLON.TransformNode(
+        "VRMA-Normalized-" + avatarName + "-" + boneName,
+        scene
+      );
+      node.parent = parentNode;
+      node.rotationQuaternion = identityQuaternion(BABYLON);
+      node.position.copyFrom(targetRestPosition.get(boneName));
+      if (parentName) node.position.subtractInPlace(targetRestPosition.get(parentName));
+
+      normalizedNodes.set(boneName, node);
+      creating.delete(boneName);
+      return node;
+    };
+
+    for (const boneName of commonBones) createNormalizedBone(boneName);
+
+    const targetHipsPosition = targetRestPosition.get("hips");
+    if (!targetHipsPosition || targetHipsPosition.y <= 0.001) {
+      throw new Error(avatarName + " has an invalid normalized hips height.");
+    }
+    const hipsTranslationScale = targetHipsPosition.y / sourceHipsRestPosition.y;
+    if (!Number.isFinite(hipsTranslationScale) || hipsTranslationScale <= 0) {
+      throw new Error("VRMA hips translation scale is invalid.");
+    }
+
+    const sourceWorldInverseRotation = new Map();
+    const targetParentInverseRotation = new Map();
+    for (const boneName of commonBones) {
+      const sourceInverse = sourceRestWorldRotation.get(boneName).clone();
+      sourceInverse.invertInPlace();
+      sourceWorldInverseRotation.set(boneName, sourceInverse);
+
+      const targetInverse = targetParentRestWorldRotation.get(boneName).clone();
+      targetInverse.invertInPlace();
+      targetParentInverseRotation.set(boneName, targetInverse);
+
+      const targetNode = targetNodes.get(boneName);
+      targetNode.rotationQuaternion = targetRestLocalRotation.get(boneName).clone();
+    }
+
+    const scratchA = new BABYLON.Quaternion();
+    const scratchB = new BABYLON.Quaternion();
+    const targetRotation = new BABYLON.Quaternion();
+    const sourceHipsPosition = new BABYLON.Vector3();
+    const hipsWorldPosition = new BABYLON.Vector3();
+    const parentInverseMatrix = new BABYLON.Matrix();
+
+    const update = () => {
+      // Source pose -> normalized local humanoid rotations.
+      for (const boneName of commonBones) {
+        const sourceNode = sourceNodeByName.get(boneName);
+        const sourceLocal = localQuaternion(BABYLON, sourceNode);
+        const parentWorld = sourceParentWorldRotation.get(boneName);
+        const boneWorldInverse = sourceWorldInverseRotation.get(boneName);
+        const normalizedNode = normalizedNodes.get(boneName);
+
+        parentWorld.multiplyToRef(sourceLocal, scratchA);
+        scratchA.multiplyToRef(boneWorldInverse, scratchB);
+        normalizedNode.rotationQuaternion.copyFrom(scratchB);
+      }
+
+      // Scale source hips translation by the destination/source rest hips-height ratio.
+      BABYLON.Vector3.TransformCoordinatesToRef(
+        sourceHips.position,
+        sourceHipsParentWorld,
+        sourceHipsPosition
+      );
+      const normalizedHips = normalizedNodes.get("hips");
+      normalizedHips.position.copyFrom(sourceHipsPosition).scaleInPlace(hipsTranslationScale);
+
+      // Normalized pose -> each destination bone's captured raw rest pose.
+      for (const boneName of commonBones) {
+        const normalizedRotation = normalizedNodes.get(boneName).rotationQuaternion;
+        const parentInverse = targetParentInverseRotation.get(boneName);
+        const parentRest = targetParentRestWorldRotation.get(boneName);
+        const boneRest = targetRestLocalRotation.get(boneName);
+        const targetNode = targetNodes.get(boneName);
+
+        normalizedRotation.multiplyToRef(parentRest, scratchA);
+        parentInverse.multiplyToRef(scratchA, scratchB);
+        scratchB.multiplyToRef(boneRest, targetRotation);
+        targetNode.rotationQuaternion.copyFrom(targetRotation);
+      }
+
+      // Convert normalized hips world position back to the real raw hips parent's local space.
+      normalizedHips.computeWorldMatrix(true);
+      hipsWorldPosition.copyFrom(normalizedHips.getAbsolutePosition());
+      const rawHips = targetNodes.get("hips");
+      const rawHipsParent = rawHips.parent;
+      if (rawHipsParent && typeof rawHipsParent.getWorldMatrix === "function") {
+        rawHipsParent.computeWorldMatrix(true);
+        rawHipsParent.getWorldMatrix().invertToRef(parentInverseMatrix);
+        BABYLON.Vector3.TransformCoordinatesToRef(hipsWorldPosition, parentInverseMatrix, rawHips.position);
+      } else {
+        rawHips.position.copyFrom(hipsWorldPosition);
+      }
+    };
+
+    animationGroup.play(true);
+    animationGroup.goToFrame(0);
+    update();
+
+    const leftArmAngle = 2 * Math.acos(Math.min(
+      1, Math.abs(normalizedNodes.get("leftUpperArm").rotationQuaternion.w)
+    ));
+    const rightArmAngle = 2 * Math.acos(Math.min(
+      1, Math.abs(normalizedNodes.get("rightUpperArm").rotationQuaternion.w)
+    ));
+    if (leftArmAngle < 0.65 || rightArmAngle < 0.65) {
+      throw new Error("The VRMA first pose failed the anti-T-pose upper-arm safety check.");
+    }
+
+    console.info("VRMA idle retarget active:", {
+      avatar: avatarName,
+      durationSeconds: manifest.duration_seconds,
+      animatedBones: commonBones.size,
+      leftUpperArmRadians: Number(leftArmAngle.toFixed(3)),
+      rightUpperArmRadians: Number(rightArmAngle.toFixed(3)),
+      hipsTranslationScale: Number(hipsTranslationScale.toFixed(5))
+    });
+
+    return {
+      update,
+      dispose() {
+        animationGroup?.stop();
+        container?.dispose();
+        normalizedRoot?.dispose(false, true);
+        animationGroup = null;
+        container = null;
+        normalizedRoot = null;
+      }
+    };
+  } catch (error) {
+    animationGroup?.stop();
+    container?.dispose();
+    normalizedRoot?.dispose(false, true);
+    throw error;
+  }
+}
