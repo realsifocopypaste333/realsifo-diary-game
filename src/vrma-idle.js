@@ -250,7 +250,7 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
 
         parentWorld.multiplyToRef(sourceLocal, scratchA);
         scratchA.multiplyToRef(boneWorldInverse, scratchB);
-        // Pixiv three-vrm's VRM 0.x compatibility conversion mirrors X and Z
+        // Pixiv's VRM 0.x compatibility conversion mirrors X and Z
         // quaternion components after VRMA humanoid normalization.
         if (targetIsVrm0) {
           scratchB.x *= -1;
