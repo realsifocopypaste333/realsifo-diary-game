@@ -24,13 +24,14 @@ jobs:
       - name: Check source syntax
         run: |
           node --check src/main.js
-          node --check src/vrm-motion.js
+          node --check src/vrma-idle.js
           node --check src/environment.js
           node --check src/music.js
           node --check tools/build.mjs
           node --check tools/serve.mjs
           node --check tools/provision-assets.mjs
           node --check tools/check-demo.mjs
+          node --check tools/check-animations.mjs
       - name: Validate the actual local 3D and audio assets
         run: node tools/check-demo.mjs
       - name: Ensure no Three.js renderer

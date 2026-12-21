@@ -7,6 +7,8 @@ const environmentSource = await readFile(new URL("../src/environment.js", import
 const provisioner = await readFile(new URL("../tools/provision-assets.mjs", import.meta.url), "utf8");
 const music = await readFile(new URL("../src/music.js", import.meta.url), "utf8");
 const buildSource = await readFile(new URL("../tools/build.mjs", import.meta.url), "utf8");
+const motionSource = await readFile(new URL("../src/vrma-idle.js", import.meta.url), "utf8");
+const motionChecks = await readFile(new URL("../tools/check-animations.mjs", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/models/character-manifest.json", import.meta.url), "utf8"));
 const campusManifest = JSON.parse(await readFile(new URL("../assets/environment/campus-assets.json", import.meta.url), "utf8"));
 const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
@@ -153,7 +155,14 @@ assert.ok(main.includes("hemi.intensity = 0.42") && main.includes("sun.intensity
 assert.ok(main.includes("setCardPortrait(combined);"), "Every roster card keeps its matching local portrait without importing its 3D avatar");
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
-assert.ok(!main.includes("parseVrmaAnimation") && !main.includes("loadMotionLibrary") && !main.includes("VRMA"), "The browser runtime must not load a legacy animation pack");
+assert.ok(main.includes("createVrmaIdleRetargeter") && main.includes("currentAvatar.motion?.update()"), "The selected avatar must play the sourced VRMA idle");
+assert.ok(main.includes("onAfterAnimationsObservable.add") && main.includes("manager.update(springDeltaMs)"), "Spring-bone simulation must run after the retargeted humanoid pose");
+assert.ok(main.includes("animationStartMode = 0"), "Generic glTF animation auto-start must be disabled before rest-pose capture");
+assert.ok(motionSource.includes("sourceRestWorldRotation") && motionSource.includes("targetParentRestWorldRotation"), "Retargeting must normalize the source and compensate for destination rest pose");
+assert.ok(motionSource.includes("leftUpperArm") && motionSource.includes("rightUpperArm") && motionSource.includes("leftLowerArm") && motionSource.includes("rightLowerArm") && motionSource.includes("leftHand") && motionSource.includes("rightHand"), "Both arms, forearms and hands must be driven");
+assert.ok(motionSource.includes("animationGroup.play(true)") && motionSource.includes("hipsTranslationScale"), "The imported idle must loop and scale hips translation");
+assert.ok(motionSource.includes("targetIsVrm0") && motionSource.includes("sourceHipsPosition.x *= -1"), "VRM 0.x coordinate compatibility must be applied");
+assert.ok(motionChecks.includes("both upper arms off T-pose") && motionChecks.includes("maxQuaternionSeamRadians"), "The VRMA validator must check arm pose and loop seams");
 assert.ok(!main.includes("createHumanoidMotionController") && !main.includes("waveSide"), "Former canned gesture controllers must remain removed");
 
 
@@ -234,4 +243,4 @@ assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded")
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
-console.log("Demo checks passed: five waist-up VRM avatars, measured spacing, audited skin materials, and no legacy character animation runtime.");
+console.log("Demo checks passed: five waist-up VRM avatars, sourced VRMA retargeting, anti-T-pose checks, measured spacing and audited skin materials.");
