@@ -5,6 +5,7 @@ const dist = new URL("../dist/", import.meta.url);
 const publicModels = new URL("../public/models/", import.meta.url);
 const publicEnvironment = new URL("../public/environment/", import.meta.url);
 const publicAudio = new URL("../public/audio/", import.meta.url);
+const publicAnimations = new URL("../public/animations/", import.meta.url);
 await build({
   entryPoints: [new URL("../src/main.js", import.meta.url).pathname],
   outfile: new URL("../dist/app.js", import.meta.url).pathname,
@@ -21,4 +22,5 @@ await cp(new URL("../src/menu.css", import.meta.url), new URL("../dist/menu.css"
 await cp(publicModels, new URL("../dist/models/", import.meta.url), { recursive: true });
 await cp(publicEnvironment, new URL("../dist/environment/", import.meta.url), { recursive: true });
 await cp(publicAudio, new URL("../dist/audio/", import.meta.url), { recursive: true });
-console.log("Built IDOL PINGUIN Babylon.js menu with detailed 3D campus, shared card/main character portraits, original procedural VRM idle motion and local title soundtrack.");
+await cp(publicAnimations, new URL("../dist/animations/", import.meta.url), { recursive: true });
+console.log("Built IDOL PINGUIN Babylon.js menu with detailed 3D campus, VRM character portraits, staged VRMA source asset (not yet playing) and local title soundtrack.");
