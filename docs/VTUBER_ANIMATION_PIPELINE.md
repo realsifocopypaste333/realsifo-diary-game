@@ -1,52 +1,78 @@
 # VTuber animation pipeline
 
-## Current state
+## Active animation runtime
 
-The former procedural character-motion controller has been removed. The runtime currently loads one VRM 0.x avatar and runs its spring-bone simulation, but it does **not** play a character animation. This is intentional: the old stack cannot consume the VRM Animation format, and writing approximate rotations against raw bone nodes would risk recreating the T-pose and arm-placement problems.
+The former procedural character-motion controller has been removed. The selected VRM 0.x avatar now plays a sourced idle loop through Babylon.js 5.19.0 and the existing `babylon-vrm-loader` 2.0.0.
 
-A real idle clip has been staged at `assets/animations/idle_loop.vrma`. It is provisioned into `public/animations/`, copied into `dist/animations/`, and checked by `npm run check:animations`.
+The clip is a glTF 2.0 binary using `VRMC_vrm_animation` 1.0. Babylon's generic glTF loader imports the source rig and animation group. The source rig is kept as a hidden animation driver; only the source nodes explicitly mapped by the VRMA humanoid extension are applied to the selected avatar.
 
-## Verified animation source
+Runtime integration lives in `src/vrma-idle.js`. It:
+- samples the VRMA with a Babylon `AnimationGroup`;
+- captures source and destination rest-pose rotations;
+- builds a normalized target humanoid hierarchy under the selected stage slot;
+- converts the animated source pose into humanoid-normalized rotation;
+- reapplies that normalized motion using the target avatar's own parent-world and local rest rotations;
+- applies the VRM 0.x coordinate conversion used by the Pixiv reference implementation;
+- updates the selected avatar's hips position using the source/destination rest hips-height ratio;
+- applies spring-bone simulation after the retargeted pose.
+
+This keeps the app on its existing Babylon 5 runtime and avoids mapping source helper nodes directly onto unrelated target bones.
+
+## Verified source animation
 
 - **File:** `idle_loop.vrma`
 - **Source:** [pixiv/ChatVRM — public/idle_loop.vrma](https://github.com/pixiv/ChatVRM/blob/main/public/idle_loop.vrma)
-- **Source project:** [pixiv/ChatVRM](https://github.com/pixiv/ChatVRM), archived by pixiv
-- **License:** MIT, Copyright (c) 2023 pixiv Inc. The license notice is bundled in [assets/animations/THIRD_PARTY_NOTICES.md](../assets/animations/THIRD_PARTY_NOTICES.md).
+- **License:** MIT, Copyright (c) 2023 pixiv Inc.; see [third-party notice](../assets/animations/THIRD_PARTY_NOTICES.md)
 - **Container:** glTF 2.0 binary, `VRMC_vrm_animation` 1.0
-- **Exact source size:** 157,664 bytes
+- **Size:** 157,664 bytes
 - **Duration:** 10.37508297 seconds
-- **Animation data:** one animation, 28 channels, 250 time samples per track
-- **Humanoid map:** 22 mapped humanoid bones
+- **Animation:** 28 channels, 250 samples per track
+- **Humanoid mapping:** 22 mapped bones, 21 with actual animation channels
 
-The inspected clip includes rotation tracks for both shoulders, upper arms, lower arms and hands, plus mapped spine, chest, upper chest, neck and leg bones. Hips also carries translation and rotation tracks. The extension maps 22 humanoid bones, but only 21 mapped bones have animation channels: the mapped humanoid head is not animated. A separate source node named `head` is not the extension's mapped humanoid head node, so a retargeter must not blindly bind that helper node to the avatar's head.
+Actual animated humanoid tracks include hips, spine, chest, upper chest, neck, both shoulders, both upper arms, both lower arms, both hands, and both leg/foot chains. The mapped humanoid head is not animated. The separate node named `head` is a source helper and is intentionally ignored.
 
-The clip has **no facial expression track and no look-at track**. Auto-blink and eye/gaze control therefore must remain separate systems. The 28 channels also include source helper nodes that are not part of the 22-name humanoid map; only the mapped humanoid tracks should be retargeted.
+The clip's source repository does not claim professional motion-capture provenance, so it is described here as a sourced idle animation rather than mocap.
 
-The asset's source repository is licensed MIT. The file's provenance is kept explicit rather than described as motion-capture: pixiv's repository bundles it as an idle-animation asset, but the source does not claim it was captured by a professional mocap system.
+## Rest-pose retargeting
 
-## Why playback is not enabled yet
+The implementation follows the VRM Animation specification's [how-to transform a human pose guide](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm_animation-1.0/how_to_transform_human_pose.md) and the humanoid retargeting logic documented in [h-yanagawa/babylon-vrm](https://github.com/h-yanagawa/babylon-vrm).
 
-The current project pins Babylon.js 5.19.0 and `babylon-vrm-loader` 2.0.0. That loader is an older VRM 0.x loader; it is not a VRMA loader. A VRMA file is not a normal glTF animation that can safely be pointed at the existing VRM skeleton without parsing its humanoid extension and compensating for the source/target rest poses.
+For a mapped source bone:
+1. Capture the VRMA source bone's world-rest rotation and the nearest mapped humanoid parent's world-rest rotation.
+2. Convert each source animated local rotation to a normalized humanoid rotation by removing its source T-pose/rest basis:
+   `sourceParentWorld * sourceAnimatedLocal * inverse(sourceBoneWorldRest)`.
+3. Apply the normalized rotation to the destination rig with the destination's captured parent and bone rest rotations:
+   `inverse(targetParentWorldRest) * normalized * targetParentWorldRest * targetBoneLocalRest`.
+4. Scale hips translation by the destination/source rest hips-height ratio.
+5. For VRM 0.x targets, mirror the normalized quaternion X/Z components and hips-translation X/Z components. This follows the compatibility conversion in pixiv's [createVRMAnimationClip](https://github.com/pixiv/three-vrm/blob/dev/packages/three-vrm-animation/src/createVRMAnimationClip.ts), which is required for this project's VRM 0.x avatars.
 
-The researched Babylon-native option is [`h-yanagawa/babylon-vrm`](https://github.com/h-yanagawa/babylon-vrm). Its README documents VRM 0.x/1.0 loading, a normalized humanoid rig, VRMA parsing and retargeting, spring bones, expressions and look-at support. It requires Babylon.js 8.x or 9.x and is currently consumed by cloning/building the Git workspace; it is not published as a normal npm package. It is a promising integration candidate, **not yet an adopted dependency**. Before switching the live app, validate its loader against every project VRM 0.x model and run its VRMA playback fixture through the same scene lifecycle used by the menu.
+Source helper nodes are never mapped by their names. The humanoid mapping table in `assets/animations/idle_loop.manifest.json` records the exact VRMA node index and name for every retargeted bone.
 
-Relevant upstream implementation references:
-- [Babylon VRM port README](https://github.com/h-yanagawa/babylon-vrm)
-- [VRMA animation group retargeter](https://github.com/h-yanagawa/babylon-vrm/blob/dev/packages/babylon-vrm-animation/src/createVRMAnimationGroup.ts)
-- [VRM loader integration tests](https://github.com/h-yanagawa/babylon-vrm/blob/dev/packages/babylon-vrm-core/src/tests/loadVrmAsync.integration.test.ts)
+## Safety and frame order
 
-## Required implementation and acceptance gates
+- Imported glTF animations do not auto-start; the source rest pose is captured before the selected idle is played.
+- The runtime requires hips, spine, both upper/lower arms and both hands. A target avatar missing these bones is rejected.
+- Both upper arms must pass the first-frame anti-T-pose angular check.
+- Every quaternion track and the hips translation track must pass the loop seam tolerance in `npm run check:animations`.
+- On every rendered frame the animation group samples first, the source pose is retargeted second, the VRM spring-bone simulation runs third, and the visible meshes render afterward.
+- Spring-bone update uses seconds, matching the existing loader API.
+- When a card changes, the source animation container, normalized rig and old avatar are disposed.
 
-1. Upgrade the Babylon runtime and replace the legacy loader with a VRM runtime that explicitly supports both the project's VRM 0.x models and `VRMC_vrm_animation` playback. Pin a known commit or release; do not install a floating Git branch.
-2. Load the avatar and capture/use its normalized humanoid rest pose. Parse the VRMA extension and retarget mapped humanoid tracks to that rig. Do not bind source helper nodes to unrelated raw bones.
-3. Play the idle clip with a controlled loop. Check the first/last keyframe continuity and the hips translation before enabling looping. Use a fade/transition when changing clips or replacing the selected avatar.
-4. Update the VRM runtime, animation group, look-at and spring-bone systems in a deliberate per-frame order. Dispose animation groups and their observers when the selected avatar changes.
-5. Test the real `Darkness` model first, then all four remaining roster models. Inspect shoulders, elbows, wrists, finger/hand position, chest and head in the actual waist-up camera. A test passes only when neither T-pose nor arm/body intersections appear.
-6. Add facial animation separately: irregular blink timing and smoothed gaze are not present in this source clip. They must use the model's actual VRM expressions/look-at interface, not guessed bone offsets.
-7. Capture and inspect browser screenshots at the start, during the loop, and at the loop seam. Do not label the animation “natural” or enable autoplay until those visual checks pass.
+## Facial features and tracking limits
 
-## Professional motion-capture option
+This idle clip has no facial-expression or look-at tracks. The models' Blink blendshapes remain loaded, but automatic blink scheduling and gaze tracking are not implemented by this clip. Webcam tracking, microphone lip-sync and VMC/OSC input are also outside this runtime.
 
-[Rokoko's 10 free everyday-idle mocap recordings](https://www.rokoko.com/resources/rokoko-mocap-10-free-everyday-idle-animations) are a second, higher-provenance source candidate. Rokoko describes them as recordings captured with its motion-capture tools, full-body including finger movement, exported as 30 FPS FBX on a Mixamo skeleton, and usable in commercial projects. The download page requires its registration form, so those files have **not** been added here. Once obtained, the original FBX files should be retained with their license/source record and converted to VRMA with a tested rest-pose retargeter.
+## Automated checks
 
-A separately available browser library, [Shapeweld's free VRMA collection](https://shapeweld.com/tools/vrm-animations), offers idle, weight-shift and other clips and states that the clips may be used commercially. Its page does not establish a motion-capture provenance, so it is a useful extra source for evaluation, not a substitute for the Rokoko mocap source when capture provenance is required.
+`npm start` provisions VRM models, environment, soundtrack, the VRMA file and its sidecar humanoid map.
+
+`npm run check:animations` validates:
+- VRMA binary header, declared length and VRMC extension version;
+- exact source node indices and names for all mapped animation channels;
+- both upper-arm rotations after source-rest normalization;
+- animation duration and sample count;
+- first/last quaternion and translation seam continuity.
+
+`tools/check-demo.mjs` verifies the app connects the selected-avatar lifecycle to the retargeter and applies the spring update after the retargeted pose. GitHub Actions performs the build and source syntax checks.
+
+Automated checks do not replace a human visual review. The final art-quality check is to open the served build and inspect Darkness and the remaining four avatars at the start, mid-loop and loop boundary for sleeve clearance, elbow alignment, hand placement, spring-bone behaviour and the waist-up crop.

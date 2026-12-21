@@ -652,9 +652,10 @@ void music.init();
 scene.onAfterAnimationsObservable.add(() => {
   if (!currentAvatar) return;
   currentAvatar.motion?.update();
-  const springDeltaMs = Math.min(engine.getDeltaTime(), 16.666);
+  // babylon-vrm-loader's update(deltaTime) expects seconds, not milliseconds.
+  const springDeltaSeconds = Math.min(engine.getDeltaTime() / 1000, 0.05);
   if (typeof currentAvatar.manager.update === "function") {
-    void currentAvatar.manager.update(springDeltaMs);
+    void currentAvatar.manager.update(springDeltaSeconds);
   }
 });
 
