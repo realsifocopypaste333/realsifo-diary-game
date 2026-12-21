@@ -23,7 +23,7 @@ assert.equal(source.readUInt32LE(8), source.length, "VRMA declared byte length m
 const jsonLength = source.readUInt32LE(12);
 assert.equal(source.toString("ascii", 16, 20), "JSON", "VRMA JSON chunk is missing.");
 assert.ok(20 + jsonLength + 8 <= source.length, "VRMA JSON chunk exceeds file bounds.");
-assert.equal(source.toString("ascii", 20 + jsonLength + 4, 20 + jsonLength + 8), "BIN\\0", "VRMA BIN chunk is missing.");
+assert.equal(source.toString("ascii", 20 + jsonLength + 4, 20 + jsonLength + 8), "BIN\0", "VRMA BIN chunk is missing.");
 
 const document = JSON.parse(source.toString("utf8", 20, 20 + jsonLength).trim());
 assert.equal(document.asset?.version, "2.0");
