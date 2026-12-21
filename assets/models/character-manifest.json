@@ -29,9 +29,12 @@
     "adaptive GPU render scaling and reduced ambient particle count",
     "Darkness silver-haired anime-girl VRM with restrained penguin-idol accessories",
     "irregular automatic blinking driven by each avatar's authored Blink blendshape",
-    "subtle occasional look-direction shifts via authored VRM LookLeft/Right/Up/Down presets when available"
+    "subtle occasional look-direction shifts via authored VRM LookLeft/Right/Up/Down presets when available",
+    "irregular automatic blinking driven by each avatar's authored VRM Blink blendshape",
+    "optional authored VRM gaze-preset support for future avatars that contain LookLeft, LookRight, LookUp or LookDown groups"
   ],
   "vtuber_runtime_not_included": [
+    "automatic gaze shifts on the current five avatars (their audited blendshape groups do not contain LookLeft/LookRight/LookUp/LookDown)",
     "webcam face tracking",
     "microphone lip-sync",
     "live camera-based gaze tracking",
@@ -97,7 +100,7 @@
     "format": "VRM 0.x humanoid skeleton; original Darkness anime-girl design with small monochrome penguin-idol jewelry accents",
     "thumbnail_file": "idol_penguin-darkness-portrait.webp"
   },
-  "runtime_display": "The selected front-facing waist-up VRM VTuber plays a sourced 10.375-second idle loop. Its humanoid pose is normalized against the source VRMA rest rig and retargeted onto the selected VRM 0.x avatar's captured rest pose; spring-bone physics runs afterward. Authored Blink expressions animate irregularly, with optional subtle eye-direction shifts where the VRM provides gaze presets.",
+  "runtime_display": "The selected front-facing waist-up VRM VTuber plays a sourced 10.375-second idle loop. Its humanoid pose is normalized against the source VRMA rest rig and retargeted onto the selected VRM 0.x avatar's captured rest pose; spring-bone physics runs afterward. Authored Blink expressions animate irregularly. Directional gaze presets are not present in the current five models.",
   "animation_system": {
     "status": "integrated-vrma-idle-loop",
     "format": "glTF 2.0 / VRMC_vrm_animation 1.0 (.vrma)",
@@ -146,8 +149,10 @@
       "Every loop quaternion/translation channel is checked for first/last sample continuity before build.",
       "Spring-bone simulation runs after retargeting and uses seconds as required by the existing loader API.",
       "The mapped humanoid head has no animation track; the source helper node named head is intentionally ignored.",
-      "The VRMA source has no facial-expression or look-at tracks; the runtime separately animates each avatar's authored Blink blendshape and optional authored LookLeft/Right/Up/Down expressions.",
-      "No webcam tracking, microphone lip-sync or VMC/OSC input is implemented."
+      "No webcam tracking, microphone lip-sync or VMC/OSC input is implemented.",
+      "All five currently provisioned avatars expose authored Blink, Blink_L and Blink_R expressions; the runtime drives the Blink expression irregularly.",
+      "The five current avatars do not expose directional gaze presets, so automatic eye glances are inactive for this cast. The code only enables them for future VRMs that explicitly provide the relevant authored presets.",
+      "No guessed eye-bone rotations are used."
     ],
     "animated_humanoid_track_count": 21,
     "unanimated_mapped_humanoid_bones": [
@@ -167,13 +172,14 @@
     "additional_face_behaviour": {
       "automatic_blink": {
         "enabled": true,
-        "source": "per-avatar VRM 0.x Blink blendshape",
-        "timing": "irregular 2.7–5.9 second intervals with a short eased close/hold/open envelope"
+        "source": "each avatar's authored VRM 0.x Blink blendshape",
+        "timing": "irregular intervals with a short eased close, hold and reopen"
       },
       "optional_gaze": {
-        "enabled": true,
-        "source": "per-avatar VRM 0.x LookLeft, LookRight, LookUp and LookDown blendshape presets",
-        "timing": "occasional short eased glances, only when the model provides the corresponding authored preset"
+        "controller_support": true,
+        "enabled_for_current_five_avatars": false,
+        "source": "authored VRM LookLeft, LookRight, LookUp and LookDown blendshape presets",
+        "reason": "the five audited models expose Blink/Blink_L/Blink_R, but no directional gaze presets"
       }
     }
   }
