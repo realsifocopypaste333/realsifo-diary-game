@@ -156,7 +156,7 @@ assert.ok(main.includes("setCardPortrait(combined);"), "Every roster card keeps 
 assert.ok(main.includes('image.src = "./models/" + item.thumbnail_file'), "Bottom-card portraits must use the exact matching VRM previews");
 assert.ok(main.includes("if (status) status.hidden = true;"), "Loading text must disappear after a matching portrait loads");
 assert.ok(main.includes("createVrmaIdleRetargeter") && main.includes("currentAvatar.motion?.update()"), "The selected avatar must play the sourced VRMA idle");
-assert.ok(main.includes("onAfterAnimationsObservable.add") && main.includes("manager.update(springDeltaMs)"), "Spring-bone simulation must run after the retargeted humanoid pose");
+assert.ok(main.includes("onAfterAnimationsObservable.add") && main.includes("manager.update(springDeltaSeconds)"), "Spring-bone simulation must run after the retargeted humanoid pose");
 assert.ok(main.includes("animationStartMode = 0"), "Generic glTF animation auto-start must be disabled before rest-pose capture");
 assert.ok(motionSource.includes("sourceRestWorldRotation") && motionSource.includes("targetParentRestWorldRotation"), "Retargeting must normalize the source and compensate for destination rest pose");
 assert.ok(motionSource.includes("leftUpperArm") && motionSource.includes("rightUpperArm") && motionSource.includes("leftLowerArm") && motionSource.includes("rightLowerArm") && motionSource.includes("leftHand") && motionSource.includes("rightHand"), "Both arms, forearms and hands must be driven");
@@ -242,5 +242,7 @@ assert.ok(credits.includes("CC0 1.0"), "The music license must remain recorded")
 
 for (const item of campusManifest.assets) await stat(new URL("../dist/environment/" + item.file, import.meta.url));
 for (const item of [...manifest.humanoids, manifest.mascot]) await stat(new URL("../dist/models/" + item.file, import.meta.url));
+await stat(new URL("../dist/animations/idle_loop.vrma", import.meta.url));
+await stat(new URL("../dist/animations/idle_loop.manifest.json", import.meta.url));
 await stat(new URL("../dist/audio/berry-soda-loading-loop.ogg", import.meta.url));
 console.log("Demo checks passed: five waist-up VRM avatars, sourced VRMA retargeting, anti-T-pose checks, measured spacing and audited skin materials.");
