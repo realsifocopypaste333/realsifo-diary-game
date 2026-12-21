@@ -35,6 +35,8 @@ const boneByNode = new Map(Object.entries(humanoidBones).map(([name, record]) =>
 const animatedBones = new Set(
   animation.channels.map(channel => boneByNode.get(channel.target?.node)).filter(Boolean)
 );
+assert.equal(animatedBones.size, 21, "Expected 21 animated mapped humanoid bones.");
+assert.ok(!animatedBones.has("head"), "A source helper node named head must not be mistaken for the mapped humanoid head.");
 for (const name of [
   "leftShoulder", "rightShoulder",
   "leftUpperArm", "rightUpperArm",

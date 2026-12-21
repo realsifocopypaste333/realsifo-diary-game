@@ -122,16 +122,29 @@
       "rightLowerLeg",
       "rightFoot",
       "rightToes",
-      "neck",
-      "head"
+      "neck"
     ],
     "includes_facial_expression_tracks": false,
     "includes_look_at_track": false,
     "runtime_notes": [
-      "The clip contains mapped upper-arm, lower-arm and hand tracks on both sides, unlike the deleted procedural controller.",
+      "The clip contains mapped upper-arm, lower-arm and hand tracks on both sides, plus mapped spine, chest, upperChest, neck and leg tracks.",
+      "The extension maps 22 humanoid bones, but only 21 mapped humanoid bones have animation channels; the mapped head bone is not animated.",
+      "A separate source node named head is not the VRMA extension's mapped humanoid head node and must not be blindly retargeted to the target avatar's head.",
       "Loop seam and visual fit must be checked on each project avatar before enabling playback.",
       "Blink and gaze must be handled separately because this source clip has no facial-expression or look-at tracks.",
       "The current Babylon.js 5.19.0 plus babylon-vrm-loader 2.0.0 runtime does not load VRMA directly."
+    ],
+    "animated_humanoid_track_count": 21,
+    "unanimated_mapped_humanoid_bones": [
+      "head"
+    ],
+    "unmapped_source_helper_nodes": [
+      "torso_1",
+      "torso_3",
+      "torso_5",
+      "torso_6",
+      "neck_2",
+      "head"
     ]
   }
 }

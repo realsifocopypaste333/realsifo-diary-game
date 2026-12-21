@@ -18,7 +18,7 @@ A real idle clip has been staged at `assets/animations/idle_loop.vrma`. It is pr
 - **Animation data:** one animation, 28 channels, 250 time samples per track
 - **Humanoid map:** 22 mapped humanoid bones
 
-The inspected clip includes rotation tracks for both shoulders, upper arms, lower arms and hands, plus spine, chest, head, neck and legs. Hips also carries translation and rotation tracks. This means the selected asset provides actual arm and hand animation data; it does not leave those joints untouched as the deleted procedural controller did.
+The inspected clip includes rotation tracks for both shoulders, upper arms, lower arms and hands, plus mapped spine, chest, upper chest, neck and leg bones. Hips also carries translation and rotation tracks. The extension maps 22 humanoid bones, but only 21 mapped bones have animation channels: the mapped humanoid head is not animated. A separate source node named `head` is not the extension's mapped humanoid head node, so a retargeter must not blindly bind that helper node to the avatar's head.
 
 The clip has **no facial expression track and no look-at track**. Auto-blink and eye/gaze control therefore must remain separate systems. The 28 channels also include source helper nodes that are not part of the 22-name humanoid map; only the mapped humanoid tracks should be retargeted.
 
