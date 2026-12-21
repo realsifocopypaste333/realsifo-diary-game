@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { copyFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Readable } from "node:stream";
@@ -10,8 +10,6 @@ const sourceDir = join(root, "assets", "models");
 const publicDir = join(root, "public", "models");
 const environmentDir = join(root, "public", "environment");
 const audioDir = join(root, "public", "audio");
-const animationSourceDir = join(root, "assets", "animations");
-const animationDir = join(root, "public", "animations");
 const manifest = JSON.parse(await readFile(join(sourceDir, "character-manifest.json"), "utf8"));
 const campusManifest = JSON.parse(await readFile(join(root, "assets", "environment", "campus-assets.json"), "utf8"));
 const userAgent = "IDOL-PINGUIN-Demo-Asset-Provisioner/2.0";
@@ -19,17 +17,8 @@ const userAgent = "IDOL-PINGUIN-Demo-Asset-Provisioner/2.0";
 await Promise.all([
   mkdir(publicDir, { recursive: true }),
   mkdir(environmentDir, { recursive: true }),
-  mkdir(audioDir, { recursive: true }),
-  mkdir(animationDir, { recursive: true })
+  mkdir(audioDir, { recursive: true })
 ]);
-
-// This MIT-licensed VRMA file is checked into the repository with its provenance.
-// It is staged as an asset only; the current Babylon.js runtime does not play it yet.
-await copyFile(
-  join(animationSourceDir, "idle_loop.vrma"),
-  join(animationDir, "idle_loop.vrma")
-);
-console.log("Provisioned sourced VRMA idle clip (playback pending runtime migration).");
 
 async function download(url, destination, validate, attempts = 5) {
   if (validate && await validate(destination)) {

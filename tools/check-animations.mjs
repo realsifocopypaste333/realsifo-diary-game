@@ -19,7 +19,7 @@ assert.equal(source.toString("ascii", 16, 20), "JSON", "VRMA JSON chunk is missi
 assert.ok(20 + jsonLength <= source.length, "VRMA JSON chunk exceeds file bounds.");
 
 const document = JSON.parse(
-  source.toString("utf8", 20, 20 + jsonLength).replace(/[\\0\\t\\r\\n ]+$/g, "")
+  source.toString("utf8", 20, 20 + jsonLength).trim()
 );
 assert.equal(document.asset?.version, "2.0");
 assert.ok(document.extensionsUsed?.includes("VRMC_vrm_animation"), "VRMC_vrm_animation extension is required.");
