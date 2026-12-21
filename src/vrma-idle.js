@@ -62,7 +62,8 @@ function transformToSlotSpace(BABYLON, node, slotInverse) {
  * targetLocal = inverse(targetParentWorldRest) * normalized
  *               * targetParentWorldRest * targetBoneLocalRest
  */
-export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBone, avatarName) {
+export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBone, avatarName, vrmSpecVersion = "0.0") {
+  const targetIsVrm0 = String(vrmSpecVersion).startsWith("0");
   let container = null;
   let normalizedRoot = null;
   let animationGroup = null;
@@ -249,6 +250,12 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
 
         parentWorld.multiplyToRef(sourceLocal, scratchA);
         scratchA.multiplyToRef(boneWorldInverse, scratchB);
+        // Pixiv three-vrm's VRM 0.x compatibility conversion mirrors X and Z
+        // quaternion components after VRMA humanoid normalization.
+        if (targetIsVrm0) {
+          scratchB.x *= -1;
+          scratchB.z *= -1;
+        }
         normalizedNode.rotationQuaternion.copyFrom(scratchB);
       }
 
@@ -258,6 +265,11 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
         sourceHipsParentWorld,
         sourceHipsPosition
       );
+      // VRM 0.x's VRMA compatibility mapping also mirrors X and Z translation.
+      if (targetIsVrm0) {
+        sourceHipsPosition.x *= -1;
+        sourceHipsPosition.z *= -1;
+      }
       const normalizedHips = normalizedNodes.get("hips");
       normalizedHips.position.copyFrom(sourceHipsPosition).scaleInPlace(hipsTranslationScale);
 
@@ -309,7 +321,9 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, humanoidBon
       animatedBones: commonBones.size,
       leftUpperArmRadians: Number(leftArmAngle.toFixed(3)),
       rightUpperArmRadians: Number(rightArmAngle.toFixed(3)),
-      hipsTranslationScale: Number(hipsTranslationScale.toFixed(5))
+      hipsTranslationScale: Number(hipsTranslationScale.toFixed(5)),
+      targetVrmSpecVersion: vrmSpecVersion,
+      vrm0CoordinateConversion: targetIsVrm0
     });
 
     return {
