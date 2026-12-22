@@ -23,4 +23,4 @@ await cp(publicModels, new URL("../dist/models/", import.meta.url), { recursive:
 await cp(publicEnvironment, new URL("../dist/environment/", import.meta.url), { recursive: true });
 await cp(publicAudio, new URL("../dist/audio/", import.meta.url), { recursive: true });
 await cp(publicAnimations, new URL("../dist/animations/", import.meta.url), { recursive: true });
-console.log("Built IDOL PINGUIN Babylon.js menu with detailed 3D campus, VRM character portraits, staged VRMA source asset (not yet playing) and local title soundtrack.");
+console.log("Built IDOL PINGUIN Babylon.js menu with detailed 3D campus, VRM character portraits, retargeted VRMA idle animation and local title soundtrack.");

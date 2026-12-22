@@ -24,7 +24,7 @@ await Promise.all([
 ]);
 
 // This MIT-licensed VRMA file is checked into the repository with its provenance.
-// It is staged as an asset only; the current Babylon.js runtime does not play it yet.
+// The Babylon.js runtime loads this clip and retargets it onto the selected VRM humanoid.
 await Promise.all([
   copyFile(
     join(animationSourceDir, "idle_loop.vrma"),
