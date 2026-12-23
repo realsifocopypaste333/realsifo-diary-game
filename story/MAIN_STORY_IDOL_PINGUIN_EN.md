@@ -9,9 +9,9 @@
 ## Main cast
 
 - **Shila** — A talented and popular Komputek student and creator. She faces an unsettling privacy incident and learns to take control of her digital life.
-- **Realsifo** — Shila's computer-savvy classmate. He is patient, practical, and happy to help.
+- **Realsifo (Sifo)** — Shila's computer-savvy classmate and the story's main guide to FOSS, GNU/Linux, and technology. He is patient, practical, and happy to help.
 - **Silvia** — A thoughtful, observant friend with a strong interest in digital security.
-- **Handoko** — A funny classmate who loves trying new software and making jokes, even when the moment calls for focus.
+- **Handoko** — A humorous supporting character who lightens the mood and adds warmth to the friends' everyday adventures.
 - **Idol Penguin** — A small penguin mascot that becomes the symbol of the friends' digital-freedom campaign.
 
 ---
@@ -213,13 +213,13 @@ Popularity had made Shila familiar to many people. But unwanted attention made h
 **Realsifo:** “That's the right attitude. GNU/Linux gives you many choices and a lot of control, but it still needs updates and responsible maintenance.”
 
 ## Page 11 — The World of Free Software
-**Panel 1:** Silvia writes a list of applications on the board.
+**Panel 1:** Realsifo writes a list of applications on the board.
 
-**Silvia:** “For documents, you can try LibreOffice or ONLYOFFICE.”
+**Realsifo (Sifo):** “For documents, you can try LibreOffice or ONLYOFFICE.”
 
-**Panel 2:** Handoko adds another line.
+**Panel 2:** Realsifo adds another line.
 
-**Handoko:** “For web browsing, there's Firefox. LibreWolf is another option focused on privacy. Whichever you choose, review the settings that matter to you.”
+**Realsifo (Sifo):** “For web browsing, there's Firefox. LibreWolf is another option focused on privacy. Whichever you choose, review the settings that matter to you.”
 
 **Panel 3:** Realsifo draws several simple icons.
 
@@ -261,15 +261,15 @@ Popularity had made Shila familiar to many people. But unwanted attention made h
 
 **Realsifo:** “Exactly. You can compare VLC, mpv, SMPlayer, or QMPlay2 and choose what works best for you.”
 
-**Panel 2:** Handoko wears headphones and points to a list of video editors.
+**Panel 2:** Realsifo wears headphones and points to a list of video editors.
 
-**Handoko:** “For video editing, you can explore Kdenlive and OpenShot.”
+**Realsifo (Sifo):** “For video editing, you can explore Kdenlive and OpenShot.”
 
 **Panel 3:** Shila prepares a camera for recording.
 
 **Shila:** “What if I want to record my screen or livestream?”
 
-**Silvia:** “OBS Studio is widely used for recording and broadcasting. SimpleScreenRecorder is another screen-recording option.”
+**Realsifo (Sifo):** “OBS Studio is widely used for recording and broadcasting. SimpleScreenRecorder is another screen-recording option.”
 
 **Panel 4:** Shila looks at the screen with excitement.
 
@@ -278,13 +278,13 @@ Popularity had made Shila familiar to many people. But unwanted attention made h
 **Realsifo:** “You can. Just make sure no private information appears on screen.”
 
 ## Page 14 — Communication and File Storage
-**Panel 1:** Realsifo shows Shila Element and Jami.
+**Panel 1:** Realsifo (Sifo) shows Shila Element and Jami.
 
-**Realsifo:** “You can learn about Element and Jami for communication. Review their security settings and make sure each service fits your needs.”
+**Realsifo (Sifo):** “You can learn about Element and Jami for communication. Review their security settings and make sure each service fits your needs.”
 
 **Panel 2:** Silvia shows a self-hosted file-storage service.
 
-**Silvia:** “Nextcloud can help store and synchronize files. But the server still needs security updates, access controls, and backups.”
+**Realsifo (Sifo):** “Nextcloud can help store and synchronize files. But the server still needs security updates, access controls, and backups.”
 
 **Panel 3:** Shila nods while taking notes.
 
@@ -292,9 +292,9 @@ Popularity had made Shila familiar to many people. But unwanted attention made h
 
 **Silvia:** “Exactly.”
 
-**Panel 4:** Handoko opens Jellyfin.
+**Panel 4:** Realsifo opens Jellyfin.
 
-**Handoko:** “You can also try Jellyfin to organize a personal media library.”
+**Realsifo (Sifo):** “You can also try Jellyfin to organize a personal media library.”
 
 **Shila:** “It's like having my own movie library!”
 
@@ -303,15 +303,15 @@ Popularity had made Shila familiar to many people. But unwanted attention made h
 
 **Shila:** “I want to share videos without depending on only one platform.”
 
-**Realsifo:** “PeerTube connects community-run servers. Before joining one, read that server's rules and moderation policy.”
+**Realsifo (Sifo):** “PeerTube connects community-run servers. Before joining one, read that server's rules and moderation policy.”
 
 **Panel 2:** Silvia opens Mastodon and Pixelfed.
 
-**Silvia:** “Mastodon is a decentralized social network. Pixelfed focuses on photo sharing. Each community has its own rules.”
+**Realsifo (Sifo):** “Mastodon is a decentralized social network. Pixelfed focuses on photo sharing. Each community has its own rules.”
 
-**Panel 3:** Handoko points to a list of gaming tools.
+**Panel 3:** Realsifo points to a list of gaming tools.
 
-**Handoko:** “For games on Linux, you can explore Steam with Proton, Lutris, Bottles, and Wine. Compatibility can vary from one game to another.”
+**Realsifo (Sifo):** “For games on GNU/Linux, you can explore Steam with Proton, Lutris, Bottles, and Wine. Compatibility can vary from one game to another.”
 
 **Shila:** “That means I can create, share, and play while learning how to protect my privacy.”
 
@@ -376,19 +376,19 @@ A few weeks pass. Shila continues learning how to protect her devices and accoun
 ## Page 19 — Shila's Promise
 **Panel 1:** Shila is in the school studio, recording her first video.
 
-**Shila (to camera):** “Hello, everyone! Greetings from the world of FOSS and GNU/Linux!”
+**Shila (to camera):** “Hello, everyone! Today, Realsifo will introduce us to FOSS and GNU/Linux!”
 
 **Panel 2:** She shows her laptop.
 
-**Shila:** “FOSS means Free and Open Source Software. Depending on the software's license, users can have the freedoms to use, study, modify, and share it.”
+**Realsifo (Sifo):** “FOSS means Free and Open Source Software. Depending on the software's license, users can have the freedoms to use, study, modify, and share it.”
 
 **Panel 3:** Realsifo, Silvia, and Handoko watch from behind the camera.
 
-**Shila:** “FOSS does not guarantee that every security problem will disappear. But open development, community support, and meaningful choices can help us understand the technology we use.”
+**Realsifo (Sifo):** “FOSS does not guarantee that every security problem will disappear. But open development, community support, and meaningful choices can help us understand the technology we use.”
 
 **Panel 4:** Realsifo smiles proudly.
 
-**Realsifo:** “That was a great explanation.”
+**Shila:** “That was a great explanation, Sifo!”
 
 ## Page 20 — The Birth of Idol Penguin
 **Panel 1:** Many people watch Shila's video.
