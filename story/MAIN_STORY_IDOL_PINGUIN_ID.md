@@ -5,9 +5,10 @@
 
 ## Tokoh
 - **Shila** — Siswi Komputek yang pintar dan populer. Ia sedang menghadapi masalah privasi.
-- **Realsifo** — Teman sekelas yang mahir komputer dan senang membantu.
+- **Realsifo (Sifo)** — Teman sekelas yang menjadi tokoh utama dalam mengenalkan FOSS, GNU/Linux, dan teknologi. Ia mahir komputer, sabar, dan senang membantu.
+
 - **Silvia** — Teman yang teliti dan memahami keamanan digital.
-- **Handoko** — Teman humoris yang suka mencoba perangkat lunak baru.
+- **Handoko** — Tokoh pendukung yang humoris. Ia hadir untuk mencairkan suasana dan memberi warna pada persahabatan mereka.
 
 ---
 
@@ -236,13 +237,13 @@ Popularitas membuat Shila dikenal banyak orang. Namun, perhatian yang tidak diin
 
 ## Halaman 11 — Dunia Perangkat Lunak Bebas
 
-**Panel 1:** Silvia menulis daftar aplikasi di papan.
+**Panel 1:** Realsifo menulis daftar aplikasi di papan.
 
-**Silvia:** “Untuk mengolah dokumen, kamu bisa mencoba LibreOffice atau ONLYOFFICE.”
+**Realsifo (Sifo):** “Untuk mengolah dokumen, kamu bisa mencoba LibreOffice atau ONLYOFFICE.”
 
-**Panel 2:** Handoko menambahkan tulisan di papan.
+**Panel 2:** Realsifo menambahkan tulisan di papan.
 
-**Handoko:** “Untuk menjelajah internet, ada Firefox. Ada juga LibreWolf yang berfokus pada privasi. Tetap sesuaikan pengaturan dengan kebutuhanmu.”
+**Realsifo (Sifo):** “Untuk menjelajah internet, ada Firefox. Ada juga LibreWolf yang berfokus pada privasi. Tetap sesuaikan pengaturan dengan kebutuhanmu.”
 
 **Panel 3:** Realsifo menggambar beberapa ikon sederhana.
 
@@ -290,15 +291,15 @@ Popularitas membuat Shila dikenal banyak orang. Namun, perhatian yang tidak diin
 
 **Realsifo:** “Benar. Kamu bisa mencoba VLC, mpv, SMPlayer, atau QMPlay2 sesuai kebutuhan.”
 
-**Panel 2:** Handoko memakai headphone sambil menunjuk daftar penyunting video.
+**Panel 2:** Realsifo memakai headphone sambil menunjuk daftar penyunting video.
 
-**Handoko:** “Untuk menyunting video, ada Kdenlive dan OpenShot.”
+**Realsifo (Sifo):** “Untuk menyunting video, ada Kdenlive dan OpenShot.”
 
 **Panel 3:** Shila menyiapkan kamera untuk merekam siaran.
 
 **Shila:** “Kalau ingin merekam layar atau melakukan siaran langsung?”
 
-**Silvia:** “OBS Studio banyak digunakan untuk siaran dan perekaman. Ada juga SimpleScreenRecorder.”
+**Realsifo (Sifo):** “OBS Studio banyak digunakan untuk siaran dan perekaman. Ada juga SimpleScreenRecorder.”
 
 **Panel 4:** Shila menatap layar dengan semangat.
 
@@ -310,13 +311,13 @@ Popularitas membuat Shila dikenal banyak orang. Namun, perhatian yang tidak diin
 
 ## Halaman 14 — Berkomunikasi dan Menyimpan Berkas
 
-**Panel 1:** Realsifo menunjukkan Element dan Jami.
+**Panel 1:** Realsifo (Sifo) menunjukkan Element dan Jami.
 
-**Realsifo:** “Untuk berkomunikasi, kamu bisa mempelajari Element dan Jami. Periksa pengaturan keamanannya dan pastikan layanan itu sesuai dengan kebutuhanmu.”
+**Realsifo (Sifo):** “Untuk berkomunikasi, kamu bisa mempelajari Element dan Jami. Periksa pengaturan keamanannya dan pastikan layanan itu sesuai dengan kebutuhanmu.”
 
 **Panel 2:** Silvia menunjukkan layanan penyimpanan berkas pribadi.
 
-**Silvia:** “Nextcloud bisa membantu menyimpan dan menyelaraskan berkas. Namun, servernya tetap perlu diamankan dan dicadangkan.”
+**Realsifo (Sifo):** “Nextcloud bisa membantu menyimpan dan menyelaraskan berkas. Namun, servernya tetap perlu diamankan dan dicadangkan.”
 
 **Panel 3:** Shila mengangguk sambil mencatat.
 
@@ -324,9 +325,9 @@ Popularitas membuat Shila dikenal banyak orang. Namun, perhatian yang tidak diin
 
 **Silvia:** “Tepat sekali.”
 
-**Panel 4:** Handoko membuka Jellyfin.
+**Panel 4:** Realsifo membuka Jellyfin.
 
-**Handoko:** “Untuk mengelola koleksi hiburan pribadi, kamu juga bisa mencoba Jellyfin.”
+**Realsifo (Sifo):** “Untuk mengelola koleksi hiburan pribadi, kamu juga bisa mencoba Jellyfin.”
 
 **Shila:** “Rasanya seperti punya perpustakaan film sendiri!”
 
@@ -338,15 +339,15 @@ Popularitas membuat Shila dikenal banyak orang. Namun, perhatian yang tidak diin
 
 **Shila:** “Aku ingin membagikan video tanpa bergantung pada satu platform saja.”
 
-**Realsifo:** “PeerTube menghubungkan berbagai server yang dikelola komunitas. Sebelum bergabung, baca aturan server yang akan kamu gunakan.”
+**Realsifo (Sifo):** “PeerTube menghubungkan berbagai server yang dikelola komunitas. Sebelum bergabung, baca aturan server yang akan kamu gunakan.”
 
 **Panel 2:** Silvia membuka Mastodon dan Pixelfed.
 
-**Silvia:** “Mastodon adalah jejaring sosial terdesentralisasi. Pixelfed berfokus pada berbagi foto. Setiap komunitas punya aturan sendiri.”
+**Realsifo (Sifo):** “Mastodon adalah jejaring sosial terdesentralisasi. Pixelfed berfokus pada berbagi foto. Setiap komunitas punya aturan sendiri.”
 
-**Panel 3:** Handoko menunjuk daftar perangkat lunak permainan.
+**Panel 3:** Realsifo menunjuk daftar perangkat lunak permainan.
 
-**Handoko:** “Untuk bermain gim, ada Steam dengan Proton, Lutris, Bottles, dan Wine. Namun, kecocokan setiap gim bisa berbeda.”
+**Realsifo (Sifo):** “Untuk bermain gim di GNU/Linux, ada Steam dengan Proton, Lutris, Bottles, dan Wine. Namun, kecocokan setiap gim bisa berbeda.”
 
 **Shila:** “Berarti aku tetap bisa berkarya, berbagi, dan bermain sambil belajar menjaga privasi.”
 
@@ -422,19 +423,19 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 1:** Shila berada di studio sekolah, merekam video pertamanya.
 
-**Shila (di depan kamera):** “Assalamualaikum! Salam FOSS dan GNU/Linux!”
+**Shila (di depan kamera):** “Assalamualaikum! Hari ini Realsifo akan mengajak kita mengenal FOSS dan GNU/Linux!”
 
 **Panel 2:** Ia menunjukkan laptopnya.
 
-**Shila:** “FOSS adalah singkatan dari perangkat lunak bebas dan sumber terbuka. Sesuai lisensinya, pengguna memiliki kebebasan untuk menggunakan, mempelajari, mengubah, dan membagikan perangkat lunak.”
+**Realsifo (Sifo):** “FOSS adalah singkatan dari perangkat lunak bebas dan sumber terbuka. Sesuai lisensinya, pengguna memiliki kebebasan untuk menggunakan, mempelajari, mengubah, dan membagikan perangkat lunak.”
 
 **Panel 3:** Realsifo, Silvia, dan Handoko mengamati dari belakang kamera.
 
-**Shila:** “FOSS tidak menjamin semua masalah keamanan akan hilang. Namun, keterbukaan, dukungan komunitas, dan banyaknya pilihan dapat membantu kita memahami teknologi yang kita gunakan.”
+**Realsifo (Sifo):** “FOSS tidak menjamin semua masalah keamanan akan hilang. Namun, keterbukaan, dukungan komunitas, dan banyaknya pilihan dapat membantu kita memahami teknologi yang kita gunakan.”
 
 **Panel 4:** Realsifo tersenyum bangga.
 
-**Realsifo:** “Penjelasanmu bagus sekali.”
+**Shila:** “Penjelasanmu bagus sekali, Sifo!”
 
 ---
 
