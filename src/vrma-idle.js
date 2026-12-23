@@ -89,14 +89,6 @@ function worldQuaternion(BABYLON, node) {
   return rotation;
 }
 
-function nearestHumanoidParent(boneName, availableBones, parentMap) {
-  let parentName = parentMap[boneName] ?? null;
-  while (parentName && !availableBones.has(parentName)) {
-    parentName = parentMap[parentName] ?? null;
-  }
-  return parentName;
-}
-
 function transformToSlotSpace(BABYLON, node, slotInverse) {
   node.computeWorldMatrix(true);
   return BABYLON.Vector3.TransformCoordinates(node.getAbsolutePosition(), slotInverse);
@@ -197,10 +189,17 @@ export async function createVrmaIdleRetargeter(BABYLON, scene, slot, manager, av
 
     const sourceParentWorldRotation = new Map();
     for (const boneName of commonBones) {
-      const parentName = nearestHumanoidParent(boneName, commonBones, manifest.humanoid_parent_map);
-      const parentRotation = parentName
-        ? sourceRestWorldRotation.get(parentName)
-        : sourceHipsParentRotation;
+      // VRMA source rigs may insert non-humanoid helper nodes between mapped
+      // bones (for example torso_1 / torso_3). The normalized-local formula
+      // requires W * inverse(L) = the ACTUAL immediate parent's rest-world
+      // rotation. Using the nearest mapped humanoid ancestor drops those
+      // helper transforms and can leave the destination avatar in T-pose.
+      const sourceNode = sourceNodeByName.get(boneName);
+      const sourceParent = sourceNode.parent;
+      const parentRotation = sourceParent &&
+        typeof sourceParent.getWorldMatrix === "function"
+        ? worldQuaternion(BABYLON, sourceParent)
+        : identityQuaternion(BABYLON);
       sourceParentWorldRotation.set(boneName, parentRotation.clone());
     }
 
