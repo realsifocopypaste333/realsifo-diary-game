@@ -8,7 +8,7 @@
 
 ## Main cast
 
-- **Shila** — A talented and popular Komputek student and creator. She faces an unsettling privacy incident and learns to take control of her digital life.
+- **Shila** — A beautiful, popular Komputek student known as a school idol. Her journey into using FOSS and GNU/Linux earns her the name **Idol Penguin**.
 - **Realsifo (Sifo)** — Shila's computer-savvy classmate and the story's main guide to FOSS, GNU/Linux, and technology. He is patient, practical, and happy to help.
 - **Silvia** — A thoughtful, observant friend with a strong interest in digital security.
 - **Handoko** — A humorous supporting character who lightens the mood and adds warmth to the friends' everyday adventures.
@@ -17,7 +17,7 @@
 ---
 
 ## Page 1 — The Stage
-**Visual:** Shila stands at center stage holding a microphone. A giant screen behind her displays a heroic penguin mascot wearing a tiny cape. Realsifo, Silvia, and Handoko stand beside her.
+**Visual:** Shila, a beautiful student known as a school idol, stands confidently at center stage holding a microphone. A giant screen behind her displays a heroic penguin mascot wearing a tiny cape. Realsifo, Silvia, and Handoko stand beside her.
 
 **Main title:** **IDOL PINGUIN**
 
@@ -400,11 +400,11 @@ A few weeks pass. Shila continues learning how to protect her devices and accoun
 
 **Panel 2:** Shila reads the comments with sparkling eyes.
 
-**Shila:** “So many people want to learn!”
+**Shila:** “So many people want to learn! I want to encourage them to discover FOSS and GNU/Linux, too.”
 
 **Panel 3:** Handoko gives her a penguin badge.
 
-**Handoko:** “With this badge, you are officially Idol Penguin!”
+**Handoko:** “With this badge, you're officially Idol Penguin—the idol who inspires people to discover FOSS and GNU/Linux!”
 
 **Shila:** “Who made that official?”
 **Handoko:** “The Penguin Committee.”
@@ -420,7 +420,7 @@ A few weeks pass. Shila continues learning how to protect her devices and accoun
 
 **Panel 2:** Shila looks at Realsifo, Silvia, and Handoko.
 
-**Shila:** “My friends helped me understand that security starts with good habits and knowledge.”
+**Shila:** “Sifo introduced me to FOSS and GNU/Linux. Through that, I learned to use technology more thoughtfully, freely, and responsibly.”
 
 **Panel 3:** The screen displays: **UNDERSTAND. CHECK. PROTECT. SHARE WISELY.**
 
@@ -435,7 +435,7 @@ A few weeks pass. Shila continues learning how to protect her devices and accoun
 
 **Student 1:** “I want to try GNU/Linux. Where should I begin?”
 
-**Realsifo:** “Start with your needs, then choose a distribution that fits. And remember to back up your files.”
+**Realsifo (Sifo):** “Start with your needs, then choose a distribution that fits. And remember to back up your files.”
 
 **Panel 2:** Silvia helps another student enable two-step verification.
 
@@ -448,7 +448,7 @@ A few weeks pass. Shila continues learning how to protect her devices and accoun
 **Panel 4:** Shila laughs while talking with visitors.
 
 **Narration:**
-Little by little, more people try free software and learn how to protect their privacy.
+Little by little, more people discover free software and GNU/Linux, inspired by Shila, the Idol Penguin, and Sifo's explanations.
 
 ## Page 23 — A Message for Everyone
 **Panel 1:** At sunset, Shila sits with her three friends on the school rooftop.
