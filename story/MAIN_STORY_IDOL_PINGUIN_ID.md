@@ -4,7 +4,7 @@
 **Genre:** Manga sekolah, teknologi, dan persahabatan
 
 ## Tokoh
-- **Shila** — Siswi Komputek yang pintar dan populer. Ia sedang menghadapi masalah privasi.
+- **Shila** — Siswi Komputek yang cantik, populer, dan dikenal sebagai seorang idol. Perjalanannya mengenal serta menggunakan FOSS dan GNU/Linux membuatnya dikenal sebagai **Idol Pinguin**.
 - **Realsifo (Sifo)** — Teman sekelas yang menjadi tokoh utama dalam mengenalkan FOSS, GNU/Linux, dan teknologi. Ia mahir komputer, sabar, dan senang membantu.
 
 - **Silvia** — Teman yang teliti dan memahami keamanan digital.
@@ -450,11 +450,11 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 2:** Shila membaca komentar dengan mata berbinar.
 
-**Shila:** “Ternyata banyak orang ingin belajar.”
+**Shila:** “Ternyata banyak orang ingin belajar! Aku juga ingin mengajak mereka mengenal FOSS dan GNU/Linux.”
 
 **Panel 3:** Handoko memberikan pin bergambar pinguin.
 
-**Handoko:** “Dengan ini, kamu resmi menjadi Idol Pinguin!”
+**Handoko:** “Dengan ini, kamu resmi menjadi Idol Pinguin—idol yang mengajak orang mengenal FOSS dan GNU/Linux!”
 
 **Shila:** “Siapa yang meresmikannya?”
 **Handoko:** “Komite Pinguin.”
@@ -473,7 +473,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 2:** Shila menatap Realsifo, Silvia, dan Handoko.
 
-**Shila:** “Teman-temanku membantuku memahami bahwa keamanan dimulai dari kebiasaan baik dan pengetahuan.”
+**Shila:** “Sifo membantuku mengenal FOSS dan GNU/Linux. Dari sana aku belajar bahwa teknologi bisa digunakan dengan lebih sadar, bebas, dan bertanggung jawab.”
 
 **Panel 3:** Di layar muncul tulisan: **Pahami. Periksa. Lindungi. Bagikan dengan bijak.**
 
@@ -490,7 +490,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 **Panel 1:** Para murid mendatangi stan komunitas FOSS.
 
 **Murid 1:** “Aku ingin mencoba GNU/Linux. Sebaiknya mulai dari mana?”
-**Realsifo:** “Cari tahu dulu kebutuhanmu, lalu pilih sistem yang cocok. Jangan lupa mencadangkan berkas.”
+**Realsifo (Sifo):** “Cari tahu dulu kebutuhanmu, lalu pilih sistem yang cocok. Jangan lupa mencadangkan berkas.”
 
 **Panel 2:** Silvia membantu seorang murid mengaktifkan verifikasi dua langkah.
 
@@ -503,7 +503,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 **Panel 4:** Shila tertawa sambil berbincang dengan para pengunjung.
 
 **Narasi:**
-Sedikit demi sedikit, semakin banyak orang mencoba perangkat lunak bebas dan belajar menjaga privasi mereka.
+Sedikit demi sedikit, semakin banyak orang mencoba perangkat lunak bebas dan GNU/Linux setelah terinspirasi oleh Shila, sang Idol Pinguin, dan penjelasan Sifo.
 
 ---
 
