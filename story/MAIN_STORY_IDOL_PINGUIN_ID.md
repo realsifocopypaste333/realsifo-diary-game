@@ -4,10 +4,10 @@
 **Genre:** Manga sekolah, teknologi, dan persahabatan
 
 ## Tokoh
-- **Shila** — Siswi Komputek yang pintar dan populer. Ia sedang menghadapi masalah privasi.
-- **Realsifo (Sifo)** — Teman sekelas yang menjadi pemandu utama Shila dalam mengenal FOSS, GNU/Linux, dan teknologi.
+- **Shila** — Siswi Komputek yang cantik, populer, dan dikenal sebagai seorang idol. Perjalanannya mengenal serta menggunakan FOSS dan GNU/Linux membuatnya dikenal sebagai **Idol Pinguin**.
+- **Realsifo (Sifo)** — Siswa cerdas dan mahir komputer, khususnya GNU/Linux dan FOSS. Ia menjadi teman sekaligus pembimbing Shila dalam memahami perangkat lunak bebas.
 - **Silvia** — Teman yang teliti dan memahami keamanan digital.
-- **Handoko** — Teman pendukung yang humoris; ia membantu suasana tetap ceria, tetapi bukan ahli atau pemandu perangkat lunak.
+- **Handoko** — Sahabat sampingan yang humoris. Ia hadir untuk mendukung teman-temannya dan mencairkan suasana, bukan sebagai ahli atau pengajar teknologi.
 
 ---
 
@@ -422,7 +422,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 1:** Shila berada di studio sekolah, merekam video pertamanya.
 
-**Shila (di depan kamera):** “Assalamualaikum! Salam FOSS dan GNU/Linux!”
+**Shila (di depan kamera):** “Assalamualaikum! Aku Shila. Hari ini Sifo akan mengenalkan kita pada FOSS dan GNU/Linux!”
 
 **Panel 2:** Ia menunjukkan laptopnya.
 
@@ -449,11 +449,11 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 2:** Shila membaca komentar dengan mata berbinar.
 
-**Shila:** “Ternyata banyak orang ingin belajar.”
+**Shila:** “Ternyata banyak orang ingin belajar! Aku juga ingin mengajak mereka mengenal FOSS dan GNU/Linux.”
 
 **Panel 3:** Handoko memberikan pin bergambar pinguin.
 
-**Handoko:** “Dengan ini, kamu resmi menjadi Idol Pinguin!”
+**Handoko:** “Dengan ini, kamu resmi menjadi Idol Pinguin—idol yang mengajak orang mengenal FOSS dan GNU/Linux!”
 
 **Shila:** “Siapa yang meresmikannya?”
 **Handoko:** “Komite Pinguin.”
@@ -472,7 +472,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 
 **Panel 2:** Shila menatap Realsifo, Silvia, dan Handoko.
 
-**Shila:** “Teman-temanku membantuku memahami bahwa keamanan dimulai dari kebiasaan baik dan pengetahuan.”
+**Shila:** “Sifo membantuku mengenal FOSS dan GNU/Linux. Dari sana aku belajar bahwa teknologi bisa digunakan dengan lebih sadar, bebas, dan bertanggung jawab.”
 
 **Panel 3:** Di layar muncul tulisan: **Pahami. Periksa. Lindungi. Bagikan dengan bijak.**
 
@@ -489,7 +489,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 **Panel 1:** Para murid mendatangi stan komunitas FOSS.
 
 **Murid 1:** “Aku ingin mencoba GNU/Linux. Sebaiknya mulai dari mana?”
-**Realsifo:** “Cari tahu dulu kebutuhanmu, lalu pilih sistem yang cocok. Jangan lupa mencadangkan berkas.”
+**Realsifo (Sifo):** “Cari tahu dulu kebutuhanmu, lalu pilih sistem yang cocok. Jangan lupa mencadangkan berkas.”
 
 **Panel 2:** Silvia membantu seorang murid mengaktifkan verifikasi dua langkah.
 
@@ -502,7 +502,7 @@ Beberapa minggu berlalu. Shila terus belajar menjaga perangkat dan akun-akunnya.
 **Panel 4:** Shila tertawa sambil berbincang dengan para pengunjung.
 
 **Narasi:**
-Sedikit demi sedikit, semakin banyak orang mencoba perangkat lunak bebas dan belajar menjaga privasi mereka.
+Sedikit demi sedikit, semakin banyak orang mencoba perangkat lunak bebas dan GNU/Linux setelah terinspirasi oleh Shila, sang Idol Pinguin, dan penjelasan Sifo.
 
 ---
 
