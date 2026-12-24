@@ -27,6 +27,7 @@ jobs:
           node --check src/vrma-idle.js
           node --check src/environment.js
           node --check src/music.js
+          node --check src/vtuber-motion-studio.js
           node --check tools/build.mjs
           node --check tools/serve.mjs
           node --check tools/provision-assets.mjs

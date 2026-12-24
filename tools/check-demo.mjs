@@ -9,6 +9,7 @@ const music = await readFile(new URL("../src/music.js", import.meta.url), "utf8"
 const buildSource = await readFile(new URL("../tools/build.mjs", import.meta.url), "utf8");
 const motionSource = await readFile(new URL("../src/vrma-idle.js", import.meta.url), "utf8");
 const motionChecks = await readFile(new URL("../tools/check-animations.mjs", import.meta.url), "utf8");
+const studioSource = await readFile(new URL("../src/vtuber-motion-studio.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/models/character-manifest.json", import.meta.url), "utf8"));
 const campusManifest = JSON.parse(await readFile(new URL("../assets/environment/campus-assets.json", import.meta.url), "utf8"));
 const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
@@ -188,6 +189,13 @@ assert.ok(provisioner.includes("blendShapeGroups"), "Asset provisioning must req
 
 assert.ok(main.includes("await selectCharacter(selectedCharacter)") && main.includes("for (const item of [...manifest.humanoids, manifest.mascot])"), "All five card portraits remain selectable while only one 3D model is loaded");
 assert.ok(main.includes("for (const { mesh, phase, speed } of petals)"), "The render loop avoids allocating a particle array per frame");
+assert.ok(html.includes('id="motion-studio-toggle"') && html.includes("VTUBE VBOX"), "The title menu must expose the VTUBE VBOX Pro motion studio");
+assert.ok(main.includes('import { createVtuberMotionStudio } from "./vtuber-motion-studio.js";'), "The motion studio must be bundled into the actual menu runtime");
+assert.ok(main.includes("motionStudio.setAvatar(avatar)") && main.includes("motionStudio.update(springDeltaSeconds, currentAvatar)"), "The studio must follow the selected live VRM and apply controls after the base animation");
+assert.ok(studioSource.includes("manager.humanoidBone") && studioSource.includes("Quaternion.RotationYawPitchRoll"), "Pose controls must target real mapped VRM humanoid bones");
+assert.ok(studioSource.includes("manager.morphing") && studioSource.includes("getMorphingList"), "Expression controls must use blendshapes reported by the active VRM");
+assert.ok(studioSource.includes("startTimelinePlayback") && studioSource.includes("timelineRecording") && studioSource.includes("exportTimeline"), "The professional tool must record, play and export motion timelines");
+assert.ok(studioSource.includes("profilePrefix") && studioSource.includes("saveAvatarProfile"), "Each selectable VTuber must retain its own motion profile in the browser");
 
 assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
 assert.equal(manifest.mascot.id, "idol_penguin");
