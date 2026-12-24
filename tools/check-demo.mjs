@@ -196,6 +196,9 @@ assert.ok(studioSource.includes("humanoidBone") && studioSource.includes("Quater
 assert.ok(studioSource.includes("manager.morphing") && studioSource.includes("getMorphingList"), "Expression controls must use blendshapes reported by the active VRM");
 assert.ok(studioSource.includes("startTimelinePlayback") && studioSource.includes("timelineRecording") && studioSource.includes("exportTimeline"), "The professional tool must record, play and export motion timelines");
 assert.ok(studioSource.includes("profilePrefix") && studioSource.includes("saveAvatarProfile"), "Each selectable VTuber must retain its own motion profile in the browser");
+assert.ok(studioSource.includes('data-tab="looks"') && studioSource.includes("classifyLookMaterial") && studioSource.includes("applyLookTints"), "VBOX must expose a live LOOKS editor that recolours detected VRM material slots");
+assert.ok(studioSource.includes("LOOK_PRESETS") && studioSource.includes("appearance: { ...lookTints }"), "Appearance palettes must be saved per selected avatar");
+assert.ok(main.includes("stageMaterialRecords") && main.includes("avatarMaterials"), "The VRM stage must expose material names and mesh hints to the appearance editor");
 
 assert.equal(manifest.humanoids.length, 4, "Four established story characters must remain on their existing card IDs");
 assert.equal(manifest.mascot.id, "idol_penguin");
