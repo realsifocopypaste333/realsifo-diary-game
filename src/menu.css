@@ -232,7 +232,7 @@ kbd{min-width:27px;padding:4px 6px;text-align:center;color:white;border:1px soli
 .motion-studio-head h2 em { color:#ffe39a; font-size:11px; font-style:normal; letter-spacing:.16em; vertical-align:middle; }
 .motion-studio-head p { margin:6px 0 0; color:#a9c7e4; font-size:10px; }
 .motion-close { width:31px; height:31px; flex:0 0 auto; border:1px solid rgba(170,220,255,.35); border-radius:9px; color:white; background:rgba(255,255,255,.07); font-size:22px; line-height:1; cursor:pointer; }
-.motion-studio-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:9px 12px; border-bottom:1px solid rgba(130,207,255,.16); }
+.motion-studio-tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; padding:9px 12px; border-bottom:1px solid rgba(130,207,255,.16); }
 .motion-studio-tabs button { padding:9px 4px; border:1px solid transparent; border-radius:8px; color:#9ab9d8; background:transparent; font:900 9px system-ui; letter-spacing:.13em; cursor:pointer; }
 .motion-studio-tabs button[aria-selected="true"] { color:#f3fbff; border-color:rgba(107,213,255,.55); background:linear-gradient(180deg,rgba(44,119,173,.42),rgba(17,51,100,.56)); box-shadow:0 0 12px rgba(69,183,255,.15); }
 .motion-studio-body { min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px; scrollbar-color:#28638d #081b3c; scrollbar-width:thin; }
@@ -297,4 +297,44 @@ kbd{min-width:27px;padding:4px 6px;text-align:center;color:white;border:1px soli
 @media(max-height:700px) {
   .motion-studio-panel { top:8%; max-height:84vh; }
   .motion-studio-body { padding-top:8px; padding-bottom:8px; }
+}
+
+
+/* VTUBE VBOX PRO — non-destructive VRM appearance and wardrobe recolouring. */
+.motion-look-presets {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px; margin:0 0 12px;
+}
+.motion-look-presets button {
+  min-height:34px; padding:7px 5px; border:1px solid rgba(125,209,255,.38);
+  border-radius:8px; color:#dff5ff;
+  background:linear-gradient(180deg,rgba(43,101,150,.48),rgba(15,43,83,.72));
+  font:850 8px/1.2 system-ui,sans-serif; letter-spacing:.06em; cursor:pointer;
+}
+.motion-look-presets button:hover,.motion-look-presets button:focus-visible {
+  outline:1px solid #91e4ff; outline-offset:1px;
+  border-color:#91e4ff; box-shadow:0 0 12px rgba(89,196,255,.24);
+}
+.motion-look-groups { display:grid; gap:8px; }
+.motion-look-row {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-width:0; padding:10px; border:1px solid rgba(123,185,231,.22);
+  border-radius:10px; background:rgba(16,47,87,.42);
+}
+.motion-look-copy { display:grid; gap:4px; min-width:0; }
+.motion-look-copy b { color:#eaf7ff; font-size:9px; letter-spacing:.08em; }
+.motion-look-copy small {
+  display:block; max-width:270px; overflow-wrap:anywhere;
+  color:#93b4d3; font-size:8px; line-height:1.45;
+}
+.motion-look-swatch {
+  flex:0 0 48px; width:48px; height:32px; padding:2px;
+  border:1px solid rgba(151,220,255,.62); border-radius:7px;
+  background:rgba(4,20,49,.8); cursor:pointer;
+}
+.motion-look-swatch:disabled { opacity:.4; cursor:not-allowed; }
+@media(max-width:650px) {
+  .motion-studio-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3px; padding:8px 7px; }
+  .motion-studio-tabs button { padding:8px 2px; font-size:7px; letter-spacing:.06em; }
+  .motion-look-presets { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
