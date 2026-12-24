@@ -671,10 +671,11 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
   function classifyLookMaterial(record) {
     const descriptor = [record?.material?.name, ...(record?.hints || [])].join(" ").toLowerCase();
     if (/skin|flesh|body_?00_?skin/i.test(descriptor)) return null;
-    if (/(coat|dress|shirt|cloth|skirt|shoe|boot|glove|uniform|jacket|pants|trouser|suit|blazer|sleeve|tie|collar|sock|vest|hoodie|outfit|clothing)/i.test(descriptor)) return "outfit";
+    if (/(accessory|ribbon|bow|pin|jewel|jewelry|button|ornament|crest|necklace|earring|glasses|hat|cap|crown)/i.test(descriptor)) return "accessories";
+    if (/(eyeiris|eyewhite|eyehighlight|eyeextra|iris|pupil)/i.test(descriptor)) return "eyes";
     if (/(hair|bangs|fringe|ponytail|twintail)/i.test(descriptor)) return "hair";
-    if (/(eye|iris|pupil|eyebrow|eyelash|lash)/i.test(descriptor)) return "eyes";
-    if (/(ribbon|bow|pin|jewel|jewelry|accessory|button|ornament|crest|necklace|earring|glasses|hat|cap|crown)/i.test(descriptor)) return "accessories";
+    if (/(eyeline|eyelash|lash|brow|face|mouth)/i.test(descriptor)) return null;
+    if (/(coat|dress|shirt|cloth|skirt|shoe|boot|glove|uniform|jacket|pants|trouser|suit|blazer|sleeve|tie|collar|sock|vest|hoodie|outfit|clothing|tops|bottoms)/i.test(descriptor)) return "outfit";
     return "other";
   }
 
