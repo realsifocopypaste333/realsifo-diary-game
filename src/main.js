@@ -5,6 +5,7 @@ import "./menu.css";
 import { MenuMusic } from "./music.js";
 import { loadAnimeCampus } from "./environment.js";
 import { createVrmaIdleRetargeter } from "./vrma-idle.js";
+import { createVtuberMotionStudio } from "./vtuber-motion-studio.js";
 
 const canvas = document.querySelector("#world");
 const renderStatus = document.querySelector("#render-status");
@@ -111,6 +112,11 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
 }
 
+const motionStudio = createVtuberMotionStudio(BABYLON, {
+  getAvatar: () => currentAvatar,
+  notify: showToast
+});
+
 function selectMenu(index) {
   selectedMenuIndex = (index + menuButtons.length) % menuButtons.length;
   menuButtons.forEach((button, i) => button.classList.toggle("active", i === selectedMenuIndex));
@@ -152,7 +158,10 @@ function disposeAvatar(avatar) {
   if (avatar.manager && Array.isArray(scene.metadata.vrmManagers)) {
     scene.metadata.vrmManagers = scene.metadata.vrmManagers.filter(entry => entry !== avatar.manager);
   }
-  if (currentAvatar === avatar) currentAvatar = null;
+  if (currentAvatar === avatar) {
+    currentAvatar = null;
+    motionStudio.setAvatar(null);
+  }
 }
 
 function selectCharacter(id) {
@@ -187,6 +196,7 @@ function selectCharacter(id) {
       return;
     }
     currentAvatar = avatar;
+    motionStudio.setAvatar(avatar);
     arrangeCast();
     renderStatus.textContent = item.display_name.toUpperCase() + " · 1/1 VRM VTUBER ACTIVE";
   }).catch(error => {
@@ -657,6 +667,7 @@ scene.onAfterAnimationsObservable.add(() => {
   if (typeof currentAvatar.manager.update === "function") {
     void currentAvatar.manager.update(springDeltaSeconds);
   }
+  motionStudio.update(springDeltaSeconds, currentAvatar);
 });
 
 const petals = [];
@@ -676,6 +687,7 @@ for (let i = 0; i < 16; i += 1) {
 }
 
 window.addEventListener("keydown", event => {
+  if (event.target instanceof Element && event.target.closest(".motion-studio-panel")) return;
   if (event.target instanceof Element && event.target.closest(".roster-card")) return;
   if (event.key === "ArrowDown" || event.key === "ArrowRight") {
     event.preventDefault();

@@ -31,6 +31,10 @@ The buildings are uniformly scaled from their source model bounds to campus-size
 
 All five new campus/environment sources are CC0 1.0. Their exact URLs, source pages and triangle thresholds are recorded in `assets/environment/campus-assets.json`, and the downloaded assets are cached under `public/environment/`.
 
+## VTUBE VBOX Pro Motion Studio
+
+The menu includes a live motion studio for the currently selected VRM: mapped head/neck/torso/arm/wrist pose offsets, available VRM facial blendshape controls, expression presets, looping performance presets, timeline keyframe recording/playback, browser-local save/load, and JSON import/export. Motion offsets are layered after the sourced VRMA idle and applied only to the selected avatar's real humanoid bones. The existing five-character roster remains selectable; the menu keeps one full VRM resident at a time for rendering memory.
+
 ## Main cast — one live 3D VTuber at a time
 
 - Shila, Realsifo, Silvia, Handoko and Idol Penguin remain available as five bottom roster cards with their matching preview portraits. Only the selected VRM is imported into the live Babylon.js scene.
