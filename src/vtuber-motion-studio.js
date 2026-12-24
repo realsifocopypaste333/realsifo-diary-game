@@ -41,6 +41,27 @@ const PRESETS = [
   { id: "dance", label: "Pop dance loop", note: "Rhythmic shoulders and arms", icon: "♫" }
 ];
 
+const LOOK_CATEGORIES = [
+  { id: "outfit", label: "OUTFIT & CLOTHING" },
+  { id: "hair", label: "HAIR COLOUR" },
+  { id: "eyes", label: "EYE MATERIALS" },
+  { id: "accessories", label: "ACCESSORIES" },
+  { id: "other", label: "OTHER MATERIALS" }
+];
+const DEFAULT_LOOK_TINTS = Object.freeze({
+  outfit: "#ffffff",
+  hair: "#ffffff",
+  eyes: "#ffffff",
+  accessories: "#ffffff",
+  other: "#ffffff"
+});
+const LOOK_PRESETS = [
+  { id: "original", label: "Original", colors: { ...DEFAULT_LOOK_TINTS } },
+  { id: "stage", label: "Stage Blue", colors: { outfit: "#86c9f2", hair: "#ffffff", eyes: "#b9eaff", accessories: "#f5d17b", other: "#ffffff" } },
+  { id: "rose", label: "Rose Idol", colors: { outfit: "#e8a7c8", hair: "#fff2f8", eyes: "#f1b7d2", accessories: "#f8d991", other: "#fff8fc" } },
+  { id: "midnight", label: "Midnight", colors: { outfit: "#596487", hair: "#b9b1d0", eyes: "#91d9f0", accessories: "#d9b86d", other: "#d9e3f1" } },
+  { id: "pearl", label: "Pearl", colors: { outfit: "#dce5ed", hair: "#ded9cf", eyes: "#b8e4f2", accessories: "#e9d7a4", other: "#f1f5f8" } }
+];
 const ZERO_POSE = Object.fromEntries(CONTROL_GROUPS.flatMap(group => group.controls.map(control => [control.id, 0])));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const smooth = value => {
@@ -146,12 +167,14 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       '<button type="button" role="tab" aria-selected="false" data-tab="face">FACE</button>',
       '<button type="button" role="tab" aria-selected="false" data-tab="motion">MOTION</button>',
       '<button type="button" role="tab" aria-selected="false" data-tab="timeline">TIMELINE</button>',
+      '<button type="button" role="tab" aria-selected="false" data-tab="looks">LOOKS</button>',
     '</div>',
     '<div class="motion-studio-body">',
       '<section class="motion-tab-page active" data-page="pose"><div class="motion-section-title"><div><b>Live rig controls</b><small>Offsets are applied to the selected VRM after its base idle pose.</small></div><button class="motion-small-button" type="button" data-action="reset-pose">RESET</button></div><div data-pose-controls></div></section>',
       '<section class="motion-tab-page" data-page="face" hidden><div class="motion-section-title"><div><b>Expressions & gaze</b><small>Only blendshapes supported by the active VRM are shown.</small></div><button class="motion-small-button" type="button" data-action="reset-face">RESET</button></div><div class="motion-expression-presets" data-expression-presets></div><label class="motion-toggle-row"><span>Natural blink & eye glances</span><input type="checkbox" data-auto-face checked><i></i></label><div class="motion-face-grid" data-face-controls></div></section>',
       '<section class="motion-tab-page" data-page="motion" hidden><div class="motion-section-title"><div><b>Performance library</b><small>Looping motion layers blend over the sourced VRMA idle.</small></div><button class="motion-small-button" type="button" data-action="stop-motion">STOP</button></div><div class="motion-preset-grid" data-motion-presets></div><div class="motion-control-card"><label><span>Motion strength <output data-strength-output>70%</output></span><input type="range" min="0" max="100" value="70" data-strength></label><label><span>Playback speed <output data-speed-output>1.00×</output></span><input type="range" min="25" max="200" value="100" data-speed></label></div><p class="motion-status" data-motion-status>Natural VRMA idle is active.</p></section>',
       '<section class="motion-tab-page" data-page="timeline" hidden><div class="motion-section-title"><div><b>Motion timeline</b><small>Capture poses, keyframe them, then replay or export a reusable motion.</small></div><span class="motion-frame-count" data-frame-count>0 KEYS</span></div><div class="motion-timeline-toolbar"><button type="button" data-action="record">● RECORD</button><button type="button" data-action="add-key">＋ KEY</button><button type="button" data-action="play-timeline">▶ PLAY</button><button type="button" data-action="stop-timeline">■ STOP</button></div><div class="motion-timeline-list" data-timeline-list><p>No keyframes yet. Add a pose key to begin.</p></div><div class="motion-timeline-toolbar secondary"><button type="button" data-action="save">SAVE</button><button type="button" data-action="load">LOAD</button><button type="button" data-action="export">EXPORT JSON</button><button type="button" data-action="import">IMPORT JSON</button><input type="file" accept="application/json,.json" data-import-file hidden></div><p class="motion-status" data-timeline-status>Timeline stays in this browser until exported.</p></section>',
+      '<section class="motion-tab-page" data-page="looks" hidden><div class="motion-section-title"><div><b>Wardrobe & visual identity</b><small>Recolour editable materials on this VRM: outfit, hair, eyes and accessories. Original model geometry is preserved.</small></div><button class="motion-small-button" type="button" data-action="reset-look">RESET</button></div><div class="motion-look-presets" data-look-presets></div><div class="motion-look-groups" data-look-groups></div><p class="motion-status" data-look-status>Select a character to inspect its editable materials.</p></section>',
     '</div>',
     '<div class="motion-studio-footer"><span class="motion-live-dot"></span><span data-live-status>NO AVATAR</span><span class="motion-studio-foot-right">BABYLON.JS · VRM RIG</span></div>'
   ].join("");
@@ -172,12 +195,17 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
   const strengthInput = $("[data-strength]");
   const speedInput = $("[data-speed]");
   const importInput = $("[data-import-file]");
+  const lookPresetRoot = $("[data-look-presets]");
+  const lookGroupsRoot = $("[data-look-groups]");
+  const lookStatus = $("[data-look-status]");
 
   const manualPose = { ...ZERO_POSE };
   let activeAvatar = null;
   const profilePrefix = "idol-pinguin-vbox-profile-v1:";
   let expressionGroups = [];
   let faceValues = new Map();
+  let lookTints = { ...DEFAULT_LOOK_TINTS };
+  const lookMaterialBase = new WeakMap();
   let activePreset = "idle";
   let presetTime = 0;
   let presetStrength = 0.7;
@@ -616,6 +644,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       switch (button.dataset.action) {
         case "reset-pose": resetPose(); break;
         case "reset-face": resetFace(); break;
+        case "reset-look": resetLook(); break;
         case "stop-motion": startPreset("idle"); break;
         case "record": startRecording(); break;
         case "add-key": addKeyframe(); break;
@@ -628,6 +657,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       }
     });
   });
+  renderLookPresets();
   importInput.addEventListener("change", () => importTimeline(importInput.files?.[0]));
   strengthInput.addEventListener("input", () => {
     presetStrength = Number(strengthInput.value) / 100;
@@ -638,13 +668,149 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
     $("[data-speed-output]").textContent = presetSpeed.toFixed(2) + "×";
   });
 
+  function classifyLookMaterial(record) {
+    const descriptor = [record?.material?.name, ...(record?.hints || [])].join(" ").toLowerCase();
+    if (/skin|flesh|body_?00_?skin/i.test(descriptor)) return null;
+    if (/(coat|dress|shirt|cloth|skirt|shoe|boot|glove|uniform|jacket|pants|trouser|suit|blazer|sleeve|tie|collar|sock|vest|hoodie|outfit|clothing)/i.test(descriptor)) return "outfit";
+    if (/(hair|bangs|fringe|ponytail|twintail)/i.test(descriptor)) return "hair";
+    if (/(eye|iris|pupil|eyebrow|eyelash|lash)/i.test(descriptor)) return "eyes";
+    if (/(ribbon|bow|pin|jewel|jewelry|accessory|button|ornament|crest|necklace|earring|glasses|hat|cap|crown)/i.test(descriptor)) return "accessories";
+    return "other";
+  }
+
+  function colorCopy(value) {
+    return value && Number.isFinite(value.r) && Number.isFinite(value.g) && Number.isFinite(value.b)
+      ? new BABYLON.Color3(value.r, value.g, value.b)
+      : null;
+  }
+
+  function lookRecords(avatar) {
+    return avatar?.slot?.metadata?.stageMaterialRecords || [];
+  }
+
+  function applyLookTints(avatar = activeAvatar) {
+    if (!avatar) return;
+    for (const record of lookRecords(avatar)) {
+      const category = classifyLookMaterial(record);
+      const material = record.material;
+      if (!category || !material || material.isDisposed?.()) continue;
+      let base = lookMaterialBase.get(material);
+      if (!base) {
+        base = {
+          diffuseColor: colorCopy(material.diffuseColor),
+          albedoColor: colorCopy(material.albedoColor),
+          shadeColor: colorCopy(material.shadeColor)
+        };
+        lookMaterialBase.set(material, base);
+      }
+      const tint = BABYLON.Color3.FromHexString(lookTints[category] || "#ffffff");
+      for (const key of ["diffuseColor", "albedoColor", "shadeColor"]) {
+        if (!base[key] || !material[key]) continue;
+        material[key] = new BABYLON.Color3(
+          base[key].r * tint.r,
+          base[key].g * tint.g,
+          base[key].b * tint.b
+        );
+      }
+    }
+  }
+
+  function renderLookPresets() {
+    lookPresetRoot.replaceChildren();
+    for (const preset of LOOK_PRESETS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = preset.label;
+      button.dataset.lookPreset = preset.id;
+      button.addEventListener("click", () => applyLookPreset(preset));
+      lookPresetRoot.append(button);
+    }
+  }
+
+  function applyLookPreset(preset) {
+    if (!activeAvatar) {
+      notify("Pilih kartu karakter lebih dulu untuk mengubah tampilannya.");
+      return;
+    }
+    lookTints = { ...DEFAULT_LOOK_TINTS, ...preset.colors };
+    applyLookTints(activeAvatar);
+    renderLookControls(activeAvatar);
+    saveAvatarProfile();
+    lookStatus.textContent = preset.label + " applied · saved for " + (activeAvatar.item?.name || activeAvatar.item?.id) + ".";
+  }
+
+  function renderLookControls(avatar) {
+    lookGroupsRoot.replaceChildren();
+    const records = lookRecords(avatar);
+    const grouped = new Map(LOOK_CATEGORIES.map(category => [category.id, []]));
+    for (const record of records) {
+      const category = classifyLookMaterial(record);
+      if (!category || !grouped.has(category)) continue;
+      grouped.get(category).push(record);
+    }
+    const available = LOOK_CATEGORIES.filter(category => grouped.get(category.id).length > 0);
+    if (!avatar || !available.length) {
+      const empty = document.createElement("p");
+      empty.className = "motion-empty";
+      empty.textContent = avatar
+        ? "This VRM has no non-skin material slots that can be safely recoloured."
+        : "Select a character card to inspect its editable materials.";
+      lookGroupsRoot.append(empty);
+      lookStatus.textContent = "No editable appearance controls are active.";
+      return;
+    }
+
+    for (const category of available) {
+      const row = document.createElement("label");
+      row.className = "motion-look-row";
+      const copy = document.createElement("span");
+      copy.className = "motion-look-copy";
+      const name = document.createElement("b");
+      name.textContent = category.label;
+      const materials = grouped.get(category.id);
+      const details = document.createElement("small");
+      const names = [...new Set(materials.map(record => String(record.material?.name || record.hints?.[0] || "VRM material")))];
+      details.textContent = materials.length + " slot(s) · " + names.slice(0, 3).join(", ") + (names.length > 3 ? ", +" + (names.length - 3) : "");
+      copy.append(name, details);
+      const input = document.createElement("input");
+      input.type = "color";
+      input.className = "motion-look-swatch";
+      input.value = lookTints[category.id] || "#ffffff";
+      input.setAttribute("aria-label", "Tint " + category.label);
+      input.disabled = !avatar;
+      input.addEventListener("input", () => {
+        lookTints[category.id] = input.value.toLowerCase();
+        applyLookTints(activeAvatar);
+        lookStatus.textContent = category.label + " updated · changes are saved per character.";
+        saveAvatarProfile();
+      });
+      row.append(copy, input);
+      lookGroupsRoot.append(row);
+    }
+    const total = available.reduce((sum, category) => sum + grouped.get(category.id).length, 0);
+    lookStatus.textContent = total + " editable material slot(s) · original textures and geometry retained.";
+  }
+
+  function resetLook() {
+    lookTints = { ...DEFAULT_LOOK_TINTS };
+    applyLookTints(activeAvatar);
+    renderLookControls(activeAvatar);
+    saveAvatarProfile();
+    lookStatus.textContent = "Original material colours restored for this character.";
+  }
+
   function saveAvatarProfile() {
     const id = activeAvatar?.item?.id;
     if (!id) return;
     try {
       const pose = {};
       for (const group of CONTROL_GROUPS) for (const control of group.controls) pose[control.id] = clamp(Number(manualPose[control.id]) || 0, control.min, control.max);
-      localStorage.setItem(profilePrefix + id, JSON.stringify({ version: 1, pose, face: Object.fromEntries(faceValues.entries()) }));
+      localStorage.setItem(profilePrefix + id, JSON.stringify({
+        version: 1,
+        pose,
+        face: Object.fromEntries(faceValues.entries()),
+        appearance: { ...lookTints }
+      }));
     } catch (error) {
       timelineStatus.textContent = "Profile storage unavailable: " + error.message;
     }
@@ -653,6 +819,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
   function loadAvatarProfile(avatar) {
     Object.assign(manualPose, ZERO_POSE);
     faceValues = new Map();
+    lookTints = { ...DEFAULT_LOOK_TINTS };
     const id = avatar?.item?.id;
     if (!id) return;
     try {
@@ -665,6 +832,10 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       }
       for (const [name, value] of Object.entries(data.face || {})) {
         if (typeof name === "string" && name.length < 128) faceValues.set(name, clamp(Number(value) || 0, 0, 1));
+      }
+      for (const category of LOOK_CATEGORIES) {
+        const value = data.appearance?.[category.id];
+        if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) lookTints[category.id] = value.toLowerCase();
       }
     } catch (error) {
       console.warn("VTUBE VBOX profile could not be loaded:", error);
@@ -696,6 +867,8 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       slider.label.classList.toggle("unavailable", Boolean(activeAvatar) && slider.input.disabled);
     }
     refreshExpressionControls(activeAvatar);
+    applyLookTints(activeAvatar);
+    renderLookControls(activeAvatar);
     if (!activeAvatar) stopTimeline();
   }
 
