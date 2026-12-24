@@ -399,6 +399,10 @@ function attachModel(item, rootNode, meshes, manager) {
     }
   }
   slot.metadata.stageMaterials = [...avatarMaterials.keys()];
+  slot.metadata.stageMaterialRecords = [...avatarMaterials.entries()].map(([material, hints]) => ({
+    material,
+    hints: [...new Set(hints)]
+  }));
   slot.metadata.skinMaterialCount = skinMaterials;
   if (skinMaterials === 0) {
     throw new Error(item.name + " has no verified _SKIN material slots; refusing an uncorrected chalk-white avatar.");
