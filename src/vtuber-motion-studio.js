@@ -175,6 +175,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
 
   const manualPose = { ...ZERO_POSE };
   let activeAvatar = null;
+  const profilePrefix = "idol-pinguin-vbox-profile-v1:";
   let expressionGroups = [];
   let faceValues = new Map();
   let activePreset = "idle";
@@ -214,6 +215,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
     input.addEventListener("input", () => {
       manualPose[control.id] = Number(input.value);
       output.textContent = input.value + "°";
+      saveAvatarProfile();
     });
     label.append(title, input);
     parent.append(label);
@@ -317,6 +319,8 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
     const names = new Set(typeof manager?.getMorphingList === "function" ? manager.getMorphingList() : []);
     expressionGroups = (manager?.ext?.blendShapeMaster?.blendShapeGroups || [])
       .filter(group => group?.name && names.has(group.name) && Array.isArray(group.binds) && group.binds.length > 0);
+    const supportedNames = new Set(expressionGroups.map(group => group.name));
+    for (const name of [...faceValues.keys()]) if (!supportedNames.has(name)) faceValues.delete(name);
 
     const quick = [
       { id: "neutral", label: "Neutral" },
@@ -346,13 +350,16 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       range.type = "range";
       range.min = "0";
       range.max = "100";
-      range.value = "0";
+      const initialValue = faceValues.get(group.name);
+      range.value = initialValue == null ? "0" : String(Math.round(initialValue * 100));
+      output.textContent = initialValue == null ? "AUTO" : range.value + "%";
       range.step = "1";
       range.addEventListener("input", () => {
         const value = Number(range.value) / 100;
         faceValues.set(group.name, value);
         output.textContent = range.value + "%";
         if (activeAvatar?.manager?.morphing) activeAvatar.manager.morphing(group.name, value);
+        saveAvatarProfile();
       });
       const titleRow = document.createElement("div");
       titleRow.className = "motion-face-title";
@@ -393,6 +400,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       activeAvatar.manager.morphing(group.name, selected ? 1 : 0);
     }
     refreshFaceSliderValues();
+    saveAvatarProfile();
     notify("Ekspresi " + preset + " diterapkan pada " + (activeAvatar.item?.name || "avatar") + ".");
   }
 
@@ -416,6 +424,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
     }
     faceValues.clear();
     refreshFaceSliderValues();
+    saveAvatarProfile();
     notify("Ekspresi manual dilepas; blink dan gaze otomatis kembali.");
   }
 
@@ -426,6 +435,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       slider.input.value = "0";
       slider.output.textContent = "0°";
     }
+    saveAvatarProfile();
     startPreset("idle");
   }
 
@@ -628,8 +638,54 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
     $("[data-speed-output]").textContent = presetSpeed.toFixed(2) + "×";
   });
 
+  function saveAvatarProfile() {
+    const id = activeAvatar?.item?.id;
+    if (!id) return;
+    try {
+      const pose = {};
+      for (const group of CONTROL_GROUPS) for (const control of group.controls) pose[control.id] = clamp(Number(manualPose[control.id]) || 0, control.min, control.max);
+      localStorage.setItem(profilePrefix + id, JSON.stringify({ version: 1, pose, face: Object.fromEntries(faceValues.entries()) }));
+    } catch (error) {
+      timelineStatus.textContent = "Profile storage unavailable: " + error.message;
+    }
+  }
+
+  function loadAvatarProfile(avatar) {
+    Object.assign(manualPose, ZERO_POSE);
+    faceValues = new Map();
+    const id = avatar?.item?.id;
+    if (!id) return;
+    try {
+      const raw = localStorage.getItem(profilePrefix + id);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data.version !== 1) return;
+      for (const group of CONTROL_GROUPS) for (const control of group.controls) {
+        manualPose[control.id] = clamp(Number(data.pose?.[control.id]) || 0, control.min, control.max);
+      }
+      for (const [name, value] of Object.entries(data.face || {})) {
+        if (typeof name === "string" && name.length < 128) faceValues.set(name, clamp(Number(value) || 0, 0, 1));
+      }
+    } catch (error) {
+      console.warn("VTUBE VBOX profile could not be loaded:", error);
+    }
+  }
+
+  function syncPoseSliderValues() {
+    for (const group of CONTROL_GROUPS) for (const control of group.controls) {
+      const slider = sliderControls.get(control.id);
+      const value = Number(manualPose[control.id]) || 0;
+      slider.input.value = String(value);
+      slider.output.textContent = value + "°";
+    }
+  }
+
   function setAvatar(avatar) {
+    if (activeAvatar) saveAvatarProfile();
     activeAvatar = avatar || null;
+    loadAvatarProfile(activeAvatar);
+    syncPoseSliderValues();
+    startPreset("idle");
     avatarLabel.textContent = activeAvatar
       ? (activeAvatar.item?.display_name || activeAvatar.item?.name || "Selected VTuber") + " · LIVE 3D RIG"
       : "Select a character card to connect its 3D rig.";
@@ -701,7 +757,7 @@ export function createVtuberMotionStudio(BABYLON, options = {}) {
       recordAccumulator += dt;
       recordClock += dt;
       if (recordAccumulator >= 0.5) {
-        const captured = { ...poseSnapshot(), ...Object.fromEntries(Object.entries(currentPresetPose).map(([key, value]) => [key, value])) };
+        const captured = { ...pose };
         timelineFrames.push({ duration: Math.max(0.1, recordClock), pose: captured, face: expressionSnapshot() });
         recordAccumulator = 0;
         recordClock = 0;
