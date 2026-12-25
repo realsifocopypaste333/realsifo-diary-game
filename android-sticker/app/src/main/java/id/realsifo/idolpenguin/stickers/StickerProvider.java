@@ -65,7 +65,7 @@ public class StickerProvider extends ContentProvider {
         }
         if(path.contains("/stickers/")) {
             String id=uri.getLastPathSegment(); int start=packStart(id);
-            c=new MatrixCursor(new String[]{"指","emojis","image_file"});
+            c=new MatrixCursor(new String[]{"identifier","emojis","image_file"});
             for(int i=start;i<start+25;i++) c.addRow(new Object[]{String.valueOf(i),EMOJIS[i%EMOJIS.length],String.format(Locale.US,"%03d.webp",i)});
             return c;
         }
