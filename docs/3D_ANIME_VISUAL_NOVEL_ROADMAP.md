@@ -78,7 +78,7 @@ Each set needs a consistent world scale, modular collision, lighting profile, sc
 
 ### 5. Implement the visual-novel runtime
 
-Use Godot as the proposed game engine because it supports 2D and 3D game production and is distributed under the MIT license. Pin the actual engine version and all add-ons after the initial compatibility prototype.
+Use Babylon.js as the sole browser runtime engine. Godot is an optional authoring tool for scene blockouts and layout experiments; Blender is used for character, rig, and animation production. Do not ship a Godot runtime alongside Babylon.js. Pin editor/tool versions only after a non-destructive interchange prototype passes. See `docs/HYBRID_GODOT_BABYLON_VN_PIPELINE.md`.
 
 Implement:
 - A chapter/scene state machine.
