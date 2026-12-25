@@ -78,3 +78,8 @@ No procedural or oscillator-generated music is used as a substitute for a real r
 - Third-party package notices: third_party_notices.md and the attribution files beside the assets.
 
 This is an **offline 3d anime visual novel** one-chapter source demo. The repository retains source scripts and licensing records while making Chapter 01 runnable from local assets.
+
+
+## Hybrid authoring direction (demo2)
+
+The browser game continues to use **Babylon.js as its only runtime engine**. Godot is an optional editor for scene blockouts and layout experiments; Blender is used for character and animation production. Neither Godot nor Blender is required by players at runtime. See [the hybrid pipeline and acceptance gates](docs/HYBRID_GODOT_BABYLON_VN_PIPELINE.md). The story, cast roles, chapter structure, five locked VRM demo models, and local Piper TTS remain protected.
