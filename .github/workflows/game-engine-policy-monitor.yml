@@ -1,35 +1,7 @@
 name: Canonical Game Engine Policy Monitor
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - "game/**"
-      - "assets/CHARACTER_MODEL_LOCKS.json"
-      - "assets/VOICE_ASSIGNMENTS.json"
-      - "assets/voices/**"
-      - "package.json"
-      - "package-lock.json"
-      - "server/**"
-      - "tools/build_babylon_game.mjs"
-      - "tools/check_engine_policy.py"
-      - "docs/ENGINE_AVATAR_TTS_RULES.md"
-      - ".github/workflows/game-engine-policy-monitor.yml"
-  pull_request:
-    branches: [master]
-    paths:
-      - "game/**"
-      - "assets/CHARACTER_MODEL_LOCKS.json"
-      - "assets/VOICE_ASSIGNMENTS.json"
-      - "assets/voices/**"
-      - "package.json"
-      - "package-lock.json"
-      - "server/**"
-      - "tools/build_babylon_game.mjs"
-      - "tools/check_engine_policy.py"
-      - "docs/ENGINE_AVATAR_TTS_RULES.md"
-  schedule:
-    - cron: "17 * * * *"
+  # Automatic repository monitoring paused at user request.
   workflow_dispatch:
 
 permissions:
